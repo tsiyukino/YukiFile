@@ -2,7 +2,9 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { ObjectActionProps } from "../../src/plugin-host/panel.js";
 import { runObjectAction } from "./actions.js";
-import { listingFrom, listingUrl, yen } from "./booth.js";
+import { hostAllowed, type FlatObject } from "../../src/plugin-host/commands.js";
+import manifest from "./manifest.json";
+import { listingFrom, listingUrl, listingValues, sameShop, shopMismatch, yen } from "./booth.js";
 
 const answer = JSON.stringify({
   id: 9000003,
@@ -20,9 +22,21 @@ describe("reading a listing", () => {
         title: "【12アバター対応】Soft Wolfcut Hair",
         price: "1200",
         vendor: "Tiny Orchard",
-        image: "https://booth.pximg.net/x/c/300x300/resized.jpg",
+        // The original first: a cover is kept at up to 512 pixels.
+        image: "https://booth.pximg.net/x/original.jpg",
+        images: ["https://booth.pximg.net/x/original.jpg", "https://booth.pximg.net/x/c/300x300/resized.jpg"],
       },
     });
+  });
+
+  test("the pictures a listing names are on a host the plugin may reach", () => {
+    // They are not on booth.pm. Every fetch once came back without its
+    // picture because the image host was missing from this list, and the
+    // refusal was swallowed.
+    const hosts = manifest.contributes.hosts;
+    expect(hostAllowed(hosts, "https://booth.pximg.net/c/300x300_a2_g5/abc/i/9000004/x_base_resized.jpg")).toBe(true);
+    expect(hostAllowed(hosts, "https://booth.pm/en/items/9000004.json")).toBe(true);
+    expect(hostAllowed(hosts, "https://kumori.booth.pm/items/9000004")).toBe(true);
   });
 
   test("a field that moved costs the field, not the fetch", () => {
@@ -51,7 +65,7 @@ describe("reading a listing", () => {
 describe("the fetch listing action", () => {
   function pressed(fields: Record<string, string>, locations = [{ path: "Hair/wolf.zip", kind: "file" as const, size: 1 }]) {
     const api = {
-      objectFlat: vi.fn(async () => ({
+      objectFlat: vi.fn(async (): Promise<FlatObject> => ({
         id: "1",
         shared: {},
         regions: [{ property: "booth", instance: 1, fields }],
@@ -79,16 +93,17 @@ describe("the fetch listing action", () => {
     const result = await runObjectAction(props);
 
     expect(api.httpGet).toHaveBeenCalledWith("https://booth.pm/en/items/9000003.json");
-    expect(api.coverFetch).toHaveBeenCalledWith("https://booth.pximg.net/x/c/300x300/resized.jpg");
+    expect(api.coverFetch).toHaveBeenCalledWith("https://booth.pximg.net/x/original.jpg");
     const document = JSON.parse(api.importPropose.mock.calls[0]?.[1] ?? "{}") as { objects: Array<{ paths: string[]; values: Record<string, string> }> };
     expect(document.objects[0]?.paths).toEqual(["Hair/wolf.zip"]);
     expect(document.objects[0]?.values).toEqual({
       "booth#1/title": "【12アバター対応】Soft Wolfcut Hair",
       "booth#1/price": "1200",
       "booth#1/vendor": "Tiny Orchard",
+      "booth#1/url": "https://booth.pm/ja/items/9000003",
       "booth#1/cover": ".yukifile/covers/abc.png",
     });
-    expect(result).toEqual({ summary: "4 written", changed: true });
+    expect(result).toMatchObject({ summary: "4 written", changed: true });
   });
 
   test("the number is read out of the url when there is no item_id", async () => {
@@ -111,16 +126,75 @@ describe("the fetch listing action", () => {
     expect(gone.api.importPropose).not.toHaveBeenCalled();
   });
 
-  test("a picture that will not fetch costs the picture, not the listing", async () => {
+  test("a picture that will not fetch costs the picture, not the listing, and says why", async () => {
     const { api, props } = pressed({ item_id: "1" });
     api.coverFetch.mockImplementation(async () => {
       throw { kind: "unreadable", detail: "x" };
     });
 
-    await runObjectAction(props);
+    const result = await runObjectAction(props);
 
     const document = JSON.parse(api.importPropose.mock.calls[0]?.[1] ?? "{}") as { objects: Array<{ values: Record<string, string> }> };
     expect(document.objects[0]?.values["booth#1/cover"]).toBeUndefined();
     expect(document.objects[0]?.values["booth#1/title"]).toBeDefined();
+    expect(result.summary).toContain("no picture: unreadable: x");
+    // Both sizes were tried before giving up.
+    expect(api.coverFetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("the smaller picture is tried when the original will not come", async () => {
+    const { api, props } = pressed({ item_id: "1" });
+    api.coverFetch.mockImplementationOnce(async () => {
+      throw new Error("too large");
+    });
+    await runObjectAction(props);
+    const document = JSON.parse(api.importPropose.mock.calls[0]?.[1] ?? "{}") as { objects: Array<{ values: Record<string, string> }> };
+    expect(document.objects[0]?.values["booth#1/cover"]).toBe(".yukifile/covers/abc.png");
+    expect(api.coverFetch).toHaveBeenLastCalledWith("https://booth.pximg.net/x/c/300x300/resized.jpg");
+  });
+
+  test("a listing by another shop than the object says is written when pressed, with a warning", async () => {
+    const { api, props } = pressed({ item_id: "9000006" });
+    api.objectFlat.mockImplementation(async () => ({
+      id: "1",
+      shared: { vendor: [{ value: "Kumori Store", from: "vrchat#1" }] },
+      regions: [{ property: "booth", instance: 1, fields: { item_id: "9000006" } }],
+      skipped: [],
+      carries: ["booth#1"],
+      locations: [{ path: "Clothing/Harbor Sailor", kind: "folder", size: null }],
+    }));
+    const result = await runObjectAction(props);
+    expect(api.importPropose).toHaveBeenCalled();
+    expect(result.summary).toContain("item 9000006 is by Tiny Orchard, but this object says Kumori Store: check the listing number");
+  });
+});
+
+describe("checking a listing against the object", () => {
+  const object = (vendor: string | undefined) => ({
+    regions: [{ property: "booth", instance: 1, fields: { item_id: "9000004" } }],
+    shared: {
+      title: [{ value: "Harbor Sailor", from: "booth#1" }],
+      ...(vendor ? { vendor: [{ value: vendor, from: "vrchat#1" }] } : {}),
+    },
+  });
+
+  test("a region's values are its own fields and its shared ones", () => {
+    expect(listingValues(object(undefined), "booth", 1)).toEqual({ item_id: "9000004", title: "Harbor Sailor" });
+  });
+
+  test("two spellings of one shop are one shop", () => {
+    expect(sameShop("Kumori Store", "kumori store")).toBe(true);
+    expect(sameShop("_Encore", "Encore")).toBe(true);
+    expect(sameShop("MARX", "MARX shop")).toBe(true);
+    expect(sameShop("黒鳥ケモノ工房", "Kumori Store")).toBe(false);
+  });
+
+  test("a shop that disagrees with the vendor is named; with nothing to compare, nothing is", () => {
+    expect(shopMismatch("黒鳥ケモノ工房", object("Kumori Store"), "booth", 1)).toEqual({
+      shop: "黒鳥ケモノ工房",
+      files: "Kumori Store",
+    });
+    expect(shopMismatch("Kumori Store", object("Kumori Store"), "booth", 1)).toBeUndefined();
+    expect(shopMismatch("黒鳥ケモノ工房", object(undefined), "booth", 1)).toBeUndefined();
   });
 });
