@@ -14,6 +14,8 @@ export interface Command {
   readonly label: string;
   /** What it does or where it came from, when the label is not enough. */
   readonly detail?: string | undefined;
+  /** A sentence more, where there is room for one. */
+  readonly about?: string | undefined;
   readonly icon: Icon;
   /** Commands of one group are drawn together, a divider between groups. */
   readonly group: string;

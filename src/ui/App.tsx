@@ -418,6 +418,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                     selected={selected}
                     onSelected={setSelected}
                     onMenu={menu}
+                    offers={libraryWork.offers}
                   />
                   {selected.size > 0 && (
                     <SelectionBar

@@ -1,7 +1,9 @@
+import { PlayIcon } from "@primer/octicons-react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import type { Api, Filter, Sort, Summary } from "../plugin-host/commands.js";
+import type { Command } from "./command.js";
 import { NOTHING, toggleField, type Narrowing } from "./filters.js";
 import { ObjectGrid, type Crumb, type Layout } from "./ObjectGrid.js";
 import { PAGE } from "./useObjects.js";
@@ -54,6 +56,7 @@ interface Shown {
   onSize?: (size: Layout) => void;
   current?: string;
   choosing?: Choosing;
+  offers?: readonly Command[];
 }
 
 function show(api: Api, over: Shown = {}) {
@@ -71,6 +74,7 @@ function show(api: Api, over: Shown = {}) {
       labels={new Map()}
       onChoose={over.onChoose ?? (() => {})}
       current={over.current}
+      offers={over.offers ?? []}
       generation={0}
       selected={over.choosing?.selected}
       onSelected={over.choosing?.onSelected}
@@ -311,5 +315,43 @@ describe("choosing many", () => {
     fireEvent.click(await screen.findByText(`Select all ${PAGE + 5}`));
     await waitFor(() => expect(onSelected).toHaveBeenCalled());
     expect((onSelected.mock.calls[0]?.[0] as Set<string>).size).toBe(PAGE + 5);
+  });
+});
+
+describe("an empty library", () => {
+  test("offers what would fill it", async () => {
+    const run = vi.fn();
+    const scan = { key: "scan", label: "Scan products", about: "Finds your outfits.", icon: PlayIcon, group: "plugins", run };
+    show(gridApi([]).api, { offers: [scan] });
+    fireEvent.click(await screen.findByRole("button", { name: /Scan products/ }));
+    expect(run).toHaveBeenCalled();
+    expect(screen.getByText("Finds your outfits.")).toBeDefined();
+  });
+});
+
+describe("a folder on disk that holds things", () => {
+  const folder = row("1", { kind: "folder", children: 3 });
+
+  test("is entered when chosen", async () => {
+    const onChoose = vi.fn();
+    const onTrail = vi.fn();
+    show(gridApi([folder]).api, { onChoose, onTrail });
+    fireEvent.click(await screen.findByText("object 1"));
+    expect(onTrail).toHaveBeenCalledWith([{ id: "1", name: "object 1" }]);
+    expect(onChoose).not.toHaveBeenCalled();
+  });
+
+  test("has its own page beside the trail once inside", async () => {
+    const onChoose = vi.fn();
+    show(gridApi([row("2")]).api, { onChoose, trail: [{ id: "1", name: "Clothing" }] });
+    fireEvent.click(await screen.findByRole("button", { name: "Details of Clothing" }));
+    expect(onChoose).toHaveBeenCalledWith("1");
+  });
+
+  test("among results opens its page, there being no trail to follow", async () => {
+    const onChoose = vi.fn();
+    show(gridApi([folder]).api, { onChoose, narrowing: { ...NOTHING, text: "object" } });
+    fireEvent.click(await screen.findByText("object 1"));
+    expect(onChoose).toHaveBeenCalledWith("1");
   });
 });

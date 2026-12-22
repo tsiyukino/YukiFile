@@ -53,6 +53,7 @@
       "owned avatar": "On disk for",
       "supports avatar": "Shop says it fits",
       "base avatar": "Is the avatar",
+      "fetch booth listings": "Fetch Booth listings",
       "item_id": "Item number",
       "BodyTexture": "Body texture",
       "FaceTracking": "Face tracking"

@@ -17,12 +17,13 @@ import { Dialog } from "@primer/react";
 import { DownloadIcon, ImageIcon, PlayIcon, SyncIcon, UploadIcon } from "@primer/octicons-react";
 import { useState } from "react";
 
-import { label, pluginName, t } from "../i18n/index.js";
-import type { Api, AppApi } from "../plugin-host/commands.js";
+import { label, pluginName, t, tn, word } from "../i18n/index.js";
+import type { Api, AppApi, ObjectId } from "../plugin-host/commands.js";
 import type { Loaded } from "../plugin-host/loader.js";
 import { libraryAction } from "../plugin-host/panel.js";
 import { pressedApiFor } from "../plugin-host/press.js";
 import type { Manifest } from "../plugin-host/types.js";
+import { findCovers } from "./coverHunt.js";
 import type { Command, Report } from "./command.js";
 import type { Dialogs } from "./desktop.js";
 import { FindCovers } from "./FindCovers.js";
@@ -49,6 +50,8 @@ export interface LibraryWorkProps {
 
 export interface LibraryWork {
   readonly commands: readonly Command[];
+  /** Each plugin's first action, the one that fills an empty library. */
+  readonly offers: readonly Command[];
   /** What is running, in words, or nothing. */
   readonly running: string | undefined;
   /** The dialogs this work opens. Drawn once, by the shell. */
@@ -73,6 +76,22 @@ export function useLibraryWork(props: LibraryWorkProps): LibraryWork {
       .finally(() => setRunning(undefined));
   };
 
+  const objectsNow = async (): Promise<Set<ObjectId>> => new Set((await api.pathList()).map((known) => known.object));
+
+  /** Pictures for what an action just added, so a first scan is not a wall of folders. */
+  const coverNew = async (before: ReadonlySet<ObjectId>): Promise<number> => {
+    const added = new Set([...(await objectsNow())].filter((id) => !before.has(id)));
+    if (added.size === 0) return 0;
+    onChanged();
+    const { found } = await findCovers(api, app, {
+      among: added,
+      packages: true,
+      stopped: () => false,
+      onProgress: ({ done, total }) => setRunning(`${t("Finding covers")} ${done}/${total}`),
+    });
+    return found;
+  };
+
   const runPlugin = (plugin: Manifest, action: string): void => {
     const name = label(action);
     const specifier = plugin.contributes?.library_action_module;
@@ -88,16 +107,18 @@ export function useLibraryWork(props: LibraryWorkProps): LibraryWork {
     }
     onReport(undefined);
     work(name, async () => {
+      const before = await objectsNow();
       // The press lends the plugin the network, for the hosts it named.
       const outcome = await run({
         api: pressedApiFor(api, app, plugin.contributes ?? {}),
         action,
         progress: (done, total) => setRunning(total > 0 ? `${name} ${done}/${total}` : name),
       });
+      const covers = outcome.changed ? await coverNew(before) : 0;
       return {
         tone: "success",
         title: t("{what} finished", { what: name }),
-        detail: outcome.summary,
+        detail: covers > 0 ? `${outcome.summary}, ${tn(covers, "{n} cover found", "{n} covers found")}` : outcome.summary,
         changed: outcome.changed,
       };
     });
@@ -116,6 +137,7 @@ export function useLibraryWork(props: LibraryWorkProps): LibraryWork {
       group: "plugins",
       label: label(action),
       detail: pluginName(plugin),
+      about: plugin.description && word(plugin.description),
       icon: PlayIcon,
       disabled: busy,
       run: () => runPlugin(plugin, action),
@@ -156,8 +178,10 @@ export function useLibraryWork(props: LibraryWorkProps): LibraryWork {
     },
   ];
 
+  const first = new Set(plugins.map((plugin) => `${plugin.id}:${plugin.contributes?.library_actions?.[0]}`));
   return {
     commands,
+    offers: commands.filter((command) => first.has(command.key)),
     running,
     element: (
       <>

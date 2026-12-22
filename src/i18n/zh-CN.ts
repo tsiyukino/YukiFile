@@ -108,8 +108,10 @@ const GRID: Words = {
   "Nothing inside": "里面是空的",
   "This holds nothing the library has recorded.": "这里面没有资料库记录过的内容。",
   "This library holds no objects yet": "这个资料库还没有条目",
-  "Scan it from the Actions menu, or drag files onto the window and add them by hand from Files. Another library opens from its name at the top left.":
-    "从“操作”菜单里扫描，或者把文件拖进窗口，再到“文件”页面手动添加。点左上角的名称可以切换资料库。",
+  "Scan the folder to fill it, or drag files onto the window. Another library opens from its name at the top left.":
+    "扫描文件夹来填充它，或者把文件拖进窗口。点左上角的名称可以切换资料库。",
+  "Finding covers": "正在查找封面",
+  "{n} covers found": "找到 {n} 张封面",
   Filters: "筛选",
   "Chosen filters": "已选的筛选条件",
   "Clear all": "全部清除",

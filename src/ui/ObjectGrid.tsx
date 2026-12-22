@@ -27,7 +27,7 @@ import { useEffect, useRef, useState } from "react";
 import { t, tn } from "../i18n/index.js";
 import type { Api, ObjectId, Sort, Summary } from "../plugin-host/commands.js";
 import { CardGrid, type CardSize } from "./Card.js";
-import type { Point } from "./command.js";
+import type { Command, Point } from "./command.js";
 import { chipsOf, filterFor, isNarrowed, NOTHING, type Narrowing } from "./filters.js";
 import { titleOf } from "./grid.js";
 import { ListView } from "./ListView.js";
@@ -92,6 +92,8 @@ export interface ObjectGridProps {
   /** The chosen many. Absent, the grid offers no choosing. */
   readonly selected?: ReadonlySet<ObjectId> | undefined;
   readonly onSelected?: ((next: ReadonlySet<ObjectId>) => void) | undefined;
+  /** Ways to fill an empty library. */
+  readonly offers?: readonly Command[];
   /** An object was right-clicked. */
   readonly onMenu?: ((summary: Summary, at: Point) => void) | undefined;
 }
@@ -147,10 +149,11 @@ export function ObjectGrid(props: ObjectGridProps): React.JSX.Element {
     onSelected(next);
   };
 
-  // A grouping with no location is nothing but what it holds, so choosing
-  // it goes in. Anything with a place on disk is a thing with a page.
+  // Choosing something that holds others goes in, as a folder does anywhere
+  // else; its own page is the button beside the trail. Among results there is
+  // no trail to follow, so there it opens the page.
   const choose = (summary: Summary): void => {
-    if (summary.path === null && (summary.children ?? 0) > 0) enter(summary);
+    if (!narrowed && (summary.children ?? 0) > 0) enter(summary);
     else onChoose(summary.id);
   };
 
@@ -220,7 +223,7 @@ export function ObjectGrid(props: ObjectGridProps): React.JSX.Element {
       {problem ? (
         <Text>{problem}</Text>
       ) : !loading && rows.length === 0 ? (
-        <Nothing narrowed={narrowed} inside={here !== undefined} />
+        <Nothing narrowed={narrowed} inside={here !== undefined} offers={props.offers ?? []} />
       ) : size === "list" ? (
         <ListView {...drawn} detail={wanted} />
       ) : (
@@ -316,14 +319,18 @@ function Chips({
 }
 
 /** What an empty grid says, which depends on why it is empty. */
-function Nothing({ narrowed, inside }: { readonly narrowed: boolean; readonly inside: boolean }): React.JSX.Element {
+function Nothing({ narrowed, inside, offers }: {
+  readonly narrowed: boolean;
+  readonly inside: boolean;
+  readonly offers: readonly Command[];
+}): React.JSX.Element {
   const [heading, description] = narrowed
     ? [t("Nothing matches"), t("Nothing in the library has everything chosen. Remove a filter to widen it.")]
     : inside
       ? [t("Nothing inside"), t("This holds nothing the library has recorded.")]
       : [
           t("This library holds no objects yet"),
-          t("Scan it from the Actions menu, or drag files onto the window and add them by hand from Files. Another library opens from its name at the top left."),
+          t("Scan the folder to fill it, or drag files onto the window. Another library opens from its name at the top left."),
         ];
   return (
     <div className="yk-empty">
@@ -331,6 +338,19 @@ function Nothing({ narrowed, inside }: { readonly narrowed: boolean; readonly in
         <Blankslate.Heading>{heading}</Blankslate.Heading>
         <Blankslate.Description>{description}</Blankslate.Description>
       </Blankslate>
+      {!narrowed && !inside && offers.length > 0 && (
+        <ul className="yk-offers">
+          {offers.map((offer) => (
+            <li key={offer.key}>
+              <button type="button" disabled={offer.disabled} onClick={offer.run}>
+                <offer.icon size={20} />
+                <span className="yk-offer-name">{offer.label}</span>
+                <span className="yk-muted">{offer.about ?? offer.detail}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

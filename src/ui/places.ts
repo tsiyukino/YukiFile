@@ -6,11 +6,11 @@
  */
 
 import {
+  AppsIcon,
   CheckCircleIcon,
   FileDirectoryIcon,
   GearIcon,
   ImageIcon,
-  SquareIcon,
   TagIcon,
   ToolsIcon,
   type Icon,
@@ -36,7 +36,7 @@ export function placeOf(view: PluginView): Place {
 export function placesWith(views: readonly PluginView[]): PlaceRow[] {
   return [
     { place: "library", label: t("Library"), icon: ImageIcon },
-    ...views.map((view) => ({ place: placeOf(view), label: label(view.title), icon: SquareIcon })),
+    ...views.map((view) => ({ place: placeOf(view), label: label(view.title), icon: AppsIcon })),
     { place: "files", label: t("Files"), icon: FileDirectoryIcon },
     { place: "names", label: t("Tags and names"), icon: TagIcon },
     { place: "review", label: t("Review"), icon: CheckCircleIcon },
