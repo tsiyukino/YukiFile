@@ -17,7 +17,7 @@ use crate::files::duplicates::{self, Group};
 use crate::files::transfer::{self, Take};
 use crate::files::{desktop, names, FileError};
 use crate::scan::walk::{self, LIBRARY_DIR};
-use crate::store::{edges, paths, schema, values};
+use crate::store::{edges, filing, paths, schema, values};
 
 /// Where a copy from outside is put together before it is moved into place.
 const INCOMING: &str = "incoming";
@@ -74,6 +74,7 @@ fn relocated(library: &Library, from: &Spot, to_folder: &Spot, name: &str) -> Re
     library.with_connection_mut(|connection| {
         schema::in_transaction(connection, |transaction| {
             paths::move_tree(transaction, &from.path, &path)?;
+            filing::refile(transaction, &from.path, &path)?;
             Ok(())
         })
     })?;
@@ -189,7 +190,7 @@ fn forget_places(connection: &rusqlite::Connection, path: &str, forget: bool) ->
     for object in paths::forget_tree(connection, path)? {
         if forget
             && paths::of_object(connection, object)?.is_empty()
-            && edges::from(connection, object, Some("contains"))?.is_empty()
+            && edges::from(connection, object, Some(filing::CONTAINS))?.is_empty()
         {
             values::forget_object(connection, object)?;
             forgotten += 1;

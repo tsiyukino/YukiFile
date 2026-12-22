@@ -110,6 +110,7 @@ const GRID: Words = {
   "This library holds no objects yet": "这个资料库还没有条目",
   "Scan the folder to fill it, or drag files onto the window. Another library opens from its name at the top left.":
     "扫描文件夹来填充它，或者把文件拖进窗口。点左上角的名称可以切换资料库。",
+  "Nothing was selected": "没有选中任何条目",
   "Finding covers": "正在查找封面",
   "{n} covers found": "找到 {n} 张封面",
   Filters: "筛选",

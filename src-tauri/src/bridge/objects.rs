@@ -28,7 +28,7 @@ use crate::bridge::{BridgeError, Library};
 use crate::scan::walk::Kind;
 use crate::store::edges::{self, Target};
 use crate::store::path::{self, ValuePath};
-use crate::store::{carried, history, paths, schema, values, vocab};
+use crate::store::{carried, filing, history, paths, schema, values, vocab};
 
 /// One place an object sits, as the caller names it.
 ///
@@ -364,6 +364,7 @@ pub fn object_path_move_in(library: &Library, id: i64, from: &str, to: &str) -> 
             return Ok(());
         }
         paths::move_path(connection, from, to)?;
+        filing::refile(connection, from, to)?;
         Ok(())
     })
 }

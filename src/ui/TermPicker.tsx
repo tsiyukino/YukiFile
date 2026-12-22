@@ -42,6 +42,8 @@ export interface TermPickerProps {
   readonly without?: ReadonlySet<string> | undefined;
   /** Whether a name nothing has may become a term. */
   readonly creates?: boolean;
+  /** For a dialog to send focus to; without one the box takes it itself. */
+  readonly inputRef?: React.RefObject<HTMLInputElement | null> | undefined;
   readonly onPick: (term: { readonly id: string; readonly label: string }) => void;
 }
 
@@ -52,6 +54,7 @@ export function TermPicker({
   chosen,
   without,
   creates = true,
+  inputRef,
   onPick,
 }: TermPickerProps): React.JSX.Element {
   const [terms, setTerms] = useState<TermDetail[] | undefined>(undefined);
@@ -94,7 +97,8 @@ export function TermPicker({
     <div className="yk-term-picker">
       <TextInput
         block
-        autoFocus
+        ref={inputRef ?? null}
+        autoFocus={inputRef === undefined}
         leadingVisual={SearchIcon}
         aria-label={find}
         placeholder={find}

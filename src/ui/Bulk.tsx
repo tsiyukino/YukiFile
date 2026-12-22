@@ -12,7 +12,7 @@
 import { ActionList, Button, Dialog, FormControl, Select, Stack, Text, TextInput } from "@primer/react";
 import { PlusIcon, XIcon } from "@primer/octicons-react";
 import { InlineMessage } from "@primer/react/experimental";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { label, t, tn, word } from "../i18n/index.js";
 import type { Api, AppApi, Bulk, ObjectId } from "../plugin-host/commands.js";
@@ -89,7 +89,7 @@ export function SelectionBar({
               {t("Remove {what}…", { what: word(vocab) })}
             </Button>
           ))}
-          {commands.length > 0 && <CommandMenu commands={commands}>{t("Files")}</CommandMenu>}
+          {commands.length > 0 && <CommandMenu commands={commands} size="small">{t("Files")}</CommandMenu>}
         </div>
         <Button size="small" variant="invisible" leadingVisual={XIcon} onClick={onClear}>
           {t("Clear selection")}
@@ -145,6 +145,7 @@ interface DialogProps {
 
 /** Set one field on everything selected, from the values already in use or a new one. */
 function FieldDialog({ api, app, ids, field, onClose, onDone }: DialogProps & { readonly field: string }): React.JSX.Element {
+  const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [known, setKnown] = useState<string[]>([]);
   const [working, setWorking] = useState(false);
@@ -189,6 +190,7 @@ function FieldDialog({ api, app, ids, field, onClose, onDone }: DialogProps & { 
     <Dialog
       title={t("Set {what} on {n} selected", { what, n: ids.length })}
       onClose={onClose}
+      initialFocusRef={input}
       width="medium"
       footerButtons={[
         { buttonType: "danger", content: t("Clear {what}", { what }), onClick: () => write(""), disabled: working },
@@ -201,7 +203,7 @@ function FieldDialog({ api, app, ids, field, onClose, onDone }: DialogProps & { 
           <FormControl.Label>{label(field)}</FormControl.Label>
           <TextInput
             block
-            autoFocus
+            ref={input}
             value={value}
             placeholder={t("A value in use, or a new one")}
             onChange={(event) => setValue(event.target.value)}
@@ -241,6 +243,7 @@ function TermDialog({
   readonly kinds: readonly string[];
   readonly removing: boolean;
 }): React.JSX.Element {
+  const input = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<{ readonly id: string; readonly label: string } | undefined>(undefined);
   const [kind, setKind] = useState(kinds[0] ?? "");
   const [working, setWorking] = useState(false);
@@ -272,6 +275,7 @@ function TermDialog({
           : t("Add {what} to {n} selected", { what, n: ids.length })
       }
       onClose={onClose}
+      initialFocusRef={input}
       width="medium"
       footerButtons={[
         { buttonType: "default", content: t("Cancel"), onClick: onClose },
@@ -284,7 +288,7 @@ function TermDialog({
       ]}
     >
       <Stack gap="condensed">
-        <TermPicker api={api} app={app} vocab={vocab} chosen={chosen?.id} creates={!removing} onPick={setChosen} />
+        <TermPicker inputRef={input} api={api} app={app} vocab={vocab} chosen={chosen?.id} creates={!removing} onPick={setChosen} />
         {kinds.length > 1 && (
           <FormControl>
             <FormControl.Label>{t("Kind of link")}</FormControl.Label>

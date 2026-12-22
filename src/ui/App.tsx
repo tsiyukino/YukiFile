@@ -40,7 +40,7 @@ import { vocabulariesOf } from "./edit.js";
 import { Files } from "./Files.js";
 import { bringFiles, moveFiles, recycleFiles } from "./fileWork.js";
 import { FilterSidebar } from "./FilterSidebar.js";
-import { facetsOf, NOTHING, onlyField, onlyTerm, showing, withText, type Narrowing } from "./filters.js";
+import { facetsOf, filterFor, NOTHING, onlyField, onlyTerm, showing, withText, type Narrowing } from "./filters.js";
 import { dialogs, invoke, onFilesDropped, pluginUrl } from "./invoke.js";
 import { LibrarySwitcher } from "./LibrarySwitcher.js";
 import { useLibraryWork } from "./libraryWork.js";
@@ -62,6 +62,7 @@ import { Toast } from "./Toast.js";
 import { TopBar } from "./TopBar.js";
 import { useAutomatic } from "./useAutomatic.js";
 import { useDrop } from "./useDrop.js";
+import { allIds } from "./useObjects.js";
 import { useKeys } from "./useKeys.js";
 import { useLibrary } from "./useLibrary.js";
 import { useObjectMenu } from "./useObjectMenu.js";
@@ -224,6 +225,15 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   useKeys({
     onSearch: () => search.current?.focus(),
     onPalette: () => setPalette(true),
+    onSelectAll: () => {
+      if (place !== "library" || chosen !== undefined) return false;
+      allIds(api, filterFor(narrowing, trail[trail.length - 1]?.id ?? null))
+        .then((ids) => setSelected(new Set(ids)))
+        .catch((error: unknown) =>
+          setReport({ tone: "critical", title: t("Nothing was selected"), detail: describe(error) }),
+        );
+      return true;
+    },
     onEscape: () => {
       if (chosen !== undefined) setChosen(undefined);
       else setSelected((held) => (held.size === 0 ? held : new Set()));

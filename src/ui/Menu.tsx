@@ -43,10 +43,12 @@ export function CommandMenu({
   children,
   commands,
   icon,
+  size = "medium",
 }: {
   readonly children: string;
   readonly commands: readonly Command[];
   readonly icon?: Icon;
+  readonly size?: "small" | "medium";
 }): React.JSX.Element {
   return (
     <ActionMenu>
@@ -55,7 +57,7 @@ export function CommandMenu({
           <IconButton icon={icon} aria-label={children} />
         </ActionMenu.Anchor>
       ) : (
-        <ActionMenu.Button>{children}</ActionMenu.Button>
+        <ActionMenu.Button size={size}>{children}</ActionMenu.Button>
       )}
       <ActionMenu.Overlay width="medium" align="end">
         <CommandList commands={commands} />

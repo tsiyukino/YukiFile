@@ -13,7 +13,7 @@
  */
 
 import { ConfirmationDialog, Dialog, FormControl, Stack, TextInput } from "@primer/react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { t } from "../i18n/index.js";
 import type { Api } from "../plugin-host/commands.js";
@@ -112,6 +112,8 @@ function TextDialog({
   readonly onAnswer: (answer: string | undefined) => void;
 }): React.JSX.Element {
   const [value, setValue] = useState(question.value ?? "");
+  // The dialog gives focus to its close button unless told otherwise.
+  const input = useRef<HTMLInputElement>(null);
   const answer = value.trim();
   const settle = (): void => {
     if (answer !== "") onAnswer(answer);
@@ -120,6 +122,7 @@ function TextDialog({
     <Dialog
       title={question.title}
       width="medium"
+      initialFocusRef={input}
       onClose={() => onAnswer(undefined)}
       footerButtons={[
         { buttonType: "default", content: t("Cancel"), onClick: () => onAnswer(undefined) },
@@ -131,7 +134,7 @@ function TextDialog({
           <FormControl.Label>{question.label}</FormControl.Label>
           <TextInput
             block
-            autoFocus
+            ref={input}
             value={value}
             onChange={(event) => setValue(event.target.value)}
             // A name is edited more often than replaced, and its extension

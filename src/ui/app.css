@@ -27,6 +27,15 @@ body {
   color: var(--fgColor-default);
 }
 
+/* Names of buttons and places are not text to copy; what a page says is. */
+.yk-sidebar,
+.yk-header,
+.yk-grid-toolbar,
+.yk-card,
+.yk-main button {
+  user-select: none;
+}
+
 .yk-opening {
   display: grid;
   place-items: center;
@@ -474,7 +483,7 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
   .yk-object-side {
-    max-width: 320px;
+    max-width: 200px;
   }
 }
 

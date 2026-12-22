@@ -11,7 +11,7 @@
 import { ActionList, Button, CounterLabel, Dialog, FormControl, Heading, Select, Spinner, Stack, Text, TextInput, Token } from "@primer/react";
 import { FilterIcon, GitMergeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from "@primer/octicons-react";
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { label as labelOf, t, tn, word } from "../i18n/index.js";
 import type { Api, AppApi, ObjectId, Pointer, Summary, TermDetail } from "../plugin-host/commands.js";
@@ -195,6 +195,7 @@ export function TermPage(props: TermPageProps): React.JSX.Element {
   const [held, setHeld] = useState<Held | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [merging, setMerging] = useState(false);
+  const mergeInput = useRef<HTMLInputElement>(null);
   const what = word(term.vocab);
 
   useEffect(() => {
@@ -359,9 +360,11 @@ export function TermPage(props: TermPageProps): React.JSX.Element {
             name: detail.label,
           })}
           width="medium"
+          initialFocusRef={mergeInput}
           onClose={() => setMerging(false)}
         >
           <TermPicker
+            inputRef={mergeInput}
             api={api}
             app={app}
             vocab={term.vocab}
