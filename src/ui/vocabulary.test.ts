@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { Pointer, Summary } from "../plugin-host/commands.js";
-import { byKind, countWording, objectsPointing } from "./vocabulary.js";
+import { byKind, objectsPointing } from "./vocabulary.js";
 
 const outfit: Summary = { id: "1", name: "Cinder Maid", path: "a.zip", kind: "file" };
 const hair: Summary = { id: "2", name: "Low Ponytail", path: "b.zip", kind: "file" };
@@ -29,17 +29,5 @@ describe("grouping what points at a term", () => {
 
   test("objects are each asked for once", () => {
     expect(objectsPointing([{ object: "1", kind: "a" }, { object: "1", kind: "b" }])).toEqual(["1"]);
-  });
-});
-
-describe("the count", () => {
-  test("counts objects, not edges", () => {
-    expect(countWording([{ object: "1", kind: "a" }, { object: "1", kind: "b" }])).toBe(
-      "1 object points at this.",
-    );
-  });
-
-  test("nothing says so", () => {
-    expect(countWording([])).toBe("Nothing points at this yet.");
   });
 });

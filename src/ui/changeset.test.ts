@@ -65,15 +65,15 @@ describe("grouping by object", () => {
 
 describe("saying what an entry would do", () => {
   test("a modification names both values", () => {
-    expect(wording(entry())).toBe('would replace "mine" with "theirs"');
+    expect(wording(entry())).toBe("would replace “mine” with “theirs”");
   });
 
   test("an addition names the new one", () => {
-    expect(wording(entry({ old: null, new: "x", kind: "addition" }))).toBe('would set "x"');
+    expect(wording(entry({ old: null, new: "x", kind: "addition" }))).toBe("would set “x”");
   });
 
   test("clearing is said, not drawn as an arrow to nothing", () => {
-    expect(wording(entry({ new: null }))).toBe('would clear "mine"');
+    expect(wording(entry({ new: null }))).toBe("would clear “mine”");
   });
 
   test("a proposal that is empty on both sides says so", () => {
@@ -83,7 +83,7 @@ describe("saying what an entry would do", () => {
 
 describe("the counts", () => {
   test("read as one line", () => {
-    expect(countsOf(set)).toBe("3 additions and 1 modification, 3 accepted");
+    expect(countsOf(set)).toBe("3 additions, 1 modification, 3 accepted");
   });
 
   test("a kind with none is left out", () => {

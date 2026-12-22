@@ -307,10 +307,34 @@ questions.
 Confirming a candidate is `object.path.add` on the same object, which keeps
 everything hung on it; the removal was applied when the candidate was
 reported. A path inside a location the library already claims is part of that
-thing and is not reported as new. Where a thing is, the rescan records; what
-holds it is a plugin's `contains` edge, so a product moved into another
-category stays under the old one in the Library pane until the plugin's scan
-runs again, and the shell says so.
+thing and is not reported as new.
+
+
+A move the rescan applies also moves the object between the folders that hold
+it (`store::filing`), so the grid follows without another scan.
+
+## bridge::files
+
+A person changing the files themselves; [files.md](files.md) lists the
+commands. Each one changes the disk and then the record, in that order, and
+every path is resolved under the root first. All `APP_ONLY`.
+
+## bridge::terms
+
+`term_details_in` · `term_create_in` · `term_rename_in` · `term_alias_add_in` ·
+`term_alias_remove_in` · `term_merge_in` · `term_forget_in`
+
+Looking after a vocabulary; [term-page.md](term-page.md) says what each means.
+A spelling belongs to one term, so giving a term another's is refused with
+a sentence naming who has it. `term.details` is on the plugin list because
+matching a file name needs the spellings; the rest are `APP_ONLY`.
+
+## bridge::plugins
+
+`plugin.install` · `plugin.remove` · `plugin.folder.open` · `app.restart`
+
+What a machine has, where `plugins.enable` is what a library runs. Both take
+effect at the next start.
 
 ## bridge::query
 
@@ -353,7 +377,7 @@ a card offers a way in only where there is something inside.
 ### Import mounts what it writes
 
 `import.propose` mounts every namespace the document's values are written
-under, as `object.value.set` always did. Before it did, a seed import stored
+under, as `object.value.set` always did. Before it did, a library import stored
 `vrchat#1/category` on every product with nothing mounting `vrchat#1`, and
 flattening skips an unmounted namespace as routine: the values were there and
 never shown. Migration V6 mounts what existing libraries already store.
@@ -549,7 +573,7 @@ exist lists nothing rather than refusing, so a page for it still draws.
 
 `term_vocabularies_in` lists the vocabularies the library holds a term in,
 from the terms table. The manifests say what a plugin draws; the table says
-what an import brought, and the seed's avatars arrive the second way.
+what an import brought, and a large library's avatars arrive the second way.
 
 ### Browsing is paged, and the cap is the bridge's
 

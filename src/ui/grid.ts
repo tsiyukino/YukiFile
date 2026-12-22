@@ -5,6 +5,7 @@
  * thing, how a path reads under its name. The grid draws the answers.
  */
 
+import { t } from "../i18n/index.js";
 import type { Summary } from "../plugin-host/commands.js";
 
 /** What stands in for a cover when there is none. */
@@ -38,7 +39,7 @@ export function placeholderFor(summary: Pick<Summary, "path" | "kind">): Placeho
 
 /** What to call a card. */
 export function titleOf(summary: Pick<Summary, "name">): string {
-  return summary.name ?? "Untitled";
+  return summary.name ?? t("Untitled");
 }
 
 /**

@@ -1,5 +1,8 @@
 {
   "id": "yukifile.unitypackage",
+  "name": "Unity packages",
+  "version": "1.0.0",
+  "description": "Shows which assets a Unity package would add to a project.",
   "contributes": {
     "properties": ["unitypackage"],
     "file_types": {
@@ -7,6 +10,26 @@
     },
     "panels": {
       "unitypackage": "./panel"
+    }
+  },
+  "labels": {
+    "en": {
+      "unitypackage": "Unity package"
+    },
+    "zh-CN": {
+      "Unity packages": "Unity 包",
+      "Shows which assets a Unity package would add to a project.": "查看 Unity 包会往工程里添加哪些资源。",
+      "unitypackage": "Unity 包",
+      "This file is not a readable Unity package.": "这个文件不是可读取的 Unity 包。",
+      "The file is not where the library recorded it.": "文件已不在资料库记录的位置。",
+      "The file could not be read.": "无法读取这个文件。",
+      "This path is outside the library.": "这个路径在资料库之外。",
+      "This object has no file on disk.": "这个条目在磁盘上没有文件。",
+      "Reading the package": "正在读取 Unity 包",
+      "{n} assets": "{n} 个资源",
+      "{n} folders": "{n} 个文件夹",
+      "{n} with previews": "{n} 个带预览图",
+      "and {n} more": "还有 {n} 项"
     }
   }
 }

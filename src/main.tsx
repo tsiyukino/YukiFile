@@ -28,23 +28,51 @@ import "@primer/primitives/dist/css/functional/motion/motion.css";
 import "@primer/primitives/dist/css/functional/typography/typography.css";
 import "@primer/primitives/dist/css/functional/themes/light.css";
 import "@primer/primitives/dist/css/functional/themes/dark.css";
+import "./ui/theme.css";
 import "./ui/app.css";
+import "./ui/tables.css";
+import "./ui/overlays.css";
+import "./ui/preferences/plugins.css";
 
+import { language, languageFor, setLanguage, type Language } from "./i18n/index.js";
 import { api, App } from "./ui/App.js";
-import { modeFor, parsePreference, useColorMode, type ThemePreference } from "./ui/theme.js";
+import { offerKit } from "./ui/kit.js";
+import { LANGUAGE } from "./ui/preferences/General.js";
+import { modeFor, parsePreference, THEME, useColorMode, type ThemePreference } from "./ui/theme.js";
+
+// Before the first render: the window speaks the system's language until the
+// library says otherwise, and an installed plugin finds React waiting.
+setLanguage(languageFor(null, navigator.languages));
+offerKit();
 
 function Root(): React.JSX.Element {
   const system = useColorMode();
   const [preference, setPreference] = useState<ThemePreference>("system");
 
-  // The stored choice, read once. Until it arrives the window follows the
-  // OS, which is the default anyway; the settings page changes it live.
+  // Only drawn again for: `t` reads the language itself, and everything below
+  // here is drawn again when this changes.
+  const [spoken, setSpoken] = useState<Language>(language());
+  const speak = (next: Language): void => {
+    setLanguage(next);
+    setSpoken(next);
+  };
+
+  // The stored choices, read once. Until they arrive the window follows the
+  // OS, which is the default anyway; the settings page changes them live.
   useEffect(() => {
     api
-      .settingGet("theme")
+      .settingGet(THEME)
       .then((stored) => setPreference(parsePreference(stored)))
       .catch(() => undefined);
+    api
+      .settingGet(LANGUAGE)
+      .then((stored) => speak(languageFor(stored, navigator.languages)))
+      .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = spoken;
+  }, [spoken]);
 
   const mode = modeFor(preference, system);
 
@@ -63,7 +91,7 @@ function Root(): React.JSX.Element {
     <StrictMode>
       <ThemeProvider colorMode={mode}>
         <BaseStyles>
-          <App onTheme={setPreference} />
+          <App onTheme={setPreference} onLanguage={speak} />
         </BaseStyles>
       </ThemeProvider>
     </StrictMode>

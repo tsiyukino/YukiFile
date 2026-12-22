@@ -19,6 +19,7 @@ import { ActionList, Button, CounterLabel, TextInput } from "@primer/react";
 import { ChevronDownIcon, ChevronRightIcon, SearchIcon } from "@primer/octicons-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { label, t } from "../i18n/index.js";
 import type { Api, Facets } from "../plugin-host/commands.js";
 import type { Manifest } from "../plugin-host/types.js";
 import {
@@ -27,7 +28,6 @@ import {
   hasField,
   hasProperty,
   hasTerm,
-  headingFor,
   isNarrowed,
   toggleField,
   toggleProperty,
@@ -97,7 +97,7 @@ export function FilterSidebar({ api, plugins, narrowing, onNarrow, onLabels, gen
   }, [api, key, generation]);
 
   if (problem) return <p className="yk-muted" style={{ padding: "0 8px" }}>{problem}</p>;
-  if (!facets) return <p className="yk-muted" style={{ padding: "0 8px" }}>Counting…</p>;
+  if (!facets) return <p className="yk-muted" style={{ padding: "0 8px" }}>{t("Counting…")}</p>;
 
   const groups: { key: string; heading: string; rows: Row[] }[] = [];
 
@@ -124,7 +124,7 @@ export function FilterSidebar({ api, plugins, narrowing, onNarrow, onLabels, gen
     }
     // A field nothing holds yet would be a group of one "Not set" row.
     if (rows.every((row) => row.key === "\u0000" && !row.chosen)) continue;
-    groups.push({ key: `field:${field.field}`, heading: headingFor(field.field), rows });
+    groups.push({ key: `field:${field.field}`, heading: label(field.field), rows });
   }
 
   for (const vocab of facets.vocabularies) {
@@ -146,20 +146,20 @@ export function FilterSidebar({ api, plugins, narrowing, onNarrow, onLabels, gen
       });
     }
     if (rows.length === 0) continue;
-    groups.push({ key: `vocab:${vocab.vocab}`, heading: headingFor(vocab.vocab), rows });
+    groups.push({ key: `vocab:${vocab.vocab}`, heading: label(vocab.vocab), rows });
   }
 
   const types: Row[] = facets.properties.map((entry) => ({
     key: entry.property,
-    label: entry.property,
+    label: label(entry.property),
     count: entry.count,
     chosen: hasProperty(narrowing, entry.property),
     toggle: () => onNarrow(toggleProperty(narrowing, entry.property)),
   }));
-  if (types.length > 0) groups.push({ key: "types", heading: "Type", rows: types });
+  if (types.length > 0) groups.push({ key: "types", heading: t("Type"), rows: types });
 
   return (
-    <div aria-label="Filters" role="region">
+    <div aria-label={t("Filters")} role="region">
       {groups.map((group) => (
         <Group key={group.key} heading={group.heading} rows={group.rows} />
       ))}
@@ -196,8 +196,8 @@ function Group({ heading, rows }: { readonly heading: string; readonly rows: rea
                 size="small"
                 block
                 leadingVisual={SearchIcon}
-                placeholder={`Filter ${heading.toLowerCase()}`}
-                aria-label={`Filter ${heading.toLowerCase()}`}
+                placeholder={t("Filter {what}", { what: heading.toLowerCase() })}
+                aria-label={t("Filter {what}", { what: heading.toLowerCase() })}
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
               />
@@ -222,15 +222,15 @@ function Group({ heading, rows }: { readonly heading: string; readonly rows: rea
               </ActionList.Item>
             ))}
           </ActionList>
-          {matching.length === 0 && <p className="yk-muted yk-facet-note">No match.</p>}
+          {matching.length === 0 && <p className="yk-muted yk-facet-note">{t("No match.")}</p>}
           {hidden > 0 && (
             <Button size="small" variant="invisible" className="yk-facet-more" onClick={() => setAll(true)}>
-              Show {hidden} more
+              {t("Show {n} more", { n: hidden })}
             </Button>
           )}
           {all && needle === "" && matching.length > SHOWN && (
             <Button size="small" variant="invisible" className="yk-facet-more" onClick={() => setAll(false)}>
-              Show fewer
+              {t("Show fewer")}
             </Button>
           )}
         </>

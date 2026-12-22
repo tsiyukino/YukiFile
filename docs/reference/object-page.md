@@ -168,22 +168,19 @@ category on the thing they are looking at. The name is checked against the
 store's own rule — no `/`, no `#`, no whitespace — before the round trip, so
 the message sits beside the box.
 
-### Is a, points at, sits at
+### Is a, linked to, sits at
 
-Three lists in the closed section under the regions, each with a remove per
+Lists in the closed section under the regions, each with a remove per
 row and one small form.
 
 **Is a** offers removal only for semantic properties — the ones a person could
 have chosen. `pdf` on a `.pdf` is attached by what the file is, and detaching
 it would do nothing the next read does not undo.
 
-**Points at** lists edges in words: a term by its label, an object by its
-name, and the raw id when neither is known, because a target nobody can name
-is still a target. A new edge goes to a term from one of the declared
-vocabularies, or to an object **by its path**: the person types where the
-thing sits, which they know, and the id, which they do not, comes from
-`path.list`. Kinds are suggested, not enforced; the schema leaves `kind` free
-so a plugin can add `cites` without a change here.
+Links to names, such as avatars and tags, are on the page itself as tokens,
+one row per kind of link the plugins declare ([term-page.md](term-page.md)).
+Links to other objects are here, and the target is found by typing its name
+(`ObjectPicker.tsx`).
 
 **Sits at** lists locations. Another is added by typing a path relative to the
 root and saying whether it is a file or a folder; the core checks it is there
@@ -226,7 +223,10 @@ a plugin's panel shows the meaning, and both read the same object.
 `plugin-host/panel.ts`
 
 ```ts
-interface PanelProps { api: Api; objectId: ObjectId; property: string; instance: number }
+interface PanelProps {
+  api: Api; objectId: ObjectId; property: string; instance: number;
+  press?: Press; onChanged?: () => void;
+}
 type Panel = ComponentType<PanelProps>
 ```
 
@@ -236,9 +236,13 @@ records the directory it read each manifest from. Resolving against the
 importing file instead asks for `src/ui/panel` — a 404 for a file that exists,
 and a failure that reads as a missing plugin rather than a wrong base path.
 
-The frontend resolves through `import.meta.glob`, not a bare `import()`: a
-specifier read out of a manifest is data, and a bundler cannot follow a string
-it never sees at build time.
+`plugins.ts` resolves a built-in plugin's module through `import.meta.glob`,
+since a bundler cannot follow a string it never sees at build time, and an
+installed one's by importing the address the core serves it at.
+
+`press` lends the network and the system's programs from inside a click
+([plugin-host.md](plugin-host.md)). `onChanged` tells the page to read the
+object again.
 
 A panel is handed its `api` rather than importing one — the same injection the
 loader and command API use, and with the same payoff: a panel is tested by

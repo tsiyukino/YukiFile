@@ -113,6 +113,12 @@ pub struct ObjectRecord {
     /// idempotence the contract promises going quietly wrong.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    /// What the object is, whether or not anything is recorded under it yet:
+    /// `vrchat`, `booth#2`. A value under a property says as much by itself;
+    /// this is for the property somebody chose and filled nothing in for, and
+    /// for a scan that knows what a thing is before it knows anything about it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub properties: Vec<String>,
     /// Value paths to values: `title`, `booth#1/price`, `@pin/cover`. The same
     /// pairs the `values_` table holds.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -452,13 +458,13 @@ mod tests {
     // --- the real data ----------------------------------------------------
 
     #[test]
-    fn the_seed_librarys_shape_fits_the_contract() {
+    fn a_large_librarys_shape_fits_the_contract() {
         // The point of defining this before the UI: the 174 real objects have
         // to be expressible, and their fields are uneven -- note appears on
         // 38 of 179 source records, same_product_as on 7, reclassify on 3. A
         // struct with a field per key would be mostly empty.
         let mut document = Document::new();
-        document.source = Some("seed/sources.json".into());
+        document.source = Some("sources.json".into());
 
         // A confirmed product with a shop page.
         document.objects.push(object(

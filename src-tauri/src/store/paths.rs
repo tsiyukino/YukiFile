@@ -84,6 +84,33 @@ pub fn move_path(connection: &Connection, from: &str, to: &str) -> rusqlite::Res
     Ok(())
 }
 
+/// Move a path and everything recorded beneath it.
+///
+/// Renaming a folder renames every file in it as far as the disk is concerned,
+/// and an object made from one of those files would otherwise be reported
+/// missing at the next look. Compared by prefix rather than with LIKE, because
+/// a folder called `50%_off` is an ordinary name and a pattern.
+pub fn move_tree(connection: &Connection, from: &str, to: &str) -> rusqlite::Result<usize> {
+    connection.execute(
+        "UPDATE object_paths SET path = ?2 || substr(path, length(?1) + 1)
+         WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'",
+        params![from, to],
+    )
+}
+
+/// Forget a path and everything beneath it, and say whose they were.
+pub fn forget_tree(connection: &Connection, path: &str) -> rusqlite::Result<Vec<i64>> {
+    let mut statement = connection.prepare(
+        "DELETE FROM object_paths
+         WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'
+         RETURNING object_id",
+    )?;
+    let mut holders: Vec<i64> = statement.query_map(params![path], |row| row.get(0))?.collect::<Result<_, _>>()?;
+    holders.sort_unstable();
+    holders.dedup();
+    Ok(holders)
+}
+
 /// Refresh what is known about a location without changing which object owns it.
 ///
 /// The hash is cleared rather than kept: size or mtime changing means the bytes

@@ -31,11 +31,14 @@ pub mod changes;
 pub mod covers;
 pub mod commands;
 pub mod objects;
+pub mod plugins;
 pub mod query;
 pub mod rescan;
 pub mod settings;
+pub mod terms;
 pub mod transfer;
 pub mod error;
+pub mod files;
 pub mod libraries;
 pub mod library;
 pub mod network;
@@ -91,6 +94,25 @@ macro_rules! register_commands {
             $crate::bridge::objects::object_path_add,
             $crate::bridge::objects::object_path_remove,
             $crate::bridge::objects::object_path_move,
+            $crate::bridge::files::file_open,
+            $crate::bridge::files::file_reveal,
+            $crate::bridge::files::file_rename,
+            $crate::bridge::files::file_move,
+            $crate::bridge::files::folder_create,
+            $crate::bridge::files::file_bring,
+            $crate::bridge::files::file_recycle,
+            $crate::bridge::files::file_duplicates,
+            $crate::bridge::terms::term_details,
+            $crate::bridge::terms::term_create,
+            $crate::bridge::terms::term_rename,
+            $crate::bridge::terms::term_alias_add,
+            $crate::bridge::terms::term_alias_remove,
+            $crate::bridge::terms::term_merge,
+            $crate::bridge::terms::term_forget,
+            $crate::bridge::plugins::plugin_install,
+            $crate::bridge::plugins::plugin_remove,
+            $crate::bridge::plugins::plugin_folder_open,
+            $crate::bridge::plugins::app_restart,
             $crate::bridge::bulk::objects_field_set,
             $crate::bridge::bulk::objects_edge_add,
             $crate::bridge::bulk::objects_edge_remove,

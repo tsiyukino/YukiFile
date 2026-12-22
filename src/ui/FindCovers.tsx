@@ -11,6 +11,7 @@ import { Button, Checkbox, Dialog, FormControl, ProgressBar, Stack, Text } from 
 import { InlineMessage } from "@primer/react/experimental";
 import { useRef, useState } from "react";
 
+import { t } from "../i18n/index.js";
 import type { Api, AppApi } from "../plugin-host/commands.js";
 import { findCovers, type Hunted, type Progress } from "./coverHunt.js";
 import { describe } from "./problem.js";
@@ -49,8 +50,8 @@ export function FindCovers({ api, app, onClose, onChanged }: FindCoversProps): R
 
   return (
     <Dialog
-      title="Find covers"
-      subtitle="For everything that has no cover yet, a picture from inside it."
+      title={t("Find covers")}
+      subtitle={t("For everything that has no cover yet, a picture from inside it.")}
       width="large"
       onClose={() => {
         stop.current = true;
@@ -58,41 +59,46 @@ export function FindCovers({ api, app, onClose, onChanged }: FindCoversProps): R
       }}
       footerButtons={
         running
-          ? [{ buttonType: "danger", content: "Stop", onClick: () => (stop.current = true) }]
+          ? [{ buttonType: "danger", content: t("Stop"), onClick: () => (stop.current = true) }]
           : [
-              { buttonType: "default", content: result ? "Close" : "Cancel", onClick: onClose },
-              { buttonType: "primary", content: result ? "Look again" : "Find covers", onClick: start },
+              { buttonType: "default", content: result ? t("Close") : t("Cancel"), onClick: onClose },
+              { buttonType: "primary", content: result ? t("Look again") : t("Find covers"), onClick: start },
             ]
       }
     >
       <Stack gap="normal">
         <Text size="small">
-          Each object without a cover is looked through: pictures in its folder, pictures in its archives, and, if
-          ticked, the previews Unity stores in its packages. The picture named most like a cover wins; texture maps
-          never do. A cover anyone chose, or a shop provided, is left alone.
+          {t(
+            "Each object without a cover is looked through: pictures in its folder, pictures in its archives, and, if ticked, the previews Unity stores in its packages. The picture named most like a cover wins; texture maps never do. A cover anyone chose, or a shop provided, is left alone.",
+          )}
         </Text>
         <Text size="small" className="yk-muted">
-          A cover found here is a guess: one a shop provides, fetched before or after, is shown instead, and a cover you
-          pick yourself outranks both. A wrong guess can be cleared from the object&apos;s page.
+          {t(
+            "A cover found here is a guess: one a shop provides, fetched before or after, is shown instead, and a cover you pick yourself outranks both. A wrong guess can be cleared from the object's page.",
+          )}
         </Text>
 
         <FormControl disabled={running}>
           <Checkbox checked={packages} onChange={(event) => setPackages(event.target.checked)} />
-          <FormControl.Label>Look inside Unity packages too</FormControl.Label>
+          <FormControl.Label>{t("Look inside Unity packages too")}</FormControl.Label>
           <FormControl.Caption>
-            Slower: a package is read through to find its previews. Most products have no other picture.
+            {t("Slower: a package is read through to find its previews. Most products have no other picture.")}
           </FormControl.Caption>
         </FormControl>
 
         {progress && (
           <Stack gap="condensed">
-            <ProgressBar progress={percent} aria-label="How far it got" />
+            <ProgressBar progress={percent} aria-label={t("How far it got")} />
             <Text size="small">
-              {progress.done} of {progress.total} looked at · {progress.found} covers found
+              {t("{done} of {total} looked at · {found} covers found", {
+                done: progress.done,
+                total: progress.total,
+                found: progress.found,
+              })}
             </Text>
             {running && progress.current && (
               <Text size="small" className="yk-muted">
-                Looking at {progress.current}
+                {t("Looking at {name}", { name: progress.current })}
               </Text>
             )}
           </Stack>
@@ -100,11 +106,7 @@ export function FindCovers({ api, app, onClose, onChanged }: FindCoversProps): R
 
         {result && (
           <InlineMessage variant={result.found > 0 ? "success" : "warning"}>
-            {result.stopped ? "Stopped. " : ""}
-            Found covers for {result.found} of {result.looked}.
-            {result.looked - result.found - result.unreadable.length > 0 &&
-              ` ${result.looked - result.found - result.unreadable.length} hold no picture that looks like a cover.`}
-            {result.unreadable.length > 0 && ` ${result.unreadable.length} could not be read.`}
+            {saidOf(result)}
           </InlineMessage>
         )}
 
@@ -112,4 +114,15 @@ export function FindCovers({ api, app, onClose, onChanged }: FindCoversProps): R
       </Stack>
     </Dialog>
   );
+}
+
+/** What a hunt did, in sentences. */
+export function saidOf(result: Hunted): string {
+  const empty = result.looked - result.found - result.unreadable.length;
+  return [
+    ...(result.stopped ? [t("Stopped.")] : []),
+    t("Found covers for {n} of {total}.", { n: result.found, total: result.looked }),
+    ...(empty > 0 ? [t("{n} hold no picture that looks like a cover.", { n: empty })] : []),
+    ...(result.unreadable.length > 0 ? [t("{n} could not be read.", { n: result.unreadable.length })] : []),
+  ].join(" ");
 }

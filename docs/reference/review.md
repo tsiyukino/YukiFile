@@ -102,7 +102,7 @@ cargo run --example import -- <library-root> second.json "shop fetch"
 Two documents naming one path with different titles leave a set to review.
 Close the application first, or run it while the window is idle: both hold the
 same SQLite file, and a write under an open read fails with "database is
-locked" rather than corrupting anything. The same tool is how the seed
+locked" rather than corrupting anything. The same tool is how a large
 library's sources will come in once they are written as a document.
 
 ## After applying

@@ -28,6 +28,7 @@ import { Button, Checkbox, CheckboxGroup, FormControl, Stack, Text } from "@prim
 import { InlineMessage } from "@primer/react/experimental";
 import { useState } from "react";
 
+import { label, t, word } from "../i18n/index.js";
 import type { Api, AppApi, ObjectId, PathAt } from "../plugin-host/commands.js";
 import type { Loaded } from "../plugin-host/loader.js";
 import { formComponent } from "../plugin-host/panel.js";
@@ -100,7 +101,7 @@ export function AddObject({
 
   const heading = (
     <PageHead
-      title={`Add ${name}`}
+      title={t("Add {name}", { name })}
       detail={
         <span className="yk-mono">
           {at.path}
@@ -117,23 +118,21 @@ export function AddObject({
 
         {choices.length === 0 ? (
           <Text>
-            No installed plugin offers a type. It will be recorded as what it
-            is on disk.
+            {t("No installed plugin offers a type. It will be recorded as what it is on disk.")}
           </Text>
         ) : (
           <CheckboxGroup onChange={(selected) => setChosen(selected)}>
-            <CheckboxGroup.Label>What is it?</CheckboxGroup.Label>
+            <CheckboxGroup.Label>{t("What is it?")}</CheckboxGroup.Label>
             <CheckboxGroup.Caption>
-              Choose any that apply, or none. A plugin whose type is chosen asks
-              for what it needs next.
+              {t("Choose any that apply, or none. A plugin whose type is chosen asks for what it needs next.")}
             </CheckboxGroup.Caption>
             {choices.map((choice) => {
-              const { name: label, within } = wording(choice);
+              const { name: type, within } = wording(choice);
               return (
                 <FormControl key={choice.property}>
                   <Checkbox value={choice.property} checked={chosen.includes(choice.property)} />
-                  <FormControl.Label>{label}</FormControl.Label>
-                  {within && <FormControl.Caption>within {within}</FormControl.Caption>}
+                  <FormControl.Label>{label(type)}</FormControl.Label>
+                  {within && <FormControl.Caption>{t("within {type}", { type: word(within) })}</FormControl.Caption>}
                 </FormControl>
               );
             })}
@@ -144,9 +143,9 @@ export function AddObject({
 
         <Stack direction="horizontal" gap="condensed">
           <Button variant="primary" disabled={creating} onClick={() => advance(collected)}>
-            {forms.length === 0 ? (creating ? "Adding…" : "Add") : "Next"}
+            {forms.length === 0 ? (creating ? t("Adding…") : t("Add")) : t("Next")}
           </Button>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={onCancel}>{t("Cancel")}</Button>
         </Stack>
       </Stack>
     );
@@ -163,7 +162,7 @@ export function AddObject({
     <Stack gap="normal">
       {heading}
       <Text size="small" weight="semibold">
-        {contribution.property} · step {step} of {forms.length}
+        {label(contribution.property)} · {t("step {n} of {total}", { n: step, total: forms.length })}
       </Text>
 
       {Form ? (
@@ -190,10 +189,12 @@ export function AddObject({
       ) : (
         <Stack gap="condensed">
           <InlineMessage variant="warning">
-            {contribution.plugin}&apos;s form did not load. The property can still
-            be chosen; it will carry no values until something fills them in.
+            {t(
+              "{plugin}'s form did not load. The property can still be chosen; it will carry no values until something fills them in.",
+              { plugin: contribution.plugin },
+            )}
           </InlineMessage>
-          <Button onClick={() => advance(collected)}>Continue without it</Button>
+          <Button onClick={() => advance(collected)}>{t("Continue without it")}</Button>
         </Stack>
       )}
 
@@ -201,10 +202,10 @@ export function AddObject({
 
       <Stack direction="horizontal" gap="condensed">
         <Button disabled={creating} onClick={() => setStep(step - 1)}>
-          Back
+          {t("Back")}
         </Button>
-        <Button onClick={onCancel}>Cancel</Button>
-        {creating && <Text size="small">Adding…</Text>}
+        <Button onClick={onCancel}>{t("Cancel")}</Button>
+        {creating && <Text size="small">{t("Adding…")}</Text>}
       </Stack>
     </Stack>
   );

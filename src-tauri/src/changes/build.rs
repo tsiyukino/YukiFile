@@ -24,7 +24,8 @@ use crate::changes::{ChangeError, ChangeSet};
 use crate::contract::{Document, EdgeRecord};
 use crate::store::id::{Clock, SystemClock};
 use crate::store::values::{Values, WriteError, Written};
-use crate::store::{edges, vocab};
+use crate::store::path::MountRef;
+use crate::store::{carried, edges, values, vocab};
 
 /// What importing a document did.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -124,6 +125,10 @@ pub fn import_at(
             }
         }
 
+        for property in &record.properties {
+            carry(connection, object, property)?;
+        }
+
         for (field_path, value) in &record.values {
             match values.set(connection, object, field_path, value) {
                 Ok(Written::Added) => outcome.written += 1,
@@ -169,6 +174,17 @@ pub fn import_at(
 
     outcome.pending = set;
     Ok(outcome)
+}
+
+/// Record what an object is, and mount it, since a property the library does
+/// not mount has no region to draw.
+fn carry(connection: &Connection, object: i64, property: &str) -> Result<(), ChangeError> {
+    let refused = |problem: String| ChangeError::BadProperty { property: property.to_string(), problem };
+    let named = MountRef::parse(property).map_err(|error| refused(error.to_string()))?;
+    carried::attach(connection, object, named.namespace, named.instance)
+        .map_err(|error| refused(error.to_string()))?;
+    values::mount(connection, named.namespace, named.instance)?;
+    Ok(())
 }
 
 /// Record one edge, if its target can be resolved.
@@ -827,7 +843,7 @@ mod tests {
     }
 
     #[test]
-    fn the_seed_librarys_avatar_vocabulary_imports() {
+    fn a_large_librarys_avatar_vocabulary_imports() {
         // The shape the vocabulary decision was written around: a term with
         // three spellings, referenced by an asset, with no base owned.
         use crate::contract::{EdgeRecord, TermRecord};
@@ -867,4 +883,42 @@ mod tests {
         );
     }
 
+
+    // --- what an object is ------------------------------------------------
+
+    #[test]
+    fn a_record_can_say_what_an_object_is_before_anything_is_filled_in() {
+        let (connection, mut values) = library();
+        let doc = document(vec![ObjectRecord {
+            properties: vec!["vrchat".to_string(), "booth#2".to_string()],
+            ..record("Hair/ponytail", &[])
+        }]);
+
+        import_now(&connection, &mut values, &doc, "scan");
+        import_now(&connection, &mut values, &doc, "scan again");
+
+        let object = crate::store::paths::object_at(&connection, "Hair/ponytail").unwrap().unwrap();
+        assert_eq!(
+            carried::of_object(&connection, object).unwrap(),
+            [("booth".to_string(), 2), ("vrchat".to_string(), 1)]
+        );
+        // Mounted as well, or the page would have nowhere to draw it.
+        let mounted: i64 = connection
+            .query_row("SELECT COUNT(*) FROM mounts WHERE namespace IN ('vrchat', 'booth')", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(mounted, 2);
+    }
+
+    #[test]
+    fn a_property_that_is_no_name_refuses_the_document() {
+        for bad in ["booth/title", "@pin", ""] {
+            let (connection, mut values) = library();
+            let doc = document(vec![ObjectRecord {
+                properties: vec![bad.to_string()],
+                ..record("Hair/ponytail", &[])
+            }]);
+            let refused = import_at(&connection, &mut values, &doc, "scan", &Ticks::at(1000));
+            assert!(matches!(refused, Err(ChangeError::BadProperty { .. })), "{bad:?}: {refused:?}");
+        }
+    }
 }

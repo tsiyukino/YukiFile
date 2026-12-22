@@ -17,12 +17,12 @@
         "height": 800,
         "minWidth": 720,
         "minHeight": 480,
-        "dragDropEnabled": false,
+        "dragDropEnabled": true,
         "label": "main"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data:; object-src 'self' asset: http://asset.localhost; frame-src 'self' asset: http://asset.localhost; connect-src 'self' asset: http://asset.localhost ipc: http://ipc.localhost; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'",
+      "csp": "default-src 'self'; script-src 'self' yukiplugin: http://yukiplugin.localhost; img-src 'self' asset: http://asset.localhost yukiplugin: http://yukiplugin.localhost data:; object-src 'self' asset: http://asset.localhost; frame-src 'self' asset: http://asset.localhost; connect-src 'self' yukiplugin: http://yukiplugin.localhost asset: http://asset.localhost ipc: http://ipc.localhost; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' yukiplugin: http://yukiplugin.localhost",
       "assetProtocol": {
         "enable": true,
         "scope": {
@@ -34,7 +34,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "icon": []
+    "targets": ["nsis"],
+    "icon": ["icons/icon.png", "icons/icon.ico"]
   }
 }

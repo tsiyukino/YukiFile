@@ -1,7 +1,7 @@
 /**
  * The second step, when somebody says a new object is a VRChat asset.
  *
- * A category and a vendor. The category is offered from the ones the seed
+ * A category and a vendor. The category is offered from the ones a large
  * library settled on and accepts anything; the vendor is free text, because
  * `vrc-lessons.md` is clear that guessing one from a filename is a mistake
  * and the package reader's folders are a hint for the person, not an answer.
@@ -10,6 +10,7 @@
 import { Button, FormControl, Stack, TextInput } from "@primer/react";
 import { useState } from "react";
 
+import { label, t } from "../../src/i18n/index.js";
 import type { FormProps } from "../../src/plugin-host/panel.js";
 import { CATEGORIES, categorySuggestedBy, vrchatFields } from "./vrchat.js";
 
@@ -24,7 +25,7 @@ export default function VrchatForm({ paths, initial, onDone }: FormProps): React
   return (
     <Stack gap="condensed">
       <FormControl>
-        <FormControl.Label>Category</FormControl.Label>
+        <FormControl.Label>{t("Category")}</FormControl.Label>
         <TextInput
           list="vrchat-categories"
           value={category}
@@ -33,22 +34,24 @@ export default function VrchatForm({ paths, initial, onDone }: FormProps): React
         />
         <datalist id="vrchat-categories">
           {CATEGORIES.map((name) => (
-            <option key={name} value={name} />
+            <option key={name} value={name}>
+              {label(name)}
+            </option>
           ))}
         </datalist>
       </FormControl>
 
       <FormControl>
-        <FormControl.Label>Vendor</FormControl.Label>
+        <FormControl.Label>{t("Vendor")}</FormControl.Label>
         <TextInput value={vendor} onChange={(event) => setVendor(event.target.value)} block />
         <FormControl.Caption>
-          The shop or author. The package panel lists the folders under Assets/, where it usually sits.
+          {t("The shop or author.")}
         </FormControl.Caption>
       </FormControl>
 
       <Stack direction="horizontal" gap="condensed">
         <Button variant="primary" onClick={() => onDone({ ok: true, values: vrchatFields({ category, vendor }) })}>
-          Next
+          {t("Next")}
         </Button>
       </Stack>
     </Stack>

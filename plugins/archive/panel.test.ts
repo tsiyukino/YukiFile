@@ -206,10 +206,8 @@ describe("the manifest", () => {
     // Requiring or declaring a property is the ticket into its region.
     const declared = new Set(manifest.contributes.properties);
 
-    for (const keyed of [manifest.contributes.panels, manifest.contributes.columns]) {
-      for (const property of Object.keys(keyed)) {
-        expect(declared.has(property)).toBe(true);
-      }
+    for (const property of Object.keys(manifest.contributes.panels)) {
+      expect(declared.has(property)).toBe(true);
     }
   });
 

@@ -17,6 +17,8 @@ import type { Api, AppApi, Location, ObjectId } from "../plugin-host/commands.js
 import { bestCover, fromFolder, fromPackage, fromZip, isPackage, isZip, packagesIn, type Candidate } from "./covers.js";
 
 export interface CoverHunt {
+  /** Only these objects. Absent, the whole library. */
+  readonly among?: ReadonlySet<ObjectId>;
   /** Read Unity packages for previews. Slow: a package is read through. */
   readonly packages: boolean;
   /** Checked between objects. */
@@ -79,7 +81,8 @@ async function coverless(api: Api): Promise<{ id: ObjectId; name: string }[]> {
 }
 
 export async function findCovers(api: Api, app: AppApi, hunt: CoverHunt): Promise<Hunted> {
-  const wanted = await coverless(api);
+  const { among } = hunt;
+  const wanted = (await coverless(api)).filter((object) => !among || among.has(object.id));
   let found = 0;
   let done = 0;
   const unreadable: string[] = [];

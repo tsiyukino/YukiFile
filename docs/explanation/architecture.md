@@ -6,9 +6,9 @@ stores objects, hangs typed properties on them, records relationships, and
 arbitrates between plugins that want the same screen real estate. Everything
 domain-specific lives in a plugin.
 
-The design came out of organising a real 35 GB VRChat asset library by hand
-(see `seed/vrc-lessons.md`). Most of the structural decisions below exist
-because something in that library broke a simpler design.
+The design came out of organising a real 35 GB VRChat asset library by hand.
+Most of the structural decisions below exist because something in that library
+broke a simpler design.
 
 ## The object model
 
@@ -126,10 +126,16 @@ extraction and a page count, `archive` brings listing contents without
 unpacking — and none of that requires knowing whether the document is a paper
 or the archive is an outfit.
 
-**Semantic properties** are attached by a person: `vrchat`, `booth`, `paper`,
-`dataset`. The software never guesses these. It cannot reliably tell a VRChat
+**Semantic properties** are attached by a person, or by a plugin whose subject
+they are: `vrchat`, `booth`, `paper`, `dataset`. The core never guesses these. It cannot reliably tell a VRChat
 outfit from a research dataset by looking at file extensions, and pretending
 otherwise produces confident wrong answers that are worse than blanks.
+
+A plugin may infer within its own subject. The VRChat scan reads avatars and
+shops out of the names inside a package, because those names are how the shops
+say it (`2026-12-22_names-inside-packages-are-evidence.md`). What it finds
+goes into blanks, through the same door as any import, and never over
+something a person wrote.
 
 Semantic properties build on factual ones. `paper` can offer DOI lookup and
 citation generation because `pdf` already provides text extraction. That
@@ -246,8 +252,7 @@ price-comparison plugin that requires `booth` and `gumroad` may place a panel
 among theirs, and a plugin that requires neither may not. The permission check
 and the dependency declaration are the same statement.
 
-The built-in modules — `folder`, `file`, `archive`, `pdf`, `docx`, `image` —
-use this same API with no privileges. They are the first real consumers of the
+The built-in plugins use this same API with no privileges. They are the first real consumers of the
 extension points, which is the point: if a built-in needs the core to make an
 exception for it, the extension point is wrong and gets fixed before any
 third-party plugin depends on it.
@@ -259,8 +264,8 @@ in performance — parsing 206 unitypackages took two minutes in Python during
 the manual cleanup and takes seconds in parallel Rust. A plugin that genuinely
 needs custom heavy computation can ship WASM.
 
-Three slots cover the UI in the first version: detail panels, full-screen
-viewers, and list columns — each scoped to a property. Actions are a fourth,
+Three slots are drawn on an object or a list of them: panels, viewers and
+columns, each scoped to a property. Actions are a fourth,
 and they are deliberately independent of layout: an object carrying `pdf`
 offers the PDF plugin's actions through the context menu and the command
 palette no matter who drew the page. That is what lets a plugin own an object's
@@ -273,33 +278,50 @@ is no object yet. Somebody has said a new thing will be a paper; the form is
 what asks for the DOI. Keyed and scoped like the rest, so knowing what a DOI is
 stays with the plugin that declared `paper`.
 
+A sixth, `views`, is a page of the plugin's own beside the library. It is about
+every object at once, such as what an avatar has to wear, so like a library
+action it is keyed by no property. Settings, a plugin's words in other
+languages, the hosts it may reach and the kinds of file it may open are
+declared in the same manifest and drawn or enforced by the application.
+
+A plugin is compiled in or installed. An installed one is a folder of plain
+JavaScript, served to the page by the core, which imports React and the
+application's components from one address
+(`2026-12-22_installed-plugins-are-plain-modules.md`). Everything after
+fetching the module is the same for both.
+
 The arbitration is split across the two languages along the line between what
 is decided once and what is asked per object. Rust settles which plugins load
-and in what order, all or nothing, because a partly loaded set is a library
-where some objects have panels and others do not for reasons nobody can see.
+and in what order. One that clashes, or needs what nothing provides, is left
+out and named in Settings with the reason.
 TypeScript takes that order and answers, for each object, what belongs in each
 slot — a pure function of the manifests, the object's properties and mount
 order, with no state of its own, because the same question is asked from the
 object page, the context menu and the grid header and all three have to get
 the same answer.
 
-Fetching a plugin's code is where the all-or-nothing rule stops. Dependencies
-were checked before anything loaded, so what can still go wrong is one module
-failing to parse — and refusing to start over that would let any plugin author
-take the application down with a typo. A module that fails is left out and
+Dependencies are checked before any code is fetched, so what can still go
+wrong is one module failing to parse. A module that fails is left out and
 reported; the rest of the library keeps working.
 
 Owning a page is the direction, not the first version. A VRChat asset page and
 a paper page have little in common, so the core imposes no mandatory header and
 lets one plugin — chosen per object by the user, since only they know whether a
 PDF is a prop or a document — draw the whole thing, falling back to the core's
-own layout when nobody claims it. v1 ships that default layout and the four
-slots; ownership and the component library a plugin would need to draw a page
-wait for a second real plugin to design against.
+own layout when nobody claims it. The component library that needs exists now
+(`ui` in the SDK); ownership still waits for a second plugin that wants it.
 
 Grids and lists are never owned. The grid exists to be scanned, and tiles drawn
 differently per object defeat scanning — which was the original problem. The
 core draws them; plugins contribute columns and badges.
+
+## Files
+
+The library can change the disk as well as describe it: open, rename, move,
+bring in, recycle. The record changes with the file, so nothing done from
+inside has to be worked out by a rescan. Nothing overwrites and nothing
+deletes (`2026-12-22_the-library-moves-files.md`). Plugins cannot do any of
+it; they say what things are.
 
 ## Storage
 
@@ -310,8 +332,8 @@ migrates the data.
 
 Thumbnails are files on disk with paths in the database, never blobs. Only
 product covers are stored — one image per source. Everything works offline;
-network access happens when the user selects objects and presses fetch, never
-on a timer and never during a scan.
+network access happens when the user presses something that needs it, or has
+switched on an action that does.
 
 ## Import and export
 

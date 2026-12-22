@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 /**
@@ -16,6 +17,10 @@ import { defineConfig } from "vitest/config";
  * suite still reports a passing count.
  */
 export default defineConfig({
+  // The address the application serves the SDK at, for testing the examples.
+  resolve: {
+    alias: { "/@yukifile/sdk.js": fileURLToPath(new URL("./src-tauri/src/plugin/sdk.js", import.meta.url)) },
+  },
   test: {
     projects: [
       {
@@ -26,6 +31,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         test: {
           name: "dom",
           environment: "jsdom",

@@ -5,20 +5,33 @@
 The plugin the whole design came out of, built last on purpose. The PDF and
 paper plugins exposed defects in the extension points with almost no domain
 knowledge in the way; this one carries a lot, and every rule in it is one
-`seed/vrc-lessons.md` records the cost of getting wrong.
+that was once got wrong by hand; [scan.md](scan.md) lists the costliest.
 
 ## What it contributes
 
-```json
-{
-  "properties": ["vrchat", "booth"],
-  "shared": ["title", "price", "url", "vendor"],
-  "vocabularies": ["avatar"],
-  "forms": { "vrchat": "./form", "booth": "./booth-form" },
-  "panels": { "vrchat": "./panel", "booth": "./booth-panel" },
-  "library_actions": ["scan products"]
-}
-```
+| | |
+|---|---|
+| properties | `vrchat`, `booth` |
+| shared fields | `title`, `price`, `url`, `vendor`, `cover` |
+| vocabulary | `avatar`, linked as `owned`, `supports` or `base` |
+| page | the wardrobe |
+| panels, forms | one each for `vrchat` and `booth` |
+| object actions | identify, fetch listing |
+| library actions | scan products, identify products, fetch booth listings |
+| reaches | `booth.pm`, its shops, `booth.pximg.net`; opens `unitypackage` |
+| setting | how many folder levels sit above a product |
+
+| file | does |
+|---|---|
+| `vrchat.ts` | what counts as a product, and the document a scan proposes |
+| `reading.ts` | the names inside a product, three containers deep |
+| `spelling.ts`, `roster.ts`, `avatars.json` | whether a name says an avatar, and which avatars there are |
+| `identify.ts`, `shelves.json` | what those names add up to |
+| `identifying.ts` | doing that for many products and proposing it |
+| `booth.ts`, `fits.ts` | what a listing says, and which avatars it says it fits |
+| `actions.ts`, `action.ts`, `listings.ts` | the presses |
+| `packages.ts`, `panel.tsx` | a product's Unity packages |
+| `wardrobe.ts`, `wardrobe-view.tsx` | the wardrobe |
 
 `vrchat` is what a thing is in this library: a category, a vendor, which
 avatars it fits. `booth` is where it was bought. They are separate properties
@@ -39,10 +52,9 @@ designing against nothing.
 | `booth#1/price` | whole yen |
 | `booth#1/title` | the shop's title; a source for the shared `title` |
 
-Avatars are edges, not fields: `supports → avatar:manuka` is what the listing
-says it fits, `owned` is what is on disk. The lessons are explicit that those
-are different sets and reverse lookup answers from the second. The term page
-is where the answer shows.
+Avatars are edges, not fields. `owned` is what there is a file for, `supports`
+is what the shop says it fits, and `base` is the avatar a product is. The first
+two are different sets, and which one answers depends on the question.
 
 ## The scan: what counts as a product
 
@@ -62,8 +74,8 @@ model sources prove a product boundary"), and it is what lets
 `Bases/Aerin_Ver1.00/` be a product without anyone saying so. `Textures/` is
 deliberately not evidence: a category can be called that.
 
-Then the library says, through its setting `vrchat.grouping_depth`, which the
-plugin reads with `setting.get` and the settings page shows:
+Then the library says, through the plugin's setting `grouping_depth`, drawn in
+Settings:
 
 | depth | groupings | a product is |
 |-------|-----------|--------------|
@@ -92,19 +104,60 @@ folders I sort into", not "what is inside this". A product would have to be
 named exactly like a category to be misread, and only when it sits directly
 in a grouping.
 
-**The scan writes no values.** A folder's name is where a thing sits, not what
-it is, and one library has `Clothes`, `Cloths` and `CLOTHS`. The category
-comes by import or from a person. When the folder happens to be spelled like
-one of the known categories, the form starts from it, and from nothing
-otherwise.
+Finding products reads no archive and judges no folder by its contents. Only
+then are the products that were not in the library before read for what they
+are. Reading opens every archive, which a second scan of an unchanged library
+should not do.
 
-The scan does not read inside anything, judge a folder by its name, or guess
-an avatar from a filename. Each is a trap the lessons name; each is a later
-rule with its own evidence.
+## Identifying
+
+Shops lay a Unity package out the same way,
+`Assets/<shop>/<product>/<avatar>/…`, so the names inside one say most of what
+a person would type. `reading.ts` lists a product's files, the members of its
+zips, and the assets of its packages, including packages inside zips. Nothing
+is unpacked. `identify.ts` judges the names:
+
+- **Avatars** are named by package files, folders, prefabs and models. A
+  texture's name counts for nothing, and neither do the shared tools a product
+  ships with (`shelves.json`), whose folders name their own test avatars.
+- **A name is whole pieces.** `spelling.ts` cuts at punctuation, capitals,
+  digits and changes of script, so `Sio` is not in `Version` and
+  `ForMirelle` is Mirelle. Japanese is looked for inside the text and held to
+  what stands on either side.
+- **A common word needs company.** An avatar called Mint counts only where one
+  with an unmistakable name does too.
+- **The vendor** is the folder under `Assets/` that holds at least 60% of the
+  package with a product folder below it, unless it is an avatar, a tool or
+  part of the product's own name.
+- **The category** is the nearest folder above the product spelled like one.
+- **A base** is a product in `Bases`: it is one avatar, linked as `base`.
+
+The avatars come from the library's own vocabulary first and then from
+`avatars.json`, publicly sold bases with the spellings their products use. The
+library's names win, and a starter name joins the vocabulary only once a file
+says it, so nobody starts with a list of avatars they have nothing for.
+
+What is found fills blanks only. A name out of a folder is weaker evidence than
+a person or a shop, and a review queue full of folder names is one nobody
+reads. `2026-12-22_names-inside-packages-are-evidence.md` has the reasoning.
+
+**identify** reads one product again, and **identify products** every one that
+still lacks an avatar, a category or a vendor.
+
+A `.rar` or `.7z` cannot be listed. The product's own name is still read, and
+the count of archives that could not be is part of what the action reports.
+
+## The wardrobe
+
+The page to open before dressing an avatar. A row of the library's avatars,
+those whose base is here first, each with its picture and how many things there
+are for it. Below it, what there is on disk by category. What a shop lists for
+the avatar and nobody has a file for is a shelf of its own at the end, so
+nobody unpacks a zip for nothing.
 
 ## The forms
 
-**VRChat**: a category, offered from the eleven the seed settled on and
+**VRChat**: a category, offered from the eleven the first library settled on and
 accepting any, starting from the parent folder only when it is spelled like
 one of them; and a vendor, free
 text. The package panel lists the folders under `Assets/`, where a vendor's
@@ -117,9 +170,13 @@ refused with its reason rather than dropped.
 
 ## The panels
 
-**VRChat**: category and vendor on one line, the identification status when
-there is one, and the avatars grouped by edge kind with their labels from the
-vocabulary. **Booth**: the listing as a link, titled the way the shop titles
+**VRChat**: the Unity packages in the product, loose or in a zip, each with the
+avatars it is named after and those whose base is in the library first.
+**Import into Unity** hands the package to the program Windows opens it with.
+Unity takes it into whichever project is open and asks what to import. Nothing
+here writes to a project.
+
+**Booth**: the listing as a link, titled the way the shop titles
 it, the shop, the price and the number, or a line saying it is not fetched
 yet. Title, price, url, vendor and cover are shared fields, so they are read
 from the object's sources attributed to this region (`listingValues`) as well
@@ -138,7 +195,10 @@ the region names — `item_id`, or the number out of `url` — at
 shop's name and the first image out of what comes back (`booth.ts`, tolerant
 by design: a field the shop moves costs the field, not the fetch), has the
 core store the picture as a cover, and proposes the lot under `booth#1`
-through `import.propose`, with the listing's page as `url`. A value already
+through `import.propose`, with the listing's page as `url` and a `supports`
+link to each avatar the listing says it fits. `fits.ts` reads those from the
+title, what can be bought and the tags, and from the description only when
+none of them names one. A value already
 there that differs waits in a change set.
 
 The picture is tried at its original size first, since a cover is kept at up
@@ -148,12 +208,12 @@ swallowed: Booth's pictures are on `booth.pximg.net`, which the manifest did
 not name, so every fetch was refused its picture and reported success.
 
 **The shop is checked against the vendor.** A listing number found in a
-package's files can be the number of something the package credits; the seed
-filed two Kumori Store outfits under another shop's item that way
-(corrected in `seed/`). When the listing's shop is not the vendor the files or
-a person gave, ignoring case, spaces and punctuation, the result says to check
-the number; a press on one object still proposes the values, and the run over
-the whole library leaves that product alone and names it.
+package's files can be the number of something the package credits, which
+files an outfit under another shop's item. When the listing's shop is not the
+vendor the files or a person gave, ignoring case, spaces and punctuation, the
+result says to check the number; a press on one object still proposes the
+values, and the run over the whole library leaves that product alone and names
+it.
 
 The press is what lends the plugin the network, for `booth.pm`, `*.booth.pm`
 and `booth.pximg.net` as the manifest names them. Nothing on the page reaches outside
@@ -163,10 +223,10 @@ listing whose number is already known.
 
 ## Fetch every listing
 
-**Fetch booth listings**, a library action in the Library menu, presses
+**Fetch Booth listings**, a library action, presses
 **fetch listing** for every Booth listing the library records and has not
 fetched yet: each `booth` region with an `item_id` and no `cover` of its own.
-One request at a time with a second between them, so the seed's 72 listings
+One request at a time with a second between them, so a large library's 72 listings
 are 72 polite requests rather than a burst. A listing that fails or says
 nothing new is counted and passed over, and one whose shop is not the
 object's vendor is left alone and named in the result.
@@ -184,37 +244,10 @@ shop's picture as its cover without anyone pressing anything.
 ## Facets
 
 `facets: ["category", "vendor"]`: the sidebar counts both and narrows the
-grid by them, and every card says them under its name.
+grid by them, and every card says them under its name. `columns` adds the price to the list
+layout.
 
-## The seed
+## What it does not do
 
-`src-tauri/examples/seed.rs` turns `seed/` into a contract document:
-
-```bash
-cargo run --example seed -- ../seed seed.json to
-cargo run --example import -- <library-root> seed.json "seed"
-```
-
-173 products and 76 avatar terms with their spellings. The third argument
-picks the layout: `to` (the default) writes the path each product was going to
-be moved to, `from` the path it was at. **One path, not both**: an import
-records every path it is given as a location, and the first version wrote
-both, which put 174 locations in the library that were not on disk and sent
-every panel looking for them. The one product whose path is absolute — being
-moved out to `World/` — is left out and counted. A product with a Booth listing
-gets its title under `booth#1/title`; one identified from a license PDF or a
-promo image gets a bare `title`, because that is what a bare field means. A
-redundant zip becomes an `archived-as` edge, in both the old place and the
-planned `_Archive/`, and the core skips whichever it does not hold.
-
-**Scan first, then import.** The import matches objects by path and makes new
-ones only where none matches; a scan afterwards would find the paths and make
-objects of its own beside the imported ones. Run `scan products`, then the
-import, and the 160 identified products land on the objects the scan made.
-Importing twice changes nothing the second time.
-
-## What is deliberately not here yet
-
-Vendor from the package's folders, avatars from per-avatar filenames, Booth
-fetch, the thumbnail grid. Each has an entry in the lessons, and each arrives
-as its own rule with its own test rather than as part of the first version.
+It does not search Booth for a product with no listing number. It does not look
+at pictures, or inside `.rar` and `.7z`. It does not write to a Unity project.

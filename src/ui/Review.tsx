@@ -23,6 +23,7 @@ import { ActionList, Button, Checkbox, Heading, Spinner, Text, VisuallyHidden } 
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { useEffect, useState } from "react";
 
+import { t } from "../i18n/index.js";
 import type { Api, AppApi, ChangeEntry, ChangeSetSummary } from "../plugin-host/commands.js";
 import { describe, staleDetail, type Stale } from "./problem.js";
 import { byObject, countsOf, decided, objectsOf, recount, wording, type ObjectChanges } from "./changeset.js";
@@ -63,10 +64,10 @@ export function ReviewList({ api, generation, selected, onSelect }: ReviewListPr
   }, [api, generation]);
 
   if (problem) return <Text size="small">{problem}</Text>;
-  if (loading) return <Spinner size="small" aria-label="Reading what is waiting" />;
+  if (loading) return <Spinner size="small" aria-label={t("Reading what is waiting")} />;
 
   if (sets.length === 0) {
-    return <Text size="small">Nothing is waiting for review.</Text>;
+    return <p className="yk-muted yk-facet-note">{t("Nothing is waiting for review.")}</p>;
   }
 
   return (
@@ -176,7 +177,7 @@ export function ReviewPage({ api, app, set, onApplied }: ReviewPageProps): React
       onApplied();
     });
 
-  if (loading) return <Spinner aria-label="Reading the set" />;
+  if (loading) return <Spinner aria-label={t("Reading the set")} />;
 
   // A set that could not be read is not a set with nothing in it.
   if (problem && !summary) return <InlineMessage variant="critical">{problem}</InlineMessage>;
@@ -184,9 +185,9 @@ export function ReviewPage({ api, app, set, onApplied }: ReviewPageProps): React
   if (!summary) {
     return (
       <Blankslate>
-        <Blankslate.Heading>Nothing to review here</Blankslate.Heading>
+        <Blankslate.Heading>{t("Nothing to review here")}</Blankslate.Heading>
         <Blankslate.Description>
-          This set was applied or does not exist. Pick another from the pane.
+          {t("This set was applied or does not exist. Pick another from the list.")}
         </Blankslate.Description>
       </Blankslate>
     );
@@ -196,16 +197,16 @@ export function ReviewPage({ api, app, set, onApplied }: ReviewPageProps): React
     <div>
       <PageHead title={summary.label} detail={countsOf(summary)}>
         <Button disabled={working} onClick={() => bulk(() => app.changesAcceptAdditions(set))}>
-          Accept additions
+          {t("Accept additions")}
         </Button>
         <Button disabled={working} onClick={() => bulk(() => app.changesAcceptAll(set, true))}>
-          Accept all
+          {t("Accept all")}
         </Button>
         <Button disabled={working} onClick={() => bulk(() => app.changesAcceptAll(set, false))}>
-          Decline all
+          {t("Decline all")}
         </Button>
         <Button variant="primary" disabled={working} onClick={apply}>
-          Apply {summary.accepted} of {entries.length}
+          {t("Apply {n} of {total}", { n: summary.accepted, total: entries.length })}
         </Button>
       </PageHead>
 
@@ -218,10 +219,13 @@ export function ReviewPage({ api, app, set, onApplied }: ReviewPageProps): React
           <section key={group.object} className="yk-region">
             <header className="yk-region-head">
               <Heading as="h3" variant="small">
-                {group.name ?? <Text weight="light">Untitled</Text>}
+                {group.name ?? <Text weight="light">{t("Untitled")}</Text>}
               </Heading>
               <Text size="small" className="yk-muted">
-                {group.entries.filter((entry) => entry.accepted).length} of {group.entries.length} accepted
+                {t("{n} of {total} accepted", {
+                  n: group.entries.filter((entry) => entry.accepted).length,
+                  total: group.entries.length,
+                })}
               </Text>
             </header>
             <div className="yk-region-body">
@@ -241,7 +245,7 @@ export function ReviewPage({ api, app, set, onApplied }: ReviewPageProps): React
                     <div className="yk-diff" aria-hidden="true">
                       {entry.old !== null && <del className="yk-diff-old">{entry.old}</del>}
                       {entry.new !== null && <ins className="yk-diff-new">{entry.new}</ins>}
-                      {entry.new === null && entry.old === null && <span className="yk-muted">empty, left empty</span>}
+                      {entry.new === null && entry.old === null && <span className="yk-muted">{t("empty, left empty")}</span>}
                     </div>
                     {entry.reason && <div className="yk-change-reason">{entry.reason}</div>}
                     {stale && stale.object === entry.object && stale.field === entry.field && (
@@ -258,7 +262,7 @@ export function ReviewPage({ api, app, set, onApplied }: ReviewPageProps): React
       </div>
 
       {entries.length === 0 && (
-        <Text>This set proposes nothing. Applying it closes it.</Text>
+        <Text>{t("This set proposes nothing. Applying it closes it.")}</Text>
       )}
     </div>
   );

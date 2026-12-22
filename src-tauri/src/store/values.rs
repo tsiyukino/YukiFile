@@ -955,7 +955,7 @@ mod tests {
         // The bug this function exists to fix: resolution drops values under
         // an unmounted property, so before anything mounted them a scanned
         // library resolved to nothing at all.
-        let (connection, mut store, object) = library();
+        let (connection, store, object) = library();
         store.set(&connection, object, "file#1/present", "true").expect("set");
 
         let rows = store.rows(&connection, object).expect("rows");

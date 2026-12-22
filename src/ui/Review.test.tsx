@@ -87,7 +87,7 @@ describe("reviewing one set", () => {
     render(<ReviewPage api={api} app={app} set={7} onApplied={() => undefined} />);
 
     expect(await screen.findByText("Cinder Maid")).toBeDefined();
-    expect(screen.getByText('would replace "mine" with "theirs"')).toBeDefined();
+    expect(screen.getByText("would replace “mine” with “theirs”")).toBeDefined();
   });
 
   test("a modification starts unticked", async () => {
@@ -173,6 +173,6 @@ describe("reviewing one set", () => {
     } as unknown as Api;
     render(<ReviewPage api={api} app={{} as AppApi} set={7} onApplied={() => undefined} />);
 
-    expect(await screen.findByText("the core refused: no_such_set")).toBeDefined();
+    expect(await screen.findByText("Refused: no_such_set")).toBeDefined();
   });
 });

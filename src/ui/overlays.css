@@ -1,0 +1,183 @@
+/*
+ * What floats over the window: the command palette, the toast, and the
+ * target shown while files are held over it.
+ */
+
+.yk-palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh var(--base-size-16) var(--base-size-16);
+  background: var(--overlay-backdrop-bgColor);
+}
+
+.yk-palette {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: 64vh;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--overlay-bgColor);
+  box-shadow: var(--shadow-floating-large);
+  overflow: hidden;
+}
+
+.yk-palette-box {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  padding: var(--base-size-16) var(--base-size-20);
+  border-bottom: 1px solid var(--borderColor-muted);
+  color: var(--fgColor-muted);
+}
+
+.yk-palette-box input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--fgColor-default);
+  font: inherit;
+  font-size: var(--text-body-size-large);
+}
+
+.yk-palette-list {
+  overflow-y: auto;
+  padding: var(--base-size-8);
+}
+
+.yk-palette-section {
+  padding: var(--base-size-8) var(--base-size-12) var(--base-size-4);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  font-weight: 600;
+}
+
+.yk-palette-row {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  padding: var(--base-size-8) var(--base-size-12);
+  border-radius: var(--borderRadius-medium);
+  cursor: pointer;
+}
+
+.yk-palette-row > svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.yk-palette-row[aria-selected="true"] {
+  background: var(--control-transparent-bgColor-selected);
+}
+
+.yk-palette-label {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-palette-detail {
+  flex: 1 1 0;
+  min-width: 60px;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- what just happened ------------------------------------------------------ */
+
+.yk-toast {
+  position: fixed;
+  right: var(--base-size-24);
+  bottom: var(--base-size-24);
+  z-index: 90;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--base-size-12);
+  max-width: min(420px, calc(100vw - 48px));
+  padding: var(--base-size-12) var(--base-size-12) var(--base-size-12) var(--base-size-16);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--overlay-bgColor);
+  box-shadow: var(--shadow-floating-small);
+  animation: yk-rise 160ms ease-out;
+}
+
+.yk-toast > svg {
+  flex-shrink: 0;
+  margin-top: var(--base-size-4);
+  color: var(--fgColor-accent);
+}
+
+.yk-toast[data-tone="success"] > svg {
+  color: var(--fgColor-success);
+}
+
+.yk-toast[data-tone="warning"] > svg {
+  color: var(--fgColor-attention);
+}
+
+.yk-toast[data-tone="critical"] > svg {
+  color: var(--fgColor-danger);
+}
+
+.yk-toast-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--base-size-2) 0;
+  overflow-wrap: anywhere;
+}
+
+.yk-toast-text span {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+@keyframes yk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-toast {
+    animation: none;
+  }
+}
+
+/* --- files held over the window ------------------------------------------- */
+
+.yk-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: var(--base-size-24);
+  background: var(--overlay-backdrop-bgColor);
+  pointer-events: none;
+}
+
+.yk-drop-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--base-size-8);
+  padding: var(--base-size-40);
+  border: 2px dashed var(--borderColor-accent-emphasis);
+  border-radius: var(--borderRadius-large);
+  background: var(--overlay-bgColor);
+}

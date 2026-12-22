@@ -30,6 +30,8 @@ export interface DiskRow {
   readonly kind: "file" | "folder";
   /** Size in bytes. Absent for a folder. */
   readonly size: number | null;
+  /** When it last changed, in milliseconds. */
+  readonly mtime: number | null;
   /** Whether the library already holds an object at this path. */
   readonly known: boolean;
 }
@@ -68,6 +70,7 @@ export function rowsFor(
       path,
       kind: entry.kind,
       size: entry.size,
+      mtime: entry.mtime === null ? null : entry.mtime * 1000,
       known: known.has(path),
     };
   });

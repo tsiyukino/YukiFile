@@ -40,10 +40,88 @@ pub struct Manifest {
     /// Empty for a manifest built in memory, which is what tests do.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub directory: String,
+
+    /// Where this plugin came from, which decides who loads its modules.
+    /// Filled in by discovery, for the reason `directory` is.
+    #[serde(default)]
+    pub origin: Origin,
+
+    /// What the plugin is called, for a person. The id when it does not say.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub version: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+
+    /// The host contract this plugin was written against. A plugin asking for
+    /// a newer one is skipped with that reason rather than loaded to fail at
+    /// the first prop it does not get.
+    #[serde(default = "first_api")]
+    pub api: u32,
+
     #[serde(default)]
     pub contributes: Contributes,
     #[serde(default)]
     pub requires: Requires,
+
+    /// Translations of the words this manifest shows people -- its name, its
+    /// action, view and setting labels -- by language and then by the word as
+    /// written here. A word with no entry is shown as it is.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub labels: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+/// The newest host contract this build offers.
+pub const API: u32 = 1;
+
+fn first_api() -> u32 {
+    1
+}
+
+/// Where a plugin came from.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    /// Compiled into the application.
+    #[default]
+    BuiltIn,
+    /// Put in the plugins folder by the person.
+    Installed,
+}
+
+/// One thing about a plugin the person decides, drawn on the settings page.
+///
+/// Declared rather than drawn by the plugin, so every plugin's settings look
+/// and behave the same and a plugin needs no code to have one. The value is
+/// kept in the library's settings under `<plugin id>/<key>`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Setting {
+    pub key: String,
+    pub label: String,
+    #[serde(default)]
+    pub kind: SettingKind,
+    /// What a plugin should assume when the person has said nothing. Shown,
+    /// not stored: an untouched setting follows the plugin's own default when
+    /// an update changes it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub default: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub help: String,
+    /// The choices, when `kind` is `choice`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SettingKind {
+    #[default]
+    Text,
+    Number,
+    /// `on`, or nothing.
+    Toggle,
+    Choice,
 }
 
 /// What a plugin adds.
@@ -63,6 +141,13 @@ pub struct Contributes {
     /// Controlled name lists: `avatar`, `author`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vocabularies: Vec<String>,
+
+    /// Vocabulary to the kinds of link an object may have to its terms, the
+    /// usual one first: `avatar` to `supports` and `owned`. What a person is
+    /// offered when they point an object at a term; `kind` stays free text in
+    /// storage, so an import may still write another.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub links: BTreeMap<String, Vec<String>>,
 
     /// Extension to the factual properties it brings, so the core holds the
     /// matching and none of the extensions.
@@ -159,6 +244,23 @@ pub struct Contributes {
     /// are two entry points into one body of knowledge.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub library_action_module: String,
+
+    /// Whole pages this plugin adds beside the grid, by the name shown in the
+    /// sidebar, each with the module that draws it. Not keyed by property: a
+    /// page about every object belongs to the library, as a library action
+    /// does.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub views: BTreeMap<String, String>,
+
+    /// What the person can set about this plugin.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub settings: Vec<Setting>,
+
+    /// File extensions this plugin may ask the host to open with the system's
+    /// program for them, inside a press. The counterpart of `hosts`: starting
+    /// another program is as much a way out as the network is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub opens: Vec<String>,
 }
 
 /// What a plugin needs from whoever provides it.
@@ -178,6 +280,8 @@ pub enum ManifestError {
     Malformed(String),
     /// The id is empty or not a usable name.
     BadId(String),
+    /// Written for a host newer than this one.
+    NewerApi(u32),
     /// A contribution is keyed by a property this plugin neither declares nor
     /// requires.
     ///
@@ -200,6 +304,10 @@ impl std::fmt::Display for ManifestError {
         match self {
             Self::Malformed(detail) => write!(f, "cannot read manifest: {detail}"),
             Self::BadId(id) => write!(f, "{id:?} is not a usable plugin id"),
+            Self::NewerApi(api) => write!(
+                f,
+                "needs plugin contract {api}, and this version of the application offers {API}"
+            ),
             Self::UnscopedContribution { slot, property } => write!(
                 f,
                 "contributes a {slot} to {property:?}, which this plugin neither \
@@ -264,13 +372,16 @@ impl Manifest {
         if self.id.trim().is_empty() || self.id.contains(char::is_whitespace) {
             return Err(ManifestError::BadId(self.id.clone()));
         }
+        if self.api > API {
+            return Err(ManifestError::NewerApi(self.api));
+        }
 
         for property in &self.contributes.properties {
             if RESERVED.contains(&property.as_str()) {
                 return Err(ManifestError::Reserved(property.clone()));
             }
         }
-        for extension in self.contributes.file_types.keys() {
+        for extension in self.contributes.file_types.keys().chain(&self.contributes.opens) {
             if extension.starts_with('.') {
                 return Err(ManifestError::Malformed(format!(
                     "file type {extension:?} should be an extension without a dot"
@@ -339,19 +450,34 @@ impl Manifest {
             }
         }
 
-        for field in &self.contributes.facets {
-            // A bare field name: the sidebar asks for the value an object
-            // shows under it, wherever that value came from. A path would tie
-            // the facet to one namespace and one instance.
+        // A bare field name: the sidebar and a list's column both ask for the
+        // value an object shows under it, wherever that value came from. A
+        // path would tie them to one namespace and one instance.
+        let columns = self.contributes.columns.values().flatten();
+        for field in self.contributes.facets.iter().chain(columns) {
             if field.is_empty() || field.contains(['/', '#', '@', ' ']) {
                 return Err(ManifestError::Malformed(format!("{field:?} is not a field name")));
             }
         }
 
+        for (vocabulary, kinds) in &self.contributes.links {
+            if !self.contributes.vocabularies.contains(vocabulary) {
+                return Err(ManifestError::Malformed(format!(
+                    "links to {vocabulary:?}, which is not one of this plugin's vocabularies"
+                )));
+            }
+            if kinds.is_empty() || kinds.iter().any(|kind| kind.is_empty() || kind.contains(' ')) {
+                return Err(ManifestError::Malformed(format!("{vocabulary:?} names no usable link")));
+            }
+        }
+
+        self.check_settings()?;
+
         for (slot, modules) in [
             ("panel", &self.contributes.panels),
             ("viewer", &self.contributes.viewers),
             ("form", &self.contributes.forms),
+            ("view", &self.contributes.views),
         ] {
             for specifier in modules.values() {
                 if names_an_extension(specifier) {
@@ -360,6 +486,25 @@ impl Manifest {
                         specifier: specifier.clone(),
                     });
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// Each setting is stored under its key, so a key is one path segment and
+    /// no two are the same; a choice between nothing cannot be drawn.
+    fn check_settings(&self) -> Result<(), ManifestError> {
+        let mut seen = std::collections::BTreeSet::new();
+        for setting in &self.contributes.settings {
+            let key = setting.key.as_str();
+            if key.is_empty() || key.contains(['/', ' ']) {
+                return Err(ManifestError::Malformed(format!("{key:?} is not a setting key")));
+            }
+            if !seen.insert(key) {
+                return Err(ManifestError::Malformed(format!("setting {key:?} is declared twice")));
+            }
+            if setting.kind == SettingKind::Choice && setting.options.is_empty() {
+                return Err(ManifestError::Malformed(format!("setting {key:?} offers no choices")));
             }
         }
         Ok(())
@@ -532,5 +677,56 @@ mod tests {
 
         manifest.contributes.automatic_actions = vec!["delete everything".into()];
         assert!(matches!(manifest.check(), Err(ManifestError::Malformed(_))));
+    }
+
+    #[test]
+    fn a_plugin_from_the_future_says_so() {
+        let error = Manifest::parse(r#"{"id":"a.b","api":99}"#).expect_err("accepted");
+        assert_eq!(error, ManifestError::NewerApi(99));
+        assert!(error.to_string().contains("99"));
+    }
+
+    #[test]
+    fn a_manifest_that_says_little_reads_as_built_in_and_first_contract() {
+        let manifest = Manifest::parse(r#"{"id":"a.b"}"#).expect("parse");
+        assert_eq!((manifest.api, manifest.origin), (1, Origin::BuiltIn));
+    }
+
+    #[test]
+    fn links_go_to_a_vocabulary_the_plugin_declares() {
+        let with = |links: &str| {
+            Manifest::parse(&format!(
+                r#"{{"id":"a.b","contributes":{{"vocabularies":["avatar"],"links":{links}}}}}"#
+            ))
+        };
+        assert!(with(r#"{"avatar":["supports","owned"]}"#).is_ok());
+        assert!(with(r#"{"other":["supports"]}"#).is_err());
+        assert!(with(r#"{"avatar":[]}"#).is_err());
+        assert!(with(r#"{"avatar":["is a"]}"#).is_err());
+    }
+
+    #[test]
+    fn settings_have_distinct_keys_and_choices_have_options() {
+        let with = |settings: &str| {
+            Manifest::parse(&format!(r#"{{"id":"a.b","contributes":{{"settings":[{settings}]}}}}"#))
+        };
+        assert!(with(r#"{"key":"depth","label":"Depth","kind":"number","default":"1"}"#).is_ok());
+        assert!(with(r#"{"key":"how","label":"How","kind":"choice","options":["a","b"]}"#).is_ok());
+        for bad in [
+            r#"{"key":"","label":"x"}"#,
+            r#"{"key":"a/b","label":"x"}"#,
+            r#"{"key":"a","label":"x"},{"key":"a","label":"y"}"#,
+            r#"{"key":"a","label":"x","kind":"choice"}"#,
+        ] {
+            assert!(with(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_view_names_a_module_and_an_opened_type_names_an_extension() {
+        let of = |body: &str| Manifest::parse(&format!(r#"{{"id":"a.b","contributes":{{{body}}}}}"#));
+        assert!(of(r#""views":{"wardrobe":"./wardrobe"},"opens":["blend"]"#).is_ok());
+        assert!(of(r#""views":{"wardrobe":"./wardrobe.js"}"#).is_err());
+        assert!(of(r#""opens":[".blend"]"#).is_err());
     }
 }

@@ -14,6 +14,7 @@
  * always safe. A file in a diff is an object here, and a hunk is a field.
  */
 
+import { t, tn } from "../i18n/index.js";
 import type { ChangeEntry, ChangeSetSummary, ObjectId, Summary } from "../plugin-host/commands.js";
 
 /** Every entry touching one object, under what the object is called. */
@@ -71,26 +72,25 @@ export function objectsOf(entries: readonly ChangeEntry[]): ObjectId[] {
  */
 export function wording(entry: ChangeEntry): string {
   if (entry.new === null) {
-    return entry.old === null ? "would leave it empty" : `would clear "${entry.old}"`;
+    return entry.old === null ? t("would leave it empty") : t("would clear “{old}”", { old: entry.old });
   }
-  if (entry.old === null) {
-    return `would set "${entry.new}"`;
-  }
-  return `would replace "${entry.old}" with "${entry.new}"`;
+  if (entry.old === null) return t("would set “{new}”", { new: entry.new });
+  return t("would replace “{old}” with “{new}”", { old: entry.old, new: entry.new });
 }
 
 /**
  * A set's counts as one line.
  *
- * "3 additions and 1 modification, 3 accepted". Written here so the pane list
+ * "3 additions, 1 modification, 3 accepted". Written here so the pane list
  * and the page say it the same way.
  */
 export function countsOf(set: ChangeSetSummary): string {
   const parts: string[] = [];
-  if (set.additions > 0) parts.push(plural(set.additions, "addition"));
-  if (set.modifications > 0) parts.push(plural(set.modifications, "modification"));
-  const what = parts.length > 0 ? parts.join(" and ") : "nothing";
-  return `${what}, ${set.accepted} accepted`;
+  if (set.additions > 0) parts.push(tn(set.additions, "1 addition", "{n} additions"));
+  if (set.modifications > 0) parts.push(tn(set.modifications, "1 modification", "{n} modifications"));
+  if (parts.length === 0) parts.push(t("nothing"));
+  parts.push(t("{n} accepted", { n: set.accepted }));
+  return parts.join(t(", "));
 }
 
 /** The counts of a set, recomputed from entries after a decision changed. */
@@ -110,8 +110,4 @@ export function decided(
   accepted: boolean,
 ): ChangeEntry[] {
   return entries.map((entry) => (entry.id === change ? { ...entry, accepted } : entry));
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }

@@ -1,0 +1,23 @@
+{
+  "id": "yukifile.tags",
+  "name": "Tags",
+  "version": "1.0.0",
+  "description": "Tags of your own, on anything in the library.",
+  "contributes": {
+    "vocabularies": ["tag"],
+    "links": {
+      "tag": ["tagged"]
+    }
+  },
+  "labels": {
+    "en": {
+      "tagged tag": "Tags"
+    },
+    "zh-CN": {
+      "Tags": "标签",
+      "Tags of your own, on anything in the library.": "给资料库里的任何条目加上自己的标签。",
+      "tag": "标签",
+      "tagged tag": "标签"
+    }
+  }
+}

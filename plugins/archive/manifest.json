@@ -1,5 +1,8 @@
 {
   "id": "yukifile.archive",
+  "name": "Archives",
+  "version": "1.0.0",
+  "description": "Shows what is inside a zip without unpacking it.",
   "contributes": {
     "properties": ["archive"],
     "file_types": {
@@ -7,9 +10,24 @@
     },
     "panels": {
       "archive": "./panel"
-    },
-    "columns": {
-      "archive": ["entries", "unpacked"]
+    }
+  },
+  "labels": {
+    "zh-CN": {
+      "Archives": "压缩包",
+      "Shows what is inside a zip without unpacking it.": "不解压就能查看 zip 里有什么。",
+      "archive": "压缩包",
+      "This archive is no longer where the library expects it.": "这个压缩包已不在资料库记录的位置。",
+      "This file cannot be read as an archive.": "这个文件无法作为压缩包读取。",
+      "This archive could not be opened.": "无法打开这个压缩包。",
+      "This path is outside the library.": "这个路径在资料库之外。",
+      "This object has no file on disk.": "这个条目在磁盘上没有文件。",
+      "Reading the archive": "正在读取压缩包",
+      "{n} files": "{n} 个文件",
+      "{n} folders": "{n} 个文件夹",
+      "{size} unpacked": "解压后 {size}",
+      "{n} entries escape the archive": "有 {n} 个条目指向压缩包之外",
+      "and {n} more": "还有 {n} 项"
     }
   }
 }

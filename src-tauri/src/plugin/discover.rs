@@ -24,7 +24,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use crate::plugin::manifest::Manifest;
+use crate::plugin::manifest::{Manifest, Origin};
 
 /// What a directory held.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -48,7 +48,7 @@ pub struct Skipped {
 }
 
 /// The file a plugin directory is recognised by.
-const MANIFEST: &str = "manifest.json";
+pub const MANIFEST: &str = "manifest.json";
 
 /// Read every plugin directory under `root`.
 ///
@@ -81,36 +81,67 @@ pub fn in_directory(root: &Path) -> io::Result<Found> {
 
         let manifest_path = directory.join(MANIFEST);
         if !manifest_path.is_file() {
-            // Not a plugin directory at all. Nothing to report -- a `docs` or
-            // `node_modules` sitting alongside plugins is not a failure, and
-            // saying so on every start would train people to ignore the list.
             continue;
         }
 
         match fs::read_to_string(&manifest_path) {
-            Ok(text) => match Manifest::parse(&text) {
-                Ok(mut manifest) => {
-                    // Where it was found, so the frontend can resolve a
-                    // manifest's `./panel` against the right directory. The
-                    // id cannot stand in for it: `yukifile.archive` lives in
-                    // `archive/`, and deriving one from the other would be a
-                    // convention nothing enforces.
-                    manifest.directory = name.clone();
-                    found.manifests.push(manifest);
-                }
-                Err(error) => found.skipped.push(Skipped {
-                    directory: name,
-                    reason: error.to_string(),
-                }),
-            },
-            Err(error) => found.skipped.push(Skipped {
-                directory: name,
-                reason: format!("cannot read {MANIFEST}: {error}"),
-            }),
+            Ok(text) => found.take(&name, &text, Origin::Installed),
+            Err(error) => found.skip(&name, format!("cannot read {MANIFEST}: {error}")),
         }
     }
 
     Ok(found)
+}
+
+/// The plugins compiled into the application: directory name and manifest.
+/// Written by `build.rs`.
+const BUILT_IN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/built_in.rs"));
+
+/// The plugins that ship with the application.
+pub fn built_in() -> Found {
+    let mut found = Found::default();
+    for (directory, manifest) in BUILT_IN {
+        found.take(directory, manifest, Origin::BuiltIn);
+    }
+    found
+}
+
+/// Every plugin there is: what ships, then what the person installed.
+///
+/// An installed plugin that takes a built-in's id is skipped. The built-in's
+/// modules are the ones the page has, so letting the other manifest win would
+/// describe code that is not the code that runs.
+pub fn everything(installed: Option<&Path>) -> io::Result<Found> {
+    let mut found = built_in();
+    let Some(folder) = installed else { return Ok(found) };
+
+    let theirs = in_directory(folder)?;
+    found.skipped.extend(theirs.skipped);
+    for manifest in theirs.manifests {
+        if found.manifests.iter().any(|held| held.id == manifest.id) {
+            found.skip(&manifest.directory, format!("a plugin called {:?} is already here", manifest.id));
+        } else {
+            found.manifests.push(manifest);
+        }
+    }
+    Ok(found)
+}
+
+impl Found {
+    fn take(&mut self, directory: &str, text: &str, origin: Origin) {
+        match Manifest::parse(text) {
+            Ok(mut manifest) => {
+                manifest.directory = directory.to_string();
+                manifest.origin = origin;
+                self.manifests.push(manifest);
+            }
+            Err(error) => self.skip(directory, error.to_string()),
+        }
+    }
+
+    fn skip(&mut self, directory: &str, reason: String) {
+        self.skipped.push(Skipped { directory: directory.to_string(), reason });
+    }
 }
 
 #[cfg(test)]
@@ -280,5 +311,31 @@ mod tests {
 
         assert_eq!(registry.plugins().len(), 2);
         assert!(registry.provider_of("first").is_some());
+    }
+
+    #[test]
+    fn what_ships_all_parses_and_loads_together() {
+        use crate::plugin::registry::Registry;
+
+        let found = built_in();
+        assert!(!found.manifests.is_empty(), "built with no plugins at all");
+        assert!(found.skipped.is_empty(), "{:?}", found.skipped);
+        Registry::load(found.manifests).expect("load");
+    }
+
+    #[test]
+    fn an_installed_plugin_joins_what_ships_and_cannot_replace_it() {
+        let shipped = built_in().manifests[0].id.clone();
+        let dir = Dir::new("both");
+        dir.plugin("mine", &manifest("example.mine", "mine"))
+            .plugin("imposter", &manifest(&shipped, "other"));
+
+        let found = everything(Some(dir.path())).expect("read");
+
+        let mine = found.manifests.iter().find(|m| m.id == "example.mine").expect("mine");
+        assert_eq!((mine.origin, mine.directory.as_str()), (Origin::Installed, "mine"));
+        assert_eq!(found.manifests.iter().filter(|m| m.id == shipped).count(), 1);
+        assert_eq!(found.skipped.len(), 1);
+        assert_eq!(found.skipped[0].directory, "imposter");
     }
 }

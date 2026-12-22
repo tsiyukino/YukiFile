@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import type { Api, AppApi } from "../plugin-host/commands.js";
-import { Settings } from "./Settings.js";
+import type { Ask } from "./ask.js";
+import { Settings, type SettingsSection } from "./Settings.js";
+import { listFor } from "./preferences/Plugins.js";
 
 const shop = {
   id: "yukifile.vrchat",
@@ -11,11 +13,12 @@ const shop = {
     library_action_module: "./action",
     automatic_actions: ["fetch booth listings"],
     hosts: ["booth.pm"],
+    settings: [{ key: "grouping_depth", label: "grouping depth", kind: "number" as const, default: "1" }],
   },
 };
 
-function world() {
-  let settings = [{ key: "theme", value: "dark" }, { key: "vrchat.grouping_depth", value: "2" }];
+function world(section: SettingsSection, over: { ask?: Partial<Ask>; pick?: string } = {}) {
+  let settings = [{ key: "theme", value: "dark" }, { key: "old.key", value: "2" }];
   const api = { mountOrder: vi.fn(async () => [{ namespace: "booth", instance: 1 }, { namespace: "gumroad", instance: 1 }]) };
   const app = {
     libraryInfo: vi.fn(async () => ({
@@ -34,112 +37,145 @@ function world() {
     }),
     pluginsEnable: vi.fn(async () => undefined),
     mountOrderSet: vi.fn(async () => undefined),
+    pluginInstall: vi.fn(async () => ({ id: "com.example.new" })),
+    appRestart: vi.fn(async () => undefined),
   };
   const onTheme = vi.fn();
   const onChanged = vi.fn();
+  const onLanguage = vi.fn();
   render(
     <Settings
       api={api as unknown as Api}
       app={app as unknown as AppApi}
+      ask={(over.ask ?? {}) as Ask}
+      dialogs={{ pickPluginArchive: async () => over.pick ?? null, pickPluginFolder: async () => null }}
+      section={section}
+      onLanguage={onLanguage}
       generation={0}
       onTheme={onTheme}
       onChanged={onChanged}
       plugins={[shop]}
     />,
   );
-  return { api, app, onTheme, onChanged };
+  return { api, app, onTheme, onLanguage, onChanged };
 }
 
-describe("the settings page", () => {
-  test("says where the library is and what it runs", async () => {
-    world();
-
-    expect(await screen.findByText("E:\\Avatar")).toBeDefined();
-    expect((screen.getByLabelText("yukifile.vrchat") as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("yukifile.explorer") as HTMLInputElement).checked).toBe(false);
-    // Running but unticked: the difference is said.
-    expect(screen.getByText(/changes at next open/)).toBeDefined();
-    expect(screen.getByText("broken: cannot parse")).toBeDefined();
-  });
-
-  test("the theme is a setting, applied at once and stored", async () => {
-    const w = world();
-    await screen.findByText("E:\\Avatar");
-
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "light" } });
-
+describe("how the window looks", () => {
+  test("the theme is stored and applied at once", async () => {
+    const w = world("general");
+    fireEvent.change(await screen.findByLabelText("Theme"), { target: { value: "light" } });
     await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("theme", "light"));
-    expect(w.onTheme).toHaveBeenCalledWith("light");
+    await waitFor(() => expect(w.onTheme).toHaveBeenCalledWith("light"));
   });
 
   test("following the system clears the setting rather than storing a word for it", async () => {
-    const w = world();
-    await screen.findByText("E:\\Avatar");
-
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "system" } });
-
+    const w = world("general");
+    fireEvent.change(await screen.findByLabelText("Theme"), { target: { value: "system" } });
     await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("theme", ""));
   });
 
-  test("the plugin list is written as ticked", async () => {
-    const w = world();
-    await screen.findByText("E:\\Avatar");
+  test("so is the language", async () => {
+    const w = world("general");
+    fireEvent.change(await screen.findByLabelText("Language"), { target: { value: "zh-CN" } });
+    await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("language", "zh-CN"));
+    await waitFor(() => expect(w.onLanguage).toHaveBeenCalledWith("zh-CN"));
+  });
+});
 
-    fireEvent.click(screen.getByLabelText("yukifile.explorer"));
-    fireEvent.click(screen.getByRole("button", { name: "Save plugin list" }));
-
-    await waitFor(() => expect(w.app.pluginsEnable).toHaveBeenCalledWith(["yukifile.vrchat", "yukifile.explorer"]));
+describe("the plugins", () => {
+  test("says what runs, what waits for a restart, and what could not be read", async () => {
+    world("plugins");
+    expect((await screen.findByRole("button", { name: "yukifile.vrchat" })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "yukifile.explorer" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText("after restart")).toBeDefined();
+    expect(screen.getByText("broken: cannot parse")).toBeDefined();
   });
 
-  test("running everything installed writes no list", async () => {
-    const w = world();
-    await screen.findByText("E:\\Avatar");
-
-    fireEvent.click(screen.getByRole("button", { name: "Run everything installed" }));
-
+  test("switching one on is written at once; with everything on there is no list", async () => {
+    const w = world("plugins");
+    fireEvent.click(await screen.findByRole("button", { name: "yukifile.explorer" }));
+    // So that what is installed later runs too.
     await waitFor(() => expect(w.app.pluginsEnable).toHaveBeenCalledWith(null));
   });
 
-  test("a mount moves and every mount is named", async () => {
-    const w = world();
-    await screen.findByText("E:\\Avatar");
+  test("a list names what is on", () => {
+    const row = (id: string) => ({ id, directory: id, enabled: true, running: true });
+    expect(listFor([row("a"), row("b"), row("c")], new Set(["a", "c"]))).toEqual(["a", "c"]);
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Move gumroad up" }));
+  test("a restart is offered when it would change something", async () => {
+    const w = world("plugins");
+    // The banner draws its button twice, once for each width.
+    const [restart] = await screen.findAllByRole("button", { name: "Restart now" });
+    fireEvent.click(restart!);
+    await waitFor(() => expect(w.app.appRestart).toHaveBeenCalled());
+  });
 
+  test("installing asks for trust first, then switches the new one on", async () => {
+    const confirm = vi.fn(async () => true);
+    const w = world("plugins", { ask: { confirm }, pick: "C:/Downloads/new.zip" });
+    fireEvent.click(await screen.findByRole("button", { name: "Install a plugin" }));
+    fireEvent.click(await screen.findByText("From a zip file…"));
+    await waitFor(() => expect(w.app.pluginInstall).toHaveBeenCalledWith("C:/Downloads/new.zip"));
+    expect(confirm).toHaveBeenCalled();
+    await waitFor(() => expect(w.app.pluginsEnable).toHaveBeenCalledWith(["yukifile.vrchat", "com.example.new"]));
+  });
+
+  test("a no installs nothing", async () => {
+    const confirm = vi.fn(async () => false);
+    const w = world("plugins", { ask: { confirm }, pick: "C:/Downloads/new.zip" });
+    fireEvent.click(await screen.findByRole("button", { name: "Install a plugin" }));
+    fireEvent.click(await screen.findByText("From a zip file…"));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(w.app.pluginInstall).not.toHaveBeenCalled();
+  });
+
+  test("a declared setting shows its default and is stored under the plugin", async () => {
+    const w = world("plugins");
+    const box = (await screen.findByLabelText("Grouping depth")) as HTMLInputElement;
+    expect(box.value).toBe("1");
+    fireEvent.change(box, { target: { value: "2" } });
+    fireEvent.blur(box);
+    await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("yukifile.vrchat/grouping_depth", "2"));
+  });
+
+  test("what may run by itself is off until switched on, and switching it on asks for a run", async () => {
+    const w = world("plugins");
+    const toggle = await screen.findByRole("button", { name: "Automatically: Fetch booth listings" });
+    expect(screen.getByText(/booth.pm/)).toBeDefined();
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("auto.yukifile.vrchat.fetch_booth_listings", "on"));
+    await waitFor(() => expect(w.onChanged).toHaveBeenCalled());
+  });
+});
+
+describe("the order of sources", () => {
+  test("one moves, and every one is named", async () => {
+    const w = world("sources");
+    fireEvent.click(await screen.findByRole("button", { name: "Move Gumroad up" }));
     await waitFor(() =>
       expect(w.app.mountOrderSet).toHaveBeenCalledWith([
         { namespace: "gumroad", instance: 1 },
         { namespace: "booth", instance: 1 },
       ]),
     );
-    expect(w.onChanged).toHaveBeenCalled();
-  });
-
-  test("other settings are listed, set and cleared", async () => {
-    const w = world();
-    await screen.findByText("vrchat.grouping_depth = 2");
-
-    fireEvent.click(screen.getByRole("button", { name: "Clear vrchat.grouping_depth" }));
-    await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("vrchat.grouping_depth", ""));
-
-    fireEvent.change(screen.getByLabelText("Key"), { target: { value: "vrchat.grouping_depth" } });
-    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Set" }));
-    await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("vrchat.grouping_depth", "1"));
+    await waitFor(() => expect(w.onChanged).toHaveBeenCalled());
   });
 });
 
-describe("what runs by itself", () => {
-  test("is off until switched on, says where it reaches, and switching it on asks for a run", async () => {
-    const { app, onChanged } = world();
-    expect(await screen.findByText("fetch booth listings")).toBeDefined();
-    expect(screen.getByText(/reaches booth.pm/)).toBeDefined();
-    // Primer draws the switch as a pressed-or-not button.
-    const toggle = screen.getByRole("button", { name: "fetch booth listings" });
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+describe("everything else stored", () => {
+  test("is listed without what has a control, set and cleared", async () => {
+    const w = world("advanced");
+    await screen.findByText("old.key = 2");
+    expect(screen.queryByText(/^theme/)).toBeNull();
 
-    fireEvent.click(toggle);
-    await waitFor(() => expect(app.settingSet).toHaveBeenCalledWith("auto.yukifile.vrchat.fetch_booth_listings", "on"));
-    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Clear old.key" }));
+    await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("old.key", ""));
+
+    fireEvent.change(screen.getByLabelText("Key"), { target: { value: "some.key" } });
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set" }));
+    await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("some.key", "1"));
   });
 });

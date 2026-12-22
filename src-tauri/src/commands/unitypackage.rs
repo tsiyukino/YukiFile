@@ -18,7 +18,7 @@
 //!
 //! Paths, sizes, and whether a preview exists. The second segment of a path
 //! is almost always the vendor -- `Assets/[umbel-farm]/puffy-bob/...` found 93
-//! of 174 seed products with no network -- and *that* is a plugin's
+//! of 174 products with no network -- and *that* is a plugin's
 //! conclusion to draw. This module does not know what a vendor is, and the
 //! boundary test keeps it from knowing what an extension is: nothing here
 //! matches on a filename. A caller hands it a path, or a member of a zip, and
@@ -101,14 +101,7 @@ pub fn list_within(archive: &Path, member: &str) -> Result<Package, UnityError> 
     let mut zip = zip::ZipArchive::new(file)
         .map_err(|error| UnityError::NotAPackage(format!("the archive holding it: {error}")))?;
 
-    // Stored names may use either separator; a caller read ours from
-    // `archive.list`, which unified them to `/`.
-    let index = (0..zip.len())
-        .find(|&index| {
-            zip.by_index(index)
-                .map(|entry| entry.name().replace('\\', "/") == member)
-                .unwrap_or(false)
-        })
+    let index = crate::commands::archive::index_of(&mut zip, member)
         .ok_or_else(|| UnityError::NoSuchMember(member.to_string()))?;
 
     let entry = zip
@@ -218,12 +211,7 @@ pub fn preview_within(archive: &Path, member: &str, guid: &str) -> Result<Option
     let file = File::open(archive).map_err(UnityError::Unreadable)?;
     let mut zip = zip::ZipArchive::new(file)
         .map_err(|error| UnityError::NotAPackage(format!("the archive holding it: {error}")))?;
-    let index = (0..zip.len())
-        .find(|&index| {
-            zip.by_index(index)
-                .map(|entry| entry.name().replace('\\', "/") == member)
-                .unwrap_or(false)
-        })
+    let index = crate::commands::archive::index_of(&mut zip, member)
         .ok_or_else(|| UnityError::NoSuchMember(member.to_string()))?;
     let entry = zip
         .by_index(index)

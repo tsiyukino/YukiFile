@@ -28,9 +28,7 @@ function world(edges: Edge[] = []) {
     objectSummaries: vi.fn(async (ids: string[]) =>
       ids.map((id) => ({ id, name: `object ${id}`, path: null, kind: null })),
     ),
-    pathList: vi.fn(async () => [{ path: "Clothing/outfit.zip", object: "7" }]),
-    termList: vi.fn(async () => [{ vocab: "avatar", id: "manuka", label: "Manuka" }]),
-    termVocabularies: vi.fn(async () => ["avatar"]),
+    objectQuery: vi.fn(async () => ({ ids: ["1", "7"], total: 2 })),
   };
   const app = {
     objectPropertyAdd: vi.fn(async () => undefined),
@@ -55,10 +53,10 @@ describe("what it is", () => {
     const w = world();
     show(w);
 
-    expect(screen.getByRole("button", { name: "Remove paper" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Remove pdf" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove Paper" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Remove Pdf" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove paper" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Paper" }));
     await waitFor(() => expect(w.calls.app.objectPropertyRemove).toHaveBeenCalledWith("1", "paper"));
     expect(w.onChanged).toHaveBeenCalled();
   });
@@ -68,70 +66,43 @@ describe("what it is", () => {
     show(w);
 
     // vrchat is the one semantic property this object does not carry.
-    fireEvent.click(screen.getByRole("button", { name: "Add property" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(w.calls.app.objectPropertyAdd).toHaveBeenCalledWith("1", "vrchat"));
   });
 });
 
-describe("what it points at", () => {
-  test("edges are listed in words, and one can be removed as it was read", async () => {
-    const edge: Edge = { kind: "supports", target: "term", vocab: "avatar", term: "manuka" };
-    const w = world([edge]);
+describe("what it is linked to", () => {
+  test("links are listed by name, and one can be removed as it was read", async () => {
+    const edge: Edge = { kind: "requires", target: "object", id: "9" };
+    const w = world([edge, { kind: "supports", target: "term", vocab: "avatar", term: "mirelle" }]);
     show(w);
 
-    expect(await screen.findByText("avatar: Manuka")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Remove supports avatar: Manuka" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Requires object 9" }));
 
     // The target goes back in the shape it arrived, kind included.
-    await waitFor(() => expect(w.calls.app.objectEdgeRemove).toHaveBeenCalledWith("1", "supports", edge));
+    await waitFor(() => expect(w.calls.app.objectEdgeRemove).toHaveBeenCalledWith("1", "requires", edge));
+    // Names are on the page itself, not here.
+    expect(screen.queryByText(/Mirelle/)).toBeNull();
   });
 
-  test("an edge to a term is added from the vocabulary", async () => {
+  test("what a grouping holds is counted, not listed", async () => {
+    show(world([{ kind: "contains", target: "object", id: "2" }, { kind: "contains", target: "object", id: "3" }]));
+
+    expect(await screen.findByText("Holds 2 objects, shown in the library")).toBeDefined();
+    expect(screen.queryByText("object 2")).toBeNull();
+  });
+
+  test("another object is found by name and linked", async () => {
     const w = world();
     show(w);
 
-    await screen.findByText("Nothing yet.");
-    fireEvent.change(screen.getByLabelText("Term"), { target: { value: "manuka" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add link" }));
+    fireEvent.change(screen.getByLabelText("Find an object to link"), { target: { value: "outfit" } });
+    fireEvent.click(await screen.findByText("object 7"));
 
     await waitFor(() =>
-      expect(w.calls.app.objectEdgeAdd).toHaveBeenCalledWith("1", "supports", {
-        target: "term",
-        vocab: "avatar",
-        term: "manuka",
-      }),
+      expect(w.calls.app.objectEdgeAdd).toHaveBeenCalledWith("1", "requires", { target: "object", id: "7" }),
     );
-  });
-
-  test("an edge to an object is added by its path, resolved locally", async () => {
-    // The person types where the thing sits, which they know; the id, which
-    // they do not, comes from path.list.
-    const w = world();
-    show(w);
-
-    await screen.findByText("Nothing yet.");
-    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "contains" } });
-    fireEvent.change(screen.getByLabelText("To"), { target: { value: "object" } });
-    fireEvent.change(screen.getByLabelText("Path"), { target: { value: "Clothing/outfit.zip" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add link" }));
-
-    await waitFor(() =>
-      expect(w.calls.app.objectEdgeAdd).toHaveBeenCalledWith("1", "contains", { target: "object", id: "7" }),
-    );
-  });
-
-  test("a path nothing is recorded at is said, not sent", async () => {
-    const w = world();
-    show(w);
-
-    await screen.findByText("Nothing yet.");
-    fireEvent.change(screen.getByLabelText("To"), { target: { value: "object" } });
-    fireEvent.change(screen.getByLabelText("Path"), { target: { value: "nowhere.zip" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add link" }));
-
-    expect(await screen.findByText('nothing is recorded at "nowhere.zip"')).toBeDefined();
-    expect(w.calls.app.objectEdgeAdd).not.toHaveBeenCalled();
   });
 });
 
@@ -162,7 +133,7 @@ describe("where it sits", () => {
     const w = world();
     show(w, { locations: [] });
 
-    expect(screen.getByText("Nowhere: this is a grouping.")).toBeDefined();
+    expect(screen.getByText("Nowhere on disk: it only groups others.")).toBeDefined();
   });
 
   test("a refusal from the core is shown", async () => {
@@ -175,7 +146,7 @@ describe("where it sits", () => {
     fireEvent.change(screen.getByLabelText("Also at"), { target: { value: "Papers/a" } });
     fireEvent.click(screen.getByRole("button", { name: "Add location" }));
 
-    expect(await screen.findByText("another object already sits at Papers/a")).toBeDefined();
+    expect(await screen.findByText("Another object already sits at Papers/a")).toBeDefined();
     expect(w.onChanged).not.toHaveBeenCalled();
   });
 });

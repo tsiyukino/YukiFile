@@ -1,0 +1,174 @@
+/*
+ * Yukifile's own look, laid over Primer's tokens.
+ *
+ * Primer supplies the components and their behaviour; the colours, corners
+ * and type here are the application's. Everything is a redefinition of a
+ * token Primer's components already read, so no component is restyled one by
+ * one and light and dark stay the same rules read twice.
+ *
+ * The palette is snow: near-white with blue in it by day, the blue-black of
+ * a snowy night after dark. One accent, an iris violet, marks what is chosen
+ * and what acts. Plum marks what belongs to the person: their tags, a base
+ * they own.
+ */
+
+:root {
+  --yk-font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "PingFang SC",
+    "Hiragino Sans", "Noto Sans CJK SC", system-ui, sans-serif;
+  --yk-font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "PingFang SC",
+    "Hiragino Sans", "Noto Sans CJK SC", system-ui, sans-serif;
+
+  --fontStack-sansSerif: var(--yk-font);
+  --fontStack-system: var(--yk-font);
+  --fontStack-sansSerifDisplay: var(--yk-font-display);
+  --fontStack-monospace: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --borderRadius-small: 4px;
+  --borderRadius-medium: 8px;
+  --borderRadius-large: 14px;
+  --yk-radius-cover: 12px;
+}
+
+[data-color-mode="light"][data-light-theme="light"],
+[data-color-mode="auto"][data-light-theme="light"] {
+  --yk-canvas: #f5f7fb;
+  --yk-sidebar: #eaeef6;
+  --yk-plum: #b4327e;
+  --yk-plum-muted: #fbe8f3;
+
+  --bgColor-default: #ffffff;
+  --bgColor-muted: #f2f5fa;
+  --bgColor-inset: #eaeef6;
+  --bgColor-neutral-muted: #5b6b8c1f;
+  --bgColor-accent-emphasis: #5951d3;
+  --bgColor-accent-muted: #eceafd;
+  --bgColor-disabled: #e9edf5;
+
+  --fgColor-default: #1c2438;
+  --fgColor-muted: #58647c;
+  --fgColor-accent: #4c44c2;
+  --fgColor-link: #4c44c2;
+
+  --borderColor-default: #d5dcea;
+  --borderColor-muted: #e3e8f2;
+  --borderColor-emphasis: #8793ac;
+  --borderColor-accent-emphasis: #5951d3;
+  --borderColor-accent-muted: #b9b4f0;
+
+  --button-default-bgColor-rest: #ffffff;
+  --button-default-bgColor-hover: #f4f6fb;
+  --button-default-bgColor-active: #e9edf6;
+  --button-default-fgColor-rest: #1c2438;
+  --button-default-borderColor-rest: #d5dcea;
+  --button-default-borderColor-hover: #c2ccdf;
+
+  --button-primary-bgColor-rest: #5951d3;
+  --button-primary-bgColor-hover: #4c44c2;
+  --button-primary-bgColor-active: #423aae;
+  --button-primary-bgColor-disabled: #b5b1ea;
+  --button-primary-borderColor-rest: #5951d3;
+  --button-primary-borderColor-hover: #4c44c2;
+  --button-primary-borderColor-active: #423aae;
+  --button-primary-borderColor-disabled: #b5b1ea;
+  --button-invisible-fgColor-rest: #3b4661;
+  --button-invisible-iconColor-rest: #58647c;
+  --button-invisible-bgColor-hover: #5b6b8c1a;
+  --button-invisible-bgColor-active: #5b6b8c2b;
+
+  --control-bgColor-rest: #ffffff;
+  --control-borderColor-rest: #cfd7e6;
+  --control-checked-bgColor-rest: #5951d3;
+  --control-checked-bgColor-hover: #4c44c2;
+  --control-checked-bgColor-active: #423aae;
+  --control-checked-borderColor-rest: #5951d3;
+  --control-checked-borderColor-hover: #4c44c2;
+  --control-checked-borderColor-active: #423aae;
+  --control-transparent-bgColor-hover: #5b6b8c17;
+  --control-transparent-bgColor-active: #5b6b8c26;
+  --control-transparent-bgColor-selected: #5951d31f;
+  --focus-outlineColor: #5951d3;
+  --focus-outline-color: #5951d3;
+  --counter-bgColor-emphasis: #5951d3;
+  --counter-bgColor-muted: #5b6b8c24;
+  --overlay-bgColor: #ffffff;
+  --overlay-backdrop-bgColor: #1c243866;
+}
+
+[data-color-mode="dark"][data-dark-theme="dark"],
+[data-color-mode="auto"][data-light-theme="dark"] {
+  --yk-canvas: #10131c;
+  --yk-sidebar: #0b0e15;
+  --yk-plum: #f08cc3;
+  --yk-plum-muted: #3a1b2f;
+
+  --bgColor-default: #171b27;
+  --bgColor-muted: #1d2230;
+  --bgColor-inset: #0b0e15;
+  --bgColor-neutral-muted: #8fa0c626;
+  --bgColor-accent-emphasis: #6259dd;
+  --bgColor-accent-muted: #6d63ee2e;
+  --bgColor-disabled: #232938;
+
+  --fgColor-default: #e8ebf4;
+  --fgColor-muted: #9aa5bd;
+  --fgColor-accent: #a9a3ff;
+  --fgColor-link: #a9a3ff;
+
+  --borderColor-default: #2c3446;
+  --borderColor-muted: #232a3a;
+  --borderColor-emphasis: #66728d;
+  --borderColor-accent-emphasis: #837afa;
+  --borderColor-accent-muted: #4a4596;
+
+  --button-default-bgColor-rest: #202636;
+  --button-default-bgColor-hover: #283044;
+  --button-default-bgColor-active: #303a51;
+  --button-default-fgColor-rest: #e8ebf4;
+  --button-default-borderColor-rest: #313a4f;
+  --button-default-borderColor-hover: #414c66;
+
+  --button-primary-bgColor-rest: #6259dd;
+  --button-primary-bgColor-hover: #7068e8;
+  --button-primary-bgColor-active: #554cca;
+  --button-primary-bgColor-disabled: #3a3773;
+  --button-primary-borderColor-rest: #6259dd;
+  --button-primary-borderColor-hover: #7068e8;
+  --button-primary-borderColor-active: #554cca;
+  --button-primary-borderColor-disabled: #3a3773;
+  --button-invisible-fgColor-rest: #c7cee0;
+  --button-invisible-iconColor-rest: #9aa5bd;
+  --button-invisible-bgColor-hover: #8fa0c61f;
+  --button-invisible-bgColor-active: #8fa0c633;
+
+  --control-bgColor-rest: #131722;
+  --control-borderColor-rest: #313a4f;
+  --control-checked-bgColor-rest: #6259dd;
+  --control-checked-bgColor-hover: #7068e8;
+  --control-checked-bgColor-active: #554cca;
+  --control-checked-borderColor-rest: #6259dd;
+  --control-checked-borderColor-hover: #7068e8;
+  --control-checked-borderColor-active: #554cca;
+  --control-transparent-bgColor-hover: #8fa0c61a;
+  --control-transparent-bgColor-active: #8fa0c62b;
+  --control-transparent-bgColor-selected: #6d63ee38;
+  --focus-outlineColor: #837afa;
+  --focus-outline-color: #837afa;
+  --counter-bgColor-emphasis: #6259dd;
+  --counter-bgColor-muted: #8fa0c62e;
+  --overlay-bgColor: #1b202e;
+  --overlay-backdrop-bgColor: #05070cb3;
+}
+
+body {
+  font-family: var(--yk-font);
+}
+
+/* Scrollbars that belong to the surface they are on. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--borderColor-default) transparent;
+}
+
+*:hover {
+  scrollbar-color: var(--borderColor-emphasis) transparent;
+}

@@ -8,8 +8,8 @@
 //!
 //! # What is written, and what is not
 //!
-//! Every object: its paths with which are folders, its values, its edges,
-//! and its terms' spellings. The import key stays as the record's `id` rather
+//! Every object: its paths with which are folders, what it was said to be, its
+//! values, its edges, and its terms' spellings. The import key stays as the record's `id` rather
 //! than as a value, so an import of the export matches the objects it came
 //! from and makes nothing twice. Locations' sizes and hashes are not written;
 //! they are what a scan observes, and the receiving library will look for
@@ -24,8 +24,8 @@ use rusqlite::Connection;
 use crate::contract::{Document, EdgeRecord, ObjectRecord, TermRecord};
 use crate::scan::walk::Kind;
 use crate::store::edges::{self, Target};
-use crate::store::path::IMPORT;
-use crate::store::{paths, values, vocab};
+use crate::store::path::MountRef;
+use crate::store::{carried, paths, values, vocab};
 
 /// What an export wrote, and what it could not.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -63,6 +63,10 @@ pub fn document(connection: &Connection) -> rusqlite::Result<Exported> {
             .collect();
 
         let mut record = ObjectRecord { paths: record_paths, folders, ..ObjectRecord::default() };
+
+        for (namespace, instance) in carried::of_object(connection, id)? {
+            record.properties.push(MountRef { namespace: &namespace, instance }.to_string());
+        }
 
         for row in store.rows(connection, id).map_err(|_| rusqlite::Error::InvalidQuery)? {
             if row.path == KEY {
@@ -126,6 +130,8 @@ mod tests {
         paths::record(&from, outfit, "Clothing/outfit", Kind::Folder, None, None, None).expect("path");
         store.set(&from, outfit, "title", "Cinder Maid").expect("set");
         store.set(&from, outfit, "booth#1/price", "2900").expect("set");
+        // Chosen, with nothing filled in: the export has to say it or it is lost.
+        carried::attach(&from, outfit, "vrchat", 1).expect("attach");
         vocab::put_term(&from, "avatar", "manuka", "マヌカ").expect("term");
         vocab::put_alias(&from, "avatar", "Manuka", "manuka").expect("alias");
         edges::add(&from, outfit, "supports", &Target::Term { vocab: "avatar".into(), id: "manuka".into() }).expect("edge");

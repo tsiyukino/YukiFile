@@ -21,9 +21,9 @@ describe("summarising a package", () => {
     // Where a vendor's name sits. Reported as folders, not as "the vendor":
     // deciding that is the VRChat plugin's judgement.
     const view = summarise([
-      asset("Assets/[umbel-farm]/puffy-bob/body.fbx"),
+      asset("Assets/[umbel-farm]/paper-bob/body.fbx"),
       asset("Assets/lilToon/Editor/x.cs"),
-      asset("Assets/[umbel-farm]/puffy-bob/tex.png"),
+      asset("Assets/[umbel-farm]/paper-bob/tex.png"),
       asset("Assets/loose.txt"),
       asset("Packages/com.x/y.cs"),
     ]);

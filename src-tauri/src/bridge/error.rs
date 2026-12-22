@@ -72,6 +72,11 @@ pub enum BridgeError {
     /// own variant because the caller can act on it -- open the object that has
     /// it -- which "bad request" gives them no way to do.
     PathTaken(String),
+    /// A file operation the disk or its rules refused.
+    ///
+    /// Apart from `Unreadable` because the person asked for a change and has
+    /// to be told it did not happen, not that something could not be read.
+    NotChanged(String),
 }
 
 impl fmt::Display for BridgeError {
@@ -84,6 +89,7 @@ impl fmt::Display for BridgeError {
             Self::PathTaken(path) => {
                 write!(f, "another object is already at {path:?}")
             }
+            Self::NotChanged(reason) => write!(f, "nothing was changed: {reason}"),
             Self::Unreadable(path) => write!(f, "cannot read {path:?}"),
             Self::NotAnArchive(reason) => write!(f, "not a readable archive: {reason}"),
             Self::NoSuchObject(id) => write!(f, "no object {id:?} in this library"),
@@ -117,8 +123,15 @@ impl From<crate::changes::ChangeError> for BridgeError {
                 found,
             },
             ChangeError::Write(error) => Self::BadRequest(error.to_string()),
+            refused @ ChangeError::BadProperty { .. } => Self::BadRequest(refused.to_string()),
             ChangeError::Database(error) => Self::Storage(error.to_string()),
         }
+    }
+}
+
+impl From<crate::files::FileError> for BridgeError {
+    fn from(error: crate::files::FileError) -> Self {
+        Self::NotChanged(error.to_string())
     }
 }
 

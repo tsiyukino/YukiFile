@@ -13,6 +13,8 @@
  * and a listing with no name at all is reported as not a listing.
  */
 
+import { t } from "../../src/i18n/index.js";
+
 /** The fields a listing yields, each present only when the shop said it. */
 export interface Listing {
   readonly title?: string;
@@ -24,6 +26,11 @@ export interface Listing {
   readonly image?: string;
   /** The first image's sizes, largest first: what to try in turn. */
   readonly images?: readonly string[];
+  /** The names of what can be bought: `Full set`, `for Mirelle`. */
+  readonly variations?: readonly string[];
+  /** The shop's tags. */
+  readonly tags?: readonly string[];
+  readonly description?: string;
 }
 
 /** The listing endpoint for an item number. */
@@ -62,7 +69,7 @@ function squeezed(name: string): string {
 
 /**
  * Whether two names are the same shop: equal once case, spaces and
- * punctuation are set aside, or one inside the other (`MARX` and `MARX shop`).
+ * punctuation are set aside, or one inside the other (`Kumori` and `Kumori shop`).
  */
 export function sameShop(a: string, b: string): boolean {
   const x = squeezed(a);
@@ -76,8 +83,8 @@ export function sameShop(a: string, b: string): boolean {
  * disagree.
  *
  * A listing number found in a package's files can be the number of
- * something the package credits rather than the package itself: the seed
- * library filed two Kumori outfits under a listing from another shop
+ * something the package credits rather than the package itself: a large
+ * library filed two outfits under a listing from another shop
  * that way. The vendor the files or a person gave is the check. A shop
  * written in another script than the files' vendor will also disagree; the
  * warning says to look, not that it is wrong.
@@ -101,15 +108,15 @@ export function listingFrom(json: string): { ok: true; listing: Listing } | { ok
   try {
     parsed = JSON.parse(json);
   } catch {
-    return { ok: false, problem: "the shop did not answer with a listing" };
+    return { ok: false, problem: t("The shop did not answer with a listing") };
   }
   if (typeof parsed !== "object" || parsed === null) {
-    return { ok: false, problem: "the shop did not answer with a listing" };
+    return { ok: false, problem: t("The shop did not answer with a listing") };
   }
   const item = parsed as Record<string, unknown>;
 
   const title = text(item["name"]);
-  if (title === undefined) return { ok: false, problem: "the listing has no name" };
+  if (title === undefined) return { ok: false, problem: t("The listing has no name") };
 
   const listing: { -readonly [K in keyof Listing]: Listing[K] } = { title };
 
@@ -134,7 +141,23 @@ export function listingFrom(json: string): { ok: true; listing: Listing } | { ok
     }
   }
 
+  const variations = namesOf(item["variations"]);
+  if (variations.length > 0) listing.variations = variations;
+  const tags = namesOf(item["tags"]);
+  if (tags.length > 0) listing.tags = tags;
+  const description = text(item["description"]);
+  if (description !== undefined) listing.description = description;
+
   return { ok: true, listing };
+}
+
+/** The `name` of each thing in a list the shop sends. */
+function namesOf(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((entry: unknown) => {
+    const name = typeof entry === "object" && entry !== null ? text((entry as Record<string, unknown>)["name"]) : undefined;
+    return name === undefined ? [] : [name];
+  });
 }
 
 /** A non-empty string, or nothing. */

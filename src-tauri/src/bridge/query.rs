@@ -563,7 +563,7 @@ mod tests {
     fn every_word_has_to_appear() {
         let mut r = record(1);
         r.haystack = "cinder maid\nclothing/cinder_maid\n".into();
-        let filter = Filter { text: "MAID cross".into(), ..Default::default() };
+        let filter = Filter { text: "MAID cinder".into(), ..Default::default() };
         assert!(matches(&r, &filter, None, &words(&filter.text), Except::Nothing));
         let filter = Filter { text: "maid hair".into(), ..Default::default() };
         assert!(!matches(&r, &filter, None, &words(&filter.text), Except::Nothing));

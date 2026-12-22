@@ -18,6 +18,7 @@ import { Button, FormControl, Stack, TextInput } from "@primer/react";
 import { InlineMessage } from "@primer/react/experimental";
 import { useState } from "react";
 
+import { t } from "../../src/i18n/index.js";
 import type { FormProps } from "../../src/plugin-host/panel.js";
 import { fieldsFrom, titleFrom } from "./paper.js";
 
@@ -48,14 +49,14 @@ export default function PaperForm({
   return (
     <Stack gap="condensed">
       <FormControl>
-        <FormControl.Label>Title</FormControl.Label>
+        <FormControl.Label>{t("Title")}</FormControl.Label>
         <TextInput
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           block
         />
         <FormControl.Caption>
-          Shared with whatever else names this object.
+          {t("Shared with whatever else names this object.")}
         </FormControl.Caption>
       </FormControl>
 
@@ -68,7 +69,7 @@ export default function PaperForm({
           block
         />
         <FormControl.Caption>
-          A bare id, a `doi:` prefix or a doi.org link all work.
+          {t("A bare id, a doi: prefix or a doi.org link all work.")}
         </FormControl.Caption>
       </FormControl>
 
@@ -76,7 +77,7 @@ export default function PaperForm({
 
       <Stack direction="horizontal" gap="condensed">
         <Button variant="primary" onClick={done}>
-          Next
+          {t("Next")}
         </Button>
         {/* Leaving both blank is allowed: the property was still chosen, and
             `store::carried` keeps that decision whether or not it has values. */}

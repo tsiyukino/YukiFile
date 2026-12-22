@@ -243,7 +243,7 @@ mod tests {
         // Undoing a mis-click must not destroy what was typed before it. The
         // values are readable again the moment the property comes back.
         let (connection, id) = library();
-        let mut store = Values::new();
+        let store = Values::new();
         store.set(&connection, id, "paper#1/doi", "10.1000/x").expect("set");
         attach(&connection, id, "paper", 1).expect("attach");
 

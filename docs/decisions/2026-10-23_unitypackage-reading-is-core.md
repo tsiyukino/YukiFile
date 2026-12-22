@@ -13,10 +13,11 @@ it could be settled on evidence: if a plugin could read packages through the
 existing archive command, it was plugin work; if not, the missing capability
 would be specific.
 
-The VRChat plugin is the next thing to build, and `seed/vrc-lessons.md` says
-what it needs from a package: the asset paths, because the second segment is
-almost always the vendor and that identified 93 of 174 products offline; and
-the per-avatar filenames inside, which are how you learn what was bought.
+The VRChat plugin is the next thing to build, and organising a library by hand
+showed what it needs from a package: the asset paths, because the second
+segment is almost always the vendor and that identified 93 of 174 products
+offline; and the per-avatar filenames inside, which are how you learn what was
+bought.
 
 ## What the evidence says
 
@@ -51,7 +52,7 @@ file type; the command reads what it is handed.
 
 The earlier Python read 206 packages into memory in two minutes. The reader
 here is one chain — zip entry, gzip, tar — holding one tar entry at a time.
-The seed's largest archive is 84 MB and the libraries this is for hold
+A large library's largest archive is 84 MB and the libraries this is for hold
 bigger ones.
 
 ## Consequences

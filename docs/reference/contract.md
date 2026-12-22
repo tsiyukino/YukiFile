@@ -36,11 +36,20 @@ read.
 struct ObjectRecord {
     paths:  Vec<String>,              // locations; empty for a grouping
     id:     Option<String>,           // stable name when there is no path
+    properties: Vec<String>,          // "vrchat", "booth#2": what it is
     values: BTreeMap<String, String>, // "booth#1/price" -> "2900"
     edges:  Vec<EdgeRecord>,
     reason: Option<String>,
 }
 ```
+
+### Properties say what a thing is
+
+A value under `booth#1/` already says an object has a Booth listing.
+`properties` is for the other case: a property a person chose and left empty,
+or a scan that knows a folder is a product before it knows anything about it.
+Importing one attaches it to the object and mounts it. A string that is not a
+property name refuses the whole document, since it could never be drawn.
 
 ### Fields are carried, not enumerated
 

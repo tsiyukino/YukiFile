@@ -27,7 +27,8 @@
 
 import type { ComponentType } from "react";
 
-import type { Api, ObjectId, PressedApi } from "./commands.js";
+import type { Api, ObjectId } from "./commands.js";
+import type { Press, PressedApi } from "./press.js";
 
 /** What every panel is given. */
 export interface PanelProps {
@@ -44,6 +45,10 @@ export interface PanelProps {
    * to know which listing it is showing.
    */
   readonly instance: number;
+  /** Borrow the network or the system's programs, from inside a click. */
+  readonly press?: Press | undefined;
+  /** The panel changed the library: the page should re-read it. */
+  readonly onChanged?: (() => void) | undefined;
 }
 
 /** A panel, once it has loaded. */
@@ -70,6 +75,40 @@ export function panelComponent(module: unknown): Panel | undefined {
     return exported as Panel;
   }
   return undefined;
+}
+
+/** What to show in the grid: everything matching all of it. */
+export interface Shown {
+  readonly fields?: readonly { readonly field: string; readonly value: string | null }[];
+  readonly terms?: readonly { readonly vocab: string; readonly term: string }[];
+}
+
+/**
+ * What a plugin's own page is given.
+ *
+ * A page is about the library rather than one object, so there is no object
+ * id; what it has instead is the ways out of it, to an object's page and to
+ * the grid.
+ */
+export interface ViewProps {
+  readonly api: Api;
+  readonly press: Press;
+  /** Changes when the library does; re-read on it. */
+  readonly generation: number;
+  /** Show an object's page over this one. Back returns here. */
+  readonly onOpen: (id: ObjectId) => void;
+  /** Show matching objects in the library's grid. */
+  readonly onShow: (what: Shown) => void;
+  /** The page changed the library: everything should re-read. */
+  readonly onChanged: () => void;
+}
+
+/** A page, once it has loaded. */
+export type View = ComponentType<ViewProps>;
+
+/** The page in a loaded module, checked as {@link panelComponent} checks. */
+export function viewComponent(module: unknown): View | undefined {
+  return panelComponent(module) as View | undefined;
 }
 
 /**

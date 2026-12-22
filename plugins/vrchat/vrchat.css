@@ -1,0 +1,125 @@
+/* The wardrobe's faces and shelves, and the list of packages. */
+
+.vrc-quiet {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.vrc-avatars {
+  display: flex;
+  gap: var(--base-size-8);
+  margin: 0 0 var(--base-size-24);
+  padding: var(--base-size-4) var(--base-size-4) var(--base-size-12);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.vrc-avatars > li {
+  flex: 0 0 96px;
+  scroll-snap-align: start;
+}
+
+.vrc-avatars button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: var(--base-size-8) var(--base-size-4);
+  border: 0;
+  border-radius: var(--borderRadius-large);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vrc-avatars button:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+.vrc-avatars button[aria-pressed="true"] {
+  background: var(--control-transparent-bgColor-selected);
+}
+
+.vrc-avatars button:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+}
+
+.vrc-face {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--base-size-4);
+  border-radius: 50%;
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-muted);
+  overflow: hidden;
+}
+
+/* A ring for an avatar that is here, the way the selected one has a ground. */
+.vrc-face[data-base="true"] {
+  box-shadow: 0 0 0 2px var(--yk-canvas), 0 0 0 4px var(--borderColor-accent-emphasis);
+}
+
+.vrc-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.vrc-avatar-name {
+  max-width: 100%;
+  font-size: var(--text-body-size-small);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vrc-shelf {
+  margin-bottom: var(--base-size-24);
+}
+
+.vrc-shelf h3 {
+  margin: 0 0 var(--base-size-12);
+  font-size: var(--text-body-size-medium);
+  font-weight: 600;
+}
+
+.vrc-packages {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--base-size-8);
+}
+
+.vrc-package-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vrc-package-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  padding: var(--base-size-6) 0;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.vrc-package-list > li > svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.vrc-package-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

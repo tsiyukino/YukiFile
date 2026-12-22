@@ -20,18 +20,17 @@ import {
 } from "@primer/octicons-react";
 import { useEffect, useState } from "react";
 
+import { t, word } from "../i18n/index.js";
 import type { Api, ObjectId, Summary } from "../plugin-host/commands.js";
 import "./grid.css";
+import { menuAt, type Point } from "./command.js";
 import { pathUnder, placeholderFor, titleOf, type Placeholder } from "./grid.js";
 
 /** How large the cards are drawn. */
 export type CardSize = "small" | "medium" | "large";
 
-/** The library setting the card size is kept under, beside `theme`. */
-export const CARD_SIZE = "grid.card_size";
-
 /** The icon a placeholder draws. */
-const ICONS: Record<Placeholder, React.ComponentType<{ size?: number }>> = {
+export const ICONS: Record<Placeholder, React.ComponentType<{ size?: number }>> = {
   folder: FileDirectoryIcon,
   package: PackageIcon,
   archive: FileZipIcon,
@@ -93,20 +92,27 @@ export function useCoverUrl(api: Api, cover: string | null | undefined): string 
   return url;
 }
 
+/** A stored picture, or what stands in for it while there is none. */
+export function Picture({ api, path, children }: {
+  readonly api: Api;
+  readonly path: string | null | undefined;
+  readonly children?: React.ReactNode;
+}): React.JSX.Element {
+  const url = useCoverUrl(api, path);
+  return url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <>{children}</>;
+}
+
 /** Up to four covers from inside a grouping, as one tile. */
 function Mosaic({ api, paths }: { readonly api: Api; readonly paths: readonly string[] }): React.JSX.Element {
   return (
     <div className="yk-mosaic" data-count={Math.min(paths.length, 4)}>
       {paths.slice(0, 4).map((path) => (
-        <MosaicTile key={path} api={api} path={path} />
+        <Picture key={path} api={api} path={path}>
+          <span />
+        </Picture>
       ))}
     </div>
   );
-}
-
-function MosaicTile({ api, path }: { readonly api: Api; readonly path: string }): React.JSX.Element {
-  const url = useCoverUrl(api, path);
-  return url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <span />;
 }
 
 export interface CardProps {
@@ -121,6 +127,8 @@ export interface CardProps {
   readonly selected?: boolean;
   /** Whether anything is: a plain click then toggles rather than opens. */
   readonly selecting?: boolean;
+  /** It was right-clicked: offer what can be done to it. */
+  readonly onMenu?: ((at: Point) => void) | undefined;
   /** Toggle it, with the click, so Shift can mean a range. Absent, no box. */
   readonly onToggle?: ((event: React.MouseEvent) => void) | undefined;
 }
@@ -134,6 +142,7 @@ export function Card({
   selected = false,
   selecting = false,
   onToggle,
+  onMenu,
 }: CardProps): React.JSX.Element {
   const url = useCoverUrl(api, summary.cover);
   const placeholder = placeholderFor(summary);
@@ -143,7 +152,7 @@ export function Card({
   const previews = summary.previews ?? [];
   // What it is, then what it fits. The path only when neither is known: it
   // says where a thing is, which is the least useful thing to say about it.
-  const facts = Object.values(summary.facets ?? {}).filter((value) => value !== "");
+  const facts = Object.values(summary.facets ?? {}).filter((value) => value !== "").map(word);
   const terms = summary.terms ?? [];
   const under = facts.length === 0 && terms.length === 0 ? pathUnder(summary) : undefined;
 
@@ -153,6 +162,7 @@ export function Card({
       data-current={current ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       data-selecting={selecting ? "true" : undefined}
+      onContextMenu={menuAt(onMenu)}
     >
       <button
         type="button"
@@ -173,7 +183,7 @@ export function Card({
           ) : (
             <>
               <Icon size={32} />
-              <span className="yk-cover-kind">{KINDS[placeholder]}</span>
+              <span className="yk-cover-kind">{t(KINDS[placeholder])}</span>
             </>
           )}
         </div>
@@ -204,7 +214,7 @@ export function Card({
           type="button"
           role="checkbox"
           aria-checked={selected}
-          aria-label={`Select ${name}`}
+          aria-label={t("Select {name}", { name })}
           className="yk-card-check"
           onClick={onToggle}
         >
@@ -215,8 +225,8 @@ export function Card({
         <button
           type="button"
           className="yk-card-open"
-          aria-label={`Open ${name}`}
-          title={`${children} inside`}
+          aria-label={t("Open {name}", { name })}
+          title={t("{n} inside", { n: children })}
           onClick={onOpen}
         >
           <StackIcon size={12} />
@@ -245,6 +255,7 @@ export interface CardGridProps {
   /** Offered on cards that contain something. */
   readonly onOpen?: ((summary: Summary) => void) | undefined;
   readonly label?: string;
+  readonly onMenu?: ((summary: Summary, at: Point) => void) | undefined;
 }
 
 /** A grid of cards. */
@@ -258,6 +269,7 @@ export function CardGrid({
   label,
   selected,
   onToggle,
+  onMenu,
 }: CardGridProps): React.JSX.Element {
   const selecting = (selected?.size ?? 0) > 0;
   return (
@@ -273,6 +285,7 @@ export function CardGrid({
           selected={selected?.has(row.id) ?? false}
           selecting={selecting}
           onToggle={onToggle ? (event) => onToggle(row, index, event) : undefined}
+          onMenu={onMenu ? (at) => onMenu(row, at) : undefined}
         />
       ))}
     </ul>

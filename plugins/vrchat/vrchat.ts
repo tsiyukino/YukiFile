@@ -4,8 +4,8 @@
  * The plugin the whole design came out of, built last on purpose: the PDF
  * and paper plugins exposed defects in the extension points with almost no
  * domain knowledge in the way, and this one carries a lot of it. Everything
- * here is a judgement `seed/vrc-lessons.md` records the cost of getting
- * wrong, so each rule is pure and tested on its own.
+ * here is a judgement that was once got wrong by hand, so each rule is pure
+ * and tested on its own.
  *
  * # Two properties, one plugin
  *
@@ -32,8 +32,8 @@
  * categories (`Clothing/outfit/`), two for one sorted by avatar and then by
  * kind (`.LAPWING/Clothes/outfit/`). A file at a grouping level is a product
  * too, since a file is never a grouping. That is a fact about how the person
- * arranged their library, told once in the library's settings as
- * `vrchat.grouping_depth`, rather than a guess made per folder.
+ * arranged their library, told once in the plugin's settings, rather than a
+ * guess made per folder.
  *
  * Before either of those, the product's own evidence. A folder that directly
  * holds `Assets/`, `Packages/` or `ProjectSettings/`, or a model, a prefab or
@@ -55,12 +55,11 @@
  *
  * The category. A folder's name is where a thing sits, not what it is, and
  * the same library has `Clothes`, `Cloths` and `CLOTHS`. A category arrives
- * by import or from a person. The scan also does not read inside anything,
- * judge a folder by its name, or guess an avatar from a filename. Each of
- * those is a trap the lessons name, and each is a later rule with its own
- * evidence.
+ * by import or from a person. What the names inside a product say about it is
+ * a separate rule with its own evidence, in `identify.ts`.
  */
 
+import { t } from "../../src/i18n/index.js";
 import type { Api, Entry } from "../../src/plugin-host/commands.js";
 
 /**
@@ -86,7 +85,7 @@ export const CATEGORIES: readonly string[] = [
 /**
  * Folders that are groupings wherever they sit inside another grouping.
  *
- * The categories, and the two names the seed nests under `NSFW/`. A product
+ * The categories, and the two names the first library nests under `NSFW/`. A product
  * folder would have to be named exactly like one of these to be misread,
  * which is the kind of coincidence a person notices on the object page.
  */
@@ -116,12 +115,18 @@ export function isEngineLayout(children: readonly Entry[]): boolean {
 export interface Proposed {
   readonly path: string;
   readonly isFolder: boolean;
+  /** A thing somebody made, rather than a folder things are sorted into. */
+  readonly isProduct: boolean;
   /** Paths this holds. Only a grouping holds anything. */
   readonly contains: readonly string[];
 }
 
+/** The plugin's id, which its settings are kept under. */
+export const PLUGIN = "yukifile.vrchat";
 /** The setting that says how deep the groupings go. */
-export const DEPTH_SETTING = "vrchat.grouping_depth";
+export const DEPTH_SETTING = "grouping_depth";
+/** Where that was kept before plugins declared their settings. */
+export const OLD_DEPTH_SETTING = "vrchat.grouping_depth";
 
 /**
  * The grouping depth a stored setting names.
@@ -182,10 +187,11 @@ export function productsFrom(entries: readonly Entry[], groupingDepth = 1): Prop
       proposed.push({
         path: entry.path,
         isFolder: true,
+        isProduct: false,
         contains: (childrenOf.get(entry.path) ?? []).map((inside) => inside.path),
       });
     } else {
-      proposed.push({ path: entry.path, isFolder: entry.kind === "folder", contains: [] });
+      proposed.push({ path: entry.path, isFolder: entry.kind === "folder", isProduct: true, contains: [] });
     }
   }
   return proposed;
@@ -205,9 +211,10 @@ export async function planFrom(api: Api, groupingDepth = 1): Promise<Proposed[]>
 /**
  * The import document a plan becomes.
  *
- * Objects and containment only; no values. Through `import.propose` like any
- * other source, and idempotent for the same reason the explorer's is: the
- * path is the stable key.
+ * Objects, containment, and which of them are assets; no values. A product is
+ * said to be one so its page offers what an asset has before anything is
+ * filled in. Through `import.propose` like any other source, and idempotent
+ * for the same reason the explorer's is: the path is the stable key.
  */
 export function documentFor(proposed: readonly Proposed[]): string {
   return JSON.stringify({
@@ -217,6 +224,7 @@ export function documentFor(proposed: readonly Proposed[]): string {
       paths: [object.path],
       folders: object.isFolder ? [object.path] : [],
       id: object.path,
+      properties: object.isProduct ? ["vrchat"] : [],
       values: {},
       edges: object.contains.map((path) => ({ kind: "contains", object: path })),
     })),
@@ -276,7 +284,7 @@ export function boothFields(typed: {
   if (typed.url.trim() !== "") {
     const item = boothItem(typed.url);
     if (item === undefined) {
-      return { ok: false, problem: `${typed.url.trim()} is not a Booth listing` };
+      return { ok: false, problem: t("{typed} is not a Booth listing", { typed: typed.url.trim() }) };
     }
     values.item_id = item;
     values.url = boothUrl(item);
@@ -284,7 +292,7 @@ export function boothFields(typed: {
 
   if (typed.price.trim() !== "") {
     if (!/^\d+$/.test(typed.price.trim())) {
-      return { ok: false, problem: `${typed.price.trim()} is not a price in yen` };
+      return { ok: false, problem: t("{typed} is not a price in yen", { typed: typed.price.trim() }) };
     }
     values.price = typed.price.trim();
   }

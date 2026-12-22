@@ -39,10 +39,3 @@ export function byKind(pointers: readonly Pointer[], names: readonly Summary[]):
 export function objectsPointing(pointers: readonly Pointer[]): string[] {
   return [...new Set(pointers.map((pointer) => pointer.object))];
 }
-
-/** How many distinct objects point at the term, as one line. */
-export function countWording(pointers: readonly Pointer[]): string {
-  const count = objectsPointing(pointers).length;
-  if (count === 0) return "Nothing points at this yet.";
-  return `${count} ${count === 1 ? "object points" : "objects point"} at this.`;
-}

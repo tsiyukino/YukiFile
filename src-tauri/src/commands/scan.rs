@@ -14,14 +14,14 @@
 //! *candidate*, not a move.
 //!
 //! [`resolve_candidates`] is the second pass, hashing only those files. In the
-//! seed library that is a few dozen rather than 1518, and it turns "these might
+//! library that is a few dozen rather than 1518, and it turns "these might
 //! be the same file" into an answer.
 //!
 //! # An object per location, until something says otherwise
 //!
 //! A scan creates one object per new path. It does not decide that a folder
 //! and the zip beside it are one product — that judgement needs evidence a
-//! scan does not have, and `seed/vrc-lessons.md` records what guessing costs.
+//! scan does not have, and `docs/reference/scan.md` records what guessing costs.
 //! Merging two objects into one is a later, deliberate act.
 
 use std::path::Path;
@@ -91,7 +91,7 @@ pub struct Scanned {
 ///
 /// The library's own data directory, and nothing else. A leading dot is not on
 /// this list: `2026-09-02_dot-prefixed-entries-are-not-hidden.md` measured 137
-/// of 174 seed paths starting with one, so the Unix convention would have
+/// of 174 paths starting with one, so the Unix convention would have
 /// hidden most of the library.
 const SKIP: &[&str] = &[".yukifile"];
 
@@ -334,7 +334,7 @@ mod tests {
 
     #[test]
     fn a_folder_is_recorded_as_well_as_its_contents() {
-        // A folder is an object in its own right: 43 seed products are a
+        // A folder is an object in its own right: 43 products are a
         // folder plus the zip beside it, and the folder is the thing a person
         // opens.
         let dir = Dir::new("folder");
@@ -371,7 +371,7 @@ mod tests {
 
     #[test]
     fn a_dot_prefixed_entry_is_not_hidden() {
-        // 137 of 174 seed paths start with a dot segment. Skipping them by
+        // 137 of 174 paths start with a dot segment. Skipping them by
         // convention would hide most of the library.
         let dir = Dir::new("dotted");
         dir.file(".AMBERWAY/CLOTHS/outfit.zip", b"zip");

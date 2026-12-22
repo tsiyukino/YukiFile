@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
 import type { Api } from "../plugin-host/commands.js";
-import { gather } from "./App.js";
+import { gather } from "./plugins.js";
 import { describe as inWords } from "./problem.js";
 
 /** An api answering only what `gather` asks for. */
@@ -113,7 +113,7 @@ describe("saying what went wrong", () => {
     // The one refusal a person adding an object can act on: open the object
     // that has it. The tag alone gives them nothing to open.
     expect(inWords({ kind: "path_taken", detail: "Clothing/outfit.zip" })).toBe(
-      "another object already sits at Clothing/outfit.zip",
+      "Another object already sits at Clothing/outfit.zip",
     );
   });
 

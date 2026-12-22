@@ -21,10 +21,12 @@ import { InlineMessage } from "@primer/react/experimental";
 import { PencilIcon, PlusIcon } from "@primer/octicons-react";
 import { useState } from "react";
 
+import { label, t, word } from "../i18n/index.js";
 import { describe } from "./problem.js";
 
 export interface FieldEditorProps {
-  readonly label: string;
+  /** The field, as it is stored: `price`. */
+  readonly name: string;
   /**
    * How the value reads when it is not being edited, when plain text is not
    * enough: a shared field draws its sources, a facet value is a link.
@@ -42,7 +44,7 @@ export interface FieldEditorProps {
   readonly onClose?: () => void;
 }
 
-export function FieldEditor({ label, display, shown, own, onSave, startOpen = false, onClose }: FieldEditorProps): React.JSX.Element {
+export function FieldEditor({ name, display, shown, own, onSave, startOpen = false, onClose }: FieldEditorProps): React.JSX.Element {
   const [editing, setEditingState] = useState(startOpen);
   const [draft, setDraft] = useState(startOpen ? (shown ?? "") : "");
   const setEditing = (next: boolean): void => {
@@ -73,13 +75,13 @@ export function FieldEditor({ label, display, shown, own, onSave, startOpen = fa
     // three columns.
     return (
       <div className="yk-field">
-        <span className="yk-field-label">{label}</span>
+        <span className="yk-field-label">{label(name)}</span>
         <span className="yk-field-value">
-          {display ?? shown ?? <span className="yk-muted">empty</span>}
+          {display ?? shown ?? <span className="yk-muted">{t("empty")}</span>}
         </span>
         <IconButton
           icon={PencilIcon}
-          aria-label={`Edit ${label}`}
+          aria-label={t("Edit {field}", { field: word(name) })}
           size="small"
           variant="invisible"
           onClick={begin}
@@ -91,12 +93,12 @@ export function FieldEditor({ label, display, shown, own, onSave, startOpen = fa
   return (
     <Stack gap="condensed" className="yk-field-editing">
       <FormControl>
-        <FormControl.Label>{label}</FormControl.Label>
+        <FormControl.Label>{label(name)}</FormControl.Label>
         <TextInput
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") save(draft);
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) save(draft);
             if (event.key === "Escape") setEditing(false);
           }}
           // Opened by a click on the pencil: the box is where the person is
@@ -108,14 +110,14 @@ export function FieldEditor({ label, display, shown, own, onSave, startOpen = fa
       {problem && <InlineMessage variant="critical">{problem}</InlineMessage>}
       <Stack direction="horizontal" gap="condensed">
         <Button variant="primary" size="small" disabled={working} onClick={() => save(draft)}>
-          Save
+          {t("Save")}
         </Button>
         <Button size="small" disabled={working} onClick={() => setEditing(false)}>
-          Cancel
+          {t("Cancel")}
         </Button>
         {own !== undefined && (
           <Button size="small" variant="danger" disabled={working} onClick={() => save("")}>
-            Clear
+            {t("Clear")}
           </Button>
         )}
       </Stack>
@@ -148,7 +150,7 @@ export function NewField({ onAdd, isName }: NewFieldProps): React.JSX.Element {
     return (
       <div>
         <Button size="small" variant="invisible" leadingVisual={PlusIcon} onClick={() => setOpen(true)}>
-          Add field
+          {t("Add field")}
         </Button>
       </div>
     );
@@ -156,7 +158,7 @@ export function NewField({ onAdd, isName }: NewFieldProps): React.JSX.Element {
 
   const add = (): void => {
     if (!isName(name)) {
-      setProblem(`${name === "" ? "a field" : `"${name}"`} needs a name with no spaces, / or #`);
+      setProblem(t("A field needs a name with no spaces, / or #"));
       return;
     }
     setWorking(true);
@@ -175,21 +177,21 @@ export function NewField({ onAdd, isName }: NewFieldProps): React.JSX.Element {
     <Stack gap="condensed">
       <Stack direction="horizontal" gap="condensed">
         <FormControl>
-          <FormControl.Label>Field</FormControl.Label>
+          <FormControl.Label>{t("Field")}</FormControl.Label>
           <TextInput value={name} onChange={(event) => setName(event.target.value)} />
         </FormControl>
         <FormControl>
-          <FormControl.Label>Value</FormControl.Label>
+          <FormControl.Label>{t("Value")}</FormControl.Label>
           <TextInput value={value} onChange={(event) => setValue(event.target.value)} />
         </FormControl>
       </Stack>
       {problem && <InlineMessage variant="warning">{problem}</InlineMessage>}
       <Stack direction="horizontal" gap="condensed">
         <Button variant="primary" size="small" disabled={working} onClick={add}>
-          Add
+          {t("Add")}
         </Button>
         <Button size="small" disabled={working} onClick={() => setOpen(false)}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </Stack>
     </Stack>

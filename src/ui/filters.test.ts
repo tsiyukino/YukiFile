@@ -1,10 +1,11 @@
+import { label } from "../i18n/index.js";
 import { describe, expect, test } from "vitest";
 
 import {
   chipsOf,
   facetsOf,
   filterFor,
-  headingFor,
+  showing,
   isNarrowed,
   NOTHING,
   onlyTerm,
@@ -56,25 +57,25 @@ describe("clicking in the sidebar", () => {
   });
 
   test("terms and properties toggle the same way", () => {
-    expect(toggleTerm(toggleTerm(NOTHING, "avatar", "airi"), "avatar", "airi")).toEqual(NOTHING);
+    expect(toggleTerm(toggleTerm(NOTHING, "avatar", "toffee"), "avatar", "toffee")).toEqual(NOTHING);
     expect(toggleProperty(toggleProperty(NOTHING, "vrchat"), "vrchat")).toEqual(NOTHING);
   });
 });
 
 describe("the chips above the grid", () => {
   test("every choice is a chip that removes itself", () => {
-    let narrowing = withText(onlyTerm("avatar", "airi"), "maid");
+    let narrowing = withText(onlyTerm("avatar", "toffee"), "maid");
     narrowing = toggleField(narrowing, "category", null);
-    const chips = chipsOf(narrowing, new Map([["avatar:airi", "Airi"]]));
-    expect(chips.map((chip) => chip.label)).toEqual(["“maid”", "Category: Not set", "Avatar: Airi"]);
+    const chips = chipsOf(narrowing, new Map([["avatar:toffee", "Toffee"]]));
+    expect(chips.map((chip) => chip.label)).toEqual(["“maid”", "Category: Not set", "Avatar: Toffee"]);
 
     for (const chip of chips) narrowing = chip.remove(narrowing);
     expect(isNarrowed(narrowing)).toBe(false);
   });
 
   test("a term the counts did not name keeps its id", () => {
-    const chips = chipsOf(onlyTerm("avatar", "manuka"), new Map());
-    expect(chips[0]?.label).toBe("Avatar: manuka");
+    const chips = chipsOf(onlyTerm("avatar", "mirelle"), new Map());
+    expect(chips[0]?.label).toBe("Avatar: mirelle");
   });
 });
 
@@ -89,8 +90,15 @@ describe("what the sidebar offers", () => {
   });
 
   test("names read as headings", () => {
-    expect(headingFor("category")).toBe("Category");
-    expect(headingFor("grouping_depth")).toBe("Grouping depth");
+    expect(label("category")).toBe("Category");
+    expect(label("grouping_depth")).toBe("Grouping depth");
     expect(valueLabel(null)).toBe("Not set");
+  });
+});
+
+test("what a plugin's page asks for is a narrowing with nothing else in it", () => {
+  expect(showing({ terms: [{ vocab: "avatar", term: "mirelle" }] })).toEqual({
+    ...NOTHING,
+    terms: [{ vocab: "avatar", term: "mirelle" }],
   });
 });

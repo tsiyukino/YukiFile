@@ -1,10 +1,32 @@
 {
   "id": "yukifile.paper",
+  "name": "Papers",
+  "version": "1.0.0",
+  "description": "Keeps the DOI of a research paper beside its PDF.",
   "contributes": {
     "properties": ["paper"],
     "shared": ["title"],
-    "forms": { "paper": "./form" },
-    "panels": { "paper": "./panel" }
+    "forms": {
+      "paper": "./form"
+    },
+    "panels": {
+      "paper": "./panel"
+    }
   },
-  "requires": { "properties": ["pdf"] }
+  "requires": {
+    "properties": ["pdf"]
+  },
+  "labels": {
+    "zh-CN": {
+      "Papers": "论文",
+      "Keeps the DOI of a research paper beside its PDF.": "为论文 PDF 记录 DOI。",
+      "paper": "论文",
+      "No DOI recorded.": "还没有记录 DOI。",
+      "Shared with whatever else names this object.": "与其他命名这个条目的来源共用。",
+      "A bare id, a doi: prefix or a doi.org link all work.": "可以填写编号、带 doi: 前缀的写法或 doi.org 链接。",
+      "{typed} is not a DOI": "{typed} 不是 DOI",
+      "Title": "标题",
+      "Next": "下一步"
+    }
+  }
 }

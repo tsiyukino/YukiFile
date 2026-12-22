@@ -16,8 +16,8 @@ layout:
   core: src-tauri/src
   ui: src
   builtin_plugins: plugins
+  example_plugins: examples
   docs: docs
-  seed: seed
 
 test:
   rust: cargo test
@@ -34,6 +34,7 @@ conventions:
   - Anything that points at another object or a vocabulary term is an edge,
     not a field.
   - Offline is the default. Network calls happen only when the user presses
-    a button.
+    a button, or has switched on an action that makes them.
+  - Every string a person reads goes through `t`, and has a zh-CN entry.
 
-status: planning
+status: usable

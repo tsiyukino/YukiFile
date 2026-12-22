@@ -5,14 +5,9 @@ import type { Api, AppApi, FlatObject } from "../plugin-host/commands.js";
 import type { Loaded } from "../plugin-host/loader.js";
 import type { Mount } from "../plugin-host/slots.js";
 import type { Manifest } from "../plugin-host/types.js";
-import {
-  fallbackTitle,
-  instanceCounts,
-  ObjectPage,
-  panelsIn,
-  pathsSaidBy,
-  sizeSuffix,
-} from "./ObjectPage.js";
+import { ObjectPage } from "./ObjectPage.js";
+import { instanceCounts, panelsIn, pathsSaidBy } from "./regions.js";
+import { fallbackTitle, sizeSuffix } from "./words.js";
 
 /** An api that answers nothing; these tests never let a panel call one. */
 const api = {} as Api;
@@ -153,7 +148,7 @@ describe("regions", () => {
 
     // A row: the name and the value side by side.
     const row = screen.getByText("9000001").closest(".yk-field");
-    expect(row?.textContent).toContain("item_id");
+    expect(row?.textContent).toContain("Item id");
   });
 
   test("regions are drawn in the order the object gives them", () => {
@@ -175,7 +170,7 @@ describe("regions", () => {
     );
 
     const headings = screen.getAllByRole("heading", { level: 2 });
-    expect(headings.map((h) => h.textContent)).toEqual(["booth", "gumroad"]);
+    expect(headings.map((h) => h.textContent)).toEqual(["Booth", "Gumroad"]);
   });
 
   test("one instance is named without a number", () => {
@@ -189,7 +184,7 @@ describe("regions", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("booth");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Booth");
   });
 
   test("two instances of one property are both numbered", () => {
@@ -211,7 +206,7 @@ describe("regions", () => {
     );
 
     const headings = screen.getAllByRole("heading", { level: 2 });
-    expect(headings.map((h) => h.textContent)).toEqual(["booth #1", "booth #2"]);
+    expect(headings.map((h) => h.textContent)).toEqual(["Booth #1", "Booth #2"]);
   });
 });
 
@@ -395,7 +390,7 @@ describe("where the object sits", () => {
   });
 
   test("an object spanning two paths shows both", () => {
-    // 43 seed products are an extracted folder plus the zip it came from.
+    // 43 products are an extracted folder plus the zip it came from.
     // Showing one would hide half of what the user owns.
     render(
       <ObjectPage
@@ -533,7 +528,7 @@ describe("a property with nothing written under it", () => {
     );
 
     expect(screen.getByText("the archive panel")).toBeDefined();
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("archive");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Archive");
   });
 
   test("a carried property with fields keeps them", () => {
@@ -552,7 +547,7 @@ describe("a property with nothing written under it", () => {
 
     // A row: the name and the value side by side.
     const row = screen.getByText("9000001").closest(".yk-field");
-    expect(row?.textContent).toContain("item_id");
+    expect(row?.textContent).toContain("Item id");
   });
 
   test("regions follow the order the object carries them in", () => {
@@ -567,7 +562,7 @@ describe("a property with nothing written under it", () => {
     );
 
     const headings = screen.getAllByRole("heading", { level: 2 });
-    expect(headings.map((h) => h.textContent)).toEqual(["archive", "pdf"]);
+    expect(headings.map((h) => h.textContent)).toEqual(["Archive", "Pdf"]);
   });
 
   test("an empty file or folder region is not drawn", () => {
@@ -587,7 +582,7 @@ describe("a property with nothing written under it", () => {
     );
 
     const headings = screen.getAllByRole("heading", { level: 2 });
-    expect(headings.map((h) => h.textContent)).toEqual(["file", "archive"]);
+    expect(headings.map((h) => h.textContent)).toEqual(["File", "Archive"]);
   });
 });
 
@@ -638,7 +633,7 @@ describe("editing, when the page has something to write with", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
-    fireEvent.change(screen.getByLabelText("title"), { target: { value: "my name" } });
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "my name" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(app.objectValueSet).toHaveBeenCalledWith("42", "title", "my name"));
@@ -663,7 +658,7 @@ describe("editing, when the page has something to write with", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit price" }));
-    fireEvent.change(screen.getByLabelText("price"), { target: { value: "3000" } });
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "3000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(app.objectValueSet).toHaveBeenCalledWith("42", "booth#2/price", "3000"));
@@ -687,7 +682,7 @@ describe("ways out of a page", () => {
     render(<ObjectPage api={linked} object={flat()} plugins={[]} loaded={[]} mounts={[]} onTerm={onTerm} />);
     fireEvent.click(await screen.findByText("Manuka"));
     expect(onTerm).toHaveBeenCalledWith("avatar", "manuka");
-    expect(screen.getByText("supports avatar")).toBeDefined();
+    expect(screen.getByText("Supports avatar")).toBeDefined();
     // What it holds is the grid's to show; the page counts it.
     expect(screen.getByText("1 object")).toBeDefined();
   });
@@ -745,7 +740,7 @@ describe("undoing what a source said", () => {
       ],
       vendor: [
         { value: "黒鳥ケモノ工房", from: "booth#1" },
-        { value: "Kumori Store", from: "vrchat#1" },
+        { value: "Studio Umbel", from: "vrchat#1" },
       ],
     },
     regions: [{ property: "booth", instance: 1, fields: { item_id: "9000006" } }],

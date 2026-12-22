@@ -87,7 +87,7 @@ default order".
 | panel order on the detail page | library | no |
 | default owner of an object's layout | library | yes, by the object's `primary_property` |
 
-Panel order stays library-wide with no override. Nothing in the seed data
+Panel order stays library-wide with no override. Nothing in the first library
 suggests a user would want panel order to differ per object, and adding an
 override with no demand for it would be the per-field-priority mistake in
 another costume.

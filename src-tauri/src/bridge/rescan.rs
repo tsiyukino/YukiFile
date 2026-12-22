@@ -17,7 +17,7 @@
 //!
 //! A move is applied only when proven by a hash on both sides. A removal and
 //! an addition sharing a basename are a *candidate*: offered to the person,
-//! who knows whether they moved it, rather than guessed at -- 33 of the seed
+//! who knows whether they moved it, rather than guessed at -- 33 of a large
 //! library's products are a folder and a zip sharing a stem. When the library
 //! holds a hash for the gone side, the found side is hashed and the pair is
 //! tried again; most known rows hold no hash, since nothing computes them
@@ -32,7 +32,7 @@
 use crate::bridge::{BridgeError, Library};
 use crate::scan::reconcile::{self, Found, Step};
 use crate::scan::walk;
-use crate::store::{paths, schema};
+use crate::store::{filing, paths, schema};
 
 /// What a rescan found and did.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
@@ -124,6 +124,11 @@ pub fn library_reconcile_in(library: &Library) -> Result<RescanView, BridgeError
                     }
                     Step::Add(added) => view.added.push(added.path.clone()),
                 }
+            }
+
+            // After every step: a folder's own move may come after its files'.
+            for moved in &changes.moved {
+                filing::refile(transaction, &moved.from, &moved.to)?;
             }
 
             // A path inside a location the library already claims is part

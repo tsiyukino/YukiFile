@@ -8,7 +8,6 @@ import {
   isFieldName,
   objectTargets,
   removableProperties,
-  targetWording,
   vocabulariesOf,
 } from "./edit.js";
 
@@ -66,33 +65,10 @@ describe("vocabularies", () => {
   });
 });
 
-describe("what an edge points at, in words", () => {
-  const toTerm: Edge = { kind: "supports", target: "term", vocab: "avatar", term: "manuka" };
-  const toObject: Edge = { kind: "contains", target: "object", id: "9" };
-
-  test("a term by its label when known", () => {
-    expect(targetWording(toTerm, [], [{ vocab: "avatar", id: "manuka", label: "Manuka" }])).toBe(
-      "avatar: Manuka",
-    );
-  });
-
-  test("a term by its id otherwise", () => {
-    expect(targetWording(toTerm, [], [])).toBe("avatar: manuka");
-  });
-
-  test("an object by its name when known", () => {
-    expect(targetWording(toObject, [{ id: "9", name: "outfit.zip", path: null, kind: null }], [])).toBe(
-      "outfit.zip",
-    );
-  });
-
-  test("an object by its id otherwise, never hidden", () => {
-    // A target nobody can name is still a target, and hiding it would hide
-    // the edge.
-    expect(targetWording(toObject, [], [])).toBe("object 9");
-  });
-
-  test("the objects to name are each asked for once", () => {
+describe("the objects a list of edges points at", () => {
+  test("each once, and no terms", () => {
+    const toTerm: Edge = { kind: "supports", target: "term", vocab: "avatar", term: "mirelle" };
+    const toObject: Edge = { kind: "contains", target: "object", id: "9" };
     expect(objectTargets([toObject, toObject, toTerm])).toEqual(["9"]);
   });
 });
