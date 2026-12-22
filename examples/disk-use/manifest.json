@@ -1,0 +1,40 @@
+{
+  "id": "example.disk-use",
+  "name": "Disk use",
+  "version": "1.0.0",
+  "description": "Shows what takes up the space in a library.",
+  "contributes": {
+    "views": {
+      "disk use": "./view"
+    },
+    "settings": [
+      {
+        "key": "field",
+        "label": "Group by",
+        "kind": "text",
+        "default": "category",
+        "help": "The field whose values are added up: category, vendor."
+      },
+      {
+        "key": "largest",
+        "label": "How many of the largest to show",
+        "kind": "number",
+        "default": "12"
+      }
+    ]
+  },
+  "labels": {
+    "zh-CN": {
+      "Disk use": "占用空间",
+      "disk use": "占用空间",
+      "Shows what takes up the space in a library.": "看看资料库里是什么占了空间。",
+      "Group by": "分组依据",
+      "The field whose values are added up: category, vendor.": "按这个字段的值合计，例如 category、vendor。",
+      "How many of the largest to show": "显示多少个最大的条目",
+      "Adding up the files": "正在统计文件",
+      "{size} in {n} objects": "{n} 个条目，共 {size}",
+      "Not grouped": "未分组",
+      "The largest": "占用最多的条目"
+    }
+  }
+}
