@@ -1,60 +1,50 @@
-# The term page
+# Tags and names
 
-A vocabulary term, and everything in the library that points at it.
+The vocabularies a library uses, and everything that points at a name.
 
-## Why a term has a page
-
-`2026-09-01_vocabularies-not-empty-objects.md`: a large library references
-73 avatars and owns 21 bases. An avatar is a term, not an object, so "what fits
-Manuka?" has somewhere to be answered even for an avatar nobody owns. The
-answer comes from what the library holds, which is the question worth asking —
-a shop page lists every avatar a product supports, and only some of those are
-owned.
-
-This is the reverse lookup the edge table was built for, reaching a screen.
+`2026-09-01_vocabularies-not-empty-objects.md` says why an avatar is a term
+and not an object: most avatars a library refers to are not in it. This place
+is the reverse lookup that decision was for, and where the words themselves
+are looked after.
 
 ## The parts
 
 | file | does |
 |------|------|
-| `src/ui/vocabulary.ts` | grouping by kind, the count in words |
-| `src/ui/Terms.tsx` | `TermList`, in the sidebar; `TermPage`, the term |
-| `bridge::commands::term_vocabularies_in` | which vocabularies the library holds |
-| `bridge::commands::term_objects_in` | what points at one term, by kind |
+| `src/ui/vocabulary.ts` | grouping what points at a term by kind |
+| `src/ui/Terms.tsx` | the list, a term's page, and the changes to a term |
+| `src/ui/TermPicker.tsx` | finding a term by typing, and making it when there is none |
+| `src/ui/TermLinks.tsx` | an object's terms, as tokens |
+| `src/ui/links.ts` | the kinds of link the plugins declare |
+| `src-tauri/src/bridge/terms.rs` | the commands |
 
-Both commands are on the plugin list. They read, and a plugin's avatar panel
-has as good a reason to ask them as the framework's page.
+## The list
 
-## The sidebar
+A vocabulary, a box to filter by, and its terms with how many objects each
+has. The box matches every spelling, so an avatar is found in whichever script
+a person thinks of it in. Typing a name nothing has offers to make it.
 
-A vocabulary picker, a box to filter by, and the terms in the chosen one, by
-label, with the id beside it when it differs. The box matches the label or the
-id, since an avatar is typed in whichever script a person thinks of it in. **The vocabularies come from the terms table, not
-the manifests.** The seed's avatars arrive by import, and a pane that only
-listed what a plugin declared would show nothing until the plugin that draws
-them is written. A library with no vocabulary says so.
+Vocabularies come from the terms that exist and from what the plugins declare,
+so `tag` is there before the first tag is.
 
-## The page
+## A term's page
 
-A page heading with the label, and one line under it: the vocabulary, the id,
-and how many objects point at it. **Show in the grid** takes the window to the
-grid narrowed to the term, where the sidebar can narrow it further. Then one
-grid of cards per kind of edge, in the order the kinds first appear: the same
-cards the library grid draws, so an outfit looks the same on its avatar's page
-as on its shelf.
+Its name, its other spellings, and one grid of cards per kind of link: "I have
+files for it" and "the shop says it fits" are two questions, so they are two
+lists. **Show in the grid** narrows the library to it.
 
-**Counted by object, grouped by edge.** An outfit that both `supports` and is
-`owned` for an avatar is one object and two edges; the count says one, and the
-object appears under both headings, because "what do I have for it" and "what
-exists for it" are the two questions a person brings.
+- **Rename** keeps the old name as another spelling, so a scan that reads the
+  old one still finds it. The id does not change, and nothing is relinked.
+- **Add a name** is another spelling, script or nickname. One that already
+  belongs to another term is refused with that term's name.
+- **Merge into…** moves every link and spelling to the other term.
+- **Delete** takes the term and its links. The objects stay.
 
-A term nothing points at says so. A term the vocabulary no longer holds is a
-different fact and gets a blank slate, not an empty list.
+All of these are `APP_ONLY`. `term.details` and `term.objects` are readable by
+plugins, which is how a scan matches a file name against the spellings.
 
-## Where it leads
+## On an object
 
-Opening an object from a term page shows it over the term page, and Back
-returns to the term. The sidebar still shows the term list. The object's own **Points at**
-section is where the edge can be removed or another added, and its vocabulary
-picker lists the library's vocabularies as well as the manifests', so a person
-can say an outfit fits an avatar before any plugin draws avatars.
+A row of tokens for each kind of link in the manifests' `links`. A token
+narrows the grid to everything sharing it, its cross takes the link away, and
+the button at the end adds one through the picker.

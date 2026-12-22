@@ -3,7 +3,7 @@
 Objects, the values hung on them, the edges between them, and the vocabularies
 those edges point at.
 
-Ten modules. `path` and `flatten` are pure — they take what they need as
+Eleven modules. `path` and `flatten` are pure — they take what they need as
 arguments and touch no database, no filesystem and no clock. `schema` owns the
 database, `id` owns the clock and the randomness, and `values`, `carried`,
 `edges`, `vocab` and `history` read and write.
@@ -13,8 +13,21 @@ lives, `values` what it holds, `carried` what it is. They change on different
 schedules — a rescan rewrites locations, an import rewrites values, and only a
 person changes what something is.
 
-`store::paths` has no entry below. It predates this file's last pass and is
-worth writing up.
+## store::paths
+
+Where objects sit. `record`, `claim` and `forget` for one location,
+`move_path` for a corrected one, `move_tree` and `forget_tree` for a folder and
+all below it, and `object_at` for whose a path is. A path belongs to one
+object; an object may have several.
+
+## store::filing
+
+`CONTAINS` · `refile(&conn, from, to)`
+
+Which folder's object holds what moved. Called once the locations have moved,
+all of them, so a folder and its files going together find each other at the new
+place. Only an edge from the object at the old folder is taken away, so a
+collection made by hand keeps its members.
 
 ## store::path
 
@@ -563,6 +576,8 @@ would put 52 pathless shells in every listing and every backup.
 | `resolve(&conn, vocab, surface)`        | which term a spelling names       |
 | `aliases(&conn, vocab, term)`           | every spelling of one term        |
 | `remove_alias(&conn, vocab, surface)`   | drop one spelling                 |
+| `merge(&conn, vocab, from, into)`       | links and spellings to another term |
+| `id_for(label)`                         | an id for a term a person named   |
 | `vocabularies(&conn)`                   | vocabularies that have terms      |
 
 `put_term` is idempotent because seeding runs whenever a plugin loads.

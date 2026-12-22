@@ -12,12 +12,13 @@ from a code browser.
 
 | file | does |
 |------|------|
-| `src/ui/ObjectGrid.tsx` | the toolbar, the cards, paging |
-| `src/ui/Card.tsx` | one card and a grid of them, shared with the term page |
+| `src/ui/ObjectGrid.tsx` | the toolbar, the chips, the two layouts, an empty library |
+| `src/ui/useObjects.ts` | the matches, a page at a time |
+| `src/ui/Card.tsx` | one card and a grid of them, shared with every page that lists objects |
+| `src/ui/ListView.tsx` | the same objects as rows with columns |
 | `src/ui/grid.ts` | pure: the placeholder for a missing cover, a card's title, the path under it |
-| `src/ui/grid.css` | the grid and card layout, on Primer's CSS variables |
-| `src/ui/FilterSidebar.tsx` | the groups to narrow by, with counts |
-| `src/ui/filters.ts` | pure: what is chosen, and how a click changes it |
+| `src/ui/FilterSidebar.tsx`, `filters.ts` | the groups to narrow by, and what a click changes |
+| `src/ui/useObjectMenu.tsx` | the right click |
 
 ## Two ways of looking, one query
 
@@ -28,8 +29,10 @@ library, titled **Results**: a match three groupings deep is as much a match
 as one at the top. Both are `object.query` (`bridge.md`, *bridge::query*), so
 the sort applies to either.
 
-The toolbar sorts by name, newest first or oldest first, and sets the card
-size: small, medium or large. Pages are sixty cards. Reaching the bottom asks
+The toolbar sorts by name, newest first or oldest first, and sets the layout:
+small, medium or large cards, or a list. The list is for comparing: its
+columns are the fields the plugins filter by, their vocabularies and the
+fields they named in `columns`. Pages are sixty cards. Reaching the bottom asks
 for the next, and a **Show more** button does the same where the observer is
 missing.
 
@@ -51,6 +54,13 @@ one longer than twelve has a box to type into.
 
 Every choice is also a chip above the grid that removes itself, with
 **Clear all** beside them.
+
+## An empty library
+
+There is nothing to look at yet, so the page offers what would fill it: the
+first library action of each plugin, with what the plugin says it does. After
+one that added objects, covers are looked for among just those, so the first
+thing a person sees is pictures.
 
 ## A card
 
@@ -76,12 +86,11 @@ it, and the only thing known about some. Small cards leave the terms out.
   of freshly scanned products still separates packages from archives at a
   glance.
 
-Choosing a card opens the object's page. A card whose object contains
-something carries a pill with the count, a button of its own, which opens it
-in the grid; the card itself is never a button inside a button. A grouping
-with no location is nothing but what it holds, so choosing it opens it too.
-Inside a grouping an info button beside the breadcrumbs opens the grouping's
-own page.
+Choosing a card opens the object's page, or goes inside when it holds others.
+Inside, an info button beside the trail opens the grouping's own page. Among
+results choosing always opens the page, since the question there was which
+object. Right click has everything that can be done to it, the same list its
+page has.
 
 The last object opened is outlined when the grid comes back, so the eye finds
 its place.
@@ -91,7 +100,7 @@ its place.
 Each card has a box on its cover, shown on hover. Ticking it, or Ctrl- or
 Cmd-clicking a card, chooses it; Shift chooses everything between the last
 card toggled and this one. Once anything is chosen a plain click chooses too,
-as in a photo library, and **Select all N** beside the count takes every
+as in a photo library, and **Select all N** beside the count, or Ctrl A, takes every
 match of the current view, not only the loaded pages. The selection is the
 shell's, so it survives paging, other filters and opened objects; Escape or
 **Clear selection** lets go of it.
@@ -110,7 +119,7 @@ already so.
 
 ## Finding covers
 
-**Find covers…** in the Library menu looks through every object that has no
+**Find covers…**, in the library's menu and under Tidy up, looks through every object that has no
 cover from anyone, skipping groupings, which borrow theirs. For each it lists
 the pictures in its folder (two levels down), in its archives, and, when
 ticked, the previews Unity stores in its packages and in packages inside its

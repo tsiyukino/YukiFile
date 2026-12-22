@@ -1,18 +1,22 @@
 # Settings
 
-What a library has decided about itself, and the page that shows it.
+What a library has decided about itself, and the place that shows it.
 
 ## The table
 
 `store::settings`: one table of strings, `key` to `value`, in the library's
-own database. Copying the library copies its settings, and a plugin's setting
-lives beside the data it shapes rather than in the application's own folder.
-An empty value clears a key: a blank is the absence of a decision, same as a
-blank field.
+own database, so copying the library copies its settings. An empty value
+clears a key. The core reads none of them; a setting means whatever its reader
+says.
 
-Keys are namespaced by convention, not by the table. `theme` is the
-application's; `vrchat.grouping_depth` is a plugin's. The core reads none of
-them: a setting means whatever its reader says it means.
+| key | whose |
+|---|---|
+| `theme`, `language`, `grid.*` | the application's |
+| `auto.<plugin>.<action>` | whether an action may run by itself |
+| `<plugin id>/<key>` | a plugin's, declared in its manifest |
+
+`vrchat.grouping_depth` is an older spelling the VRChat plugin still reads
+when `yukifile.vrchat/grouping_depth` is not set.
 
 ## The commands
 
@@ -24,58 +28,39 @@ them: a setting means whatever its reader says it means.
 | `library.info` | app only | where the library is; what is installed, enabled and running |
 | `plugins.enable` | app only | which plugins the library runs, or everything |
 | `mount.order.set` | app only | the mounts in a new order, every one named |
+| `plugin.install`, `plugin.remove` | app only | add a plugin to the machine, or recycle it |
+| `plugin.folder.open` | app only | the folder they are in |
+| `app.restart` | app only | start again, which is when plugins are read |
 
-`setting.get` is the one a plugin may call: a plugin reads its own keys, as
-the VRChat scan reads how deep its groupings go. `setting.set` is not: a
-plugin that could write settings could change what another plugin's scan
-does, which is the reach the allowlist exists to refuse.
+A plugin reads settings and cannot write them: one that could would change
+what another plugin's scan does.
 
-## The page
+## The place
 
-`Settings.tsx`, reached from the gear at the right of the header. Each part
-is a boxed section under one page heading: appearance, plugins, mount order,
-other settings. The mount order is a numbered list with arrows to move a row,
-and the shell's own keys, `theme` and `grid.card_size`, are left out of
-**Other settings** since each has a control of its own.
+`Settings.tsx` reads and writes; each part under `src/ui/preferences/` draws
+itself.
 
-**Automatic** lists every action a plugin allows to run by itself, each with
-a switch, off until turned on, and the hosts it reaches. The switch is the
-setting `auto.<plugin>.<action>`, spaces in the action's name written as `_`,
-holding `on`; those keys are left out of **Other settings** too. Turning one on
-asks the shell to run it at once
-(`2026-11-02_a-switch-can-stand-for-a-press.md`).
+**Appearance** (`General.tsx`): the language and the theme. Following the
+system clears the key.
 
-**Appearance.** The theme: follow the system, light, or dark. Stored under
-`theme` and applied at once; following the system clears the key rather than
-storing a word for it. `app.md` used to say a toggle would be localStorage in
-an app whose data lives in `.yukifile/`, and that it belonged with library
-settings. This is that.
+**Installed plugins** (`Plugins.tsx`, `PluginCard.tsx`): each plugin with a
+switch, what it says about itself, the hosts it goes to, the kinds of file it
+opens, its settings and its automatic actions. Switches take effect after a
+restart, and a line at the top offers one when something changed. Plugins the
+person installed can be removed. What a plugin recorded stays in the library.
 
-**Plugins.** What is installed, ticked where the library runs it, with the
-directory under each. `enabled` and `running` differ until the next open — a
-registry is loaded once and every panel on screen was arbitrated against it —
-and the caption says so beside any plugin where they do. **Save plugin list**
-writes `.yukifile/plugins.json`; **Run everything installed** removes it,
-because an empty list would be a library that runs nothing, which is a
-different choice. Directories that would not parse are shown with why.
+**Install a plugin**: from a folder or a zip. It asks first and says that a
+plugin is a program. In a library that chose its plugins, the new one is
+switched on, since that is what installing it from there means.
 
-**Mount order.** The one library-wide rule: which source a page shows first
-when two plugins name the same field. Moved a row at a time, and every mount
-is named on every write, since a mount left out would keep its old position
-and sit somewhere nobody chose. Mounts are not created here; mounting is what
-choosing a property does.
+**Order of sources** (`Sources.tsx`): whose word wins when two sources fill in
+the same field. Every mount is named on every write; one left out would keep
+its old position and sit somewhere nobody chose.
 
-**Other settings.** What plugins asked the library to remember, as rows that
-can be cleared, and a key and a value to set. The raw tool; a plugin will be
-able to draw its own settings in time.
+**Other settings** (`Advanced.tsx`): whatever is stored that has no control of
+its own.
 
 ## Pins
 
-Not on this page, on purpose. A pin is the per-object override of mount
-order, and `architecture.md` keeps rules and choices apart: the rule is
-visible here, and each choice is visible on the object it affects, next to
-the value it changes, with an obvious way to undo it. `SourceList` draws a
-**Prefer** button beside each source of a shared field and **pinned · Unpin**
-beside the one chosen; the pin is a value under `@pin/<field>`, written like
-any other edit, and `object.flat` reports it as `pins` so the page can draw
-it.
+Not here, on purpose. A pin is one object's exception to the order of sources,
+and it is shown on that object beside the value it changes.

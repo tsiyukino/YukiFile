@@ -13,36 +13,36 @@ webview at a React frontend.
 ```
 library_root()  → a switch made in the window, the first argument, the last library, or a scratch one
 open_library()  → .yukifile/library.db, created on first run
-load_plugins()  → discover::in_directory, then Registry::load
+load_plugins()  → the built-in ones and the installed ones, then Registry::load
 register_commands!(builder).run(...)
 ```
 
 Both pieces of state — the `Library` and the `Registry` — are handed to Tauri
 with `manage`, which is how the annotated commands receive them.
 
-### The two failure modes stay apart
+### One bad plugin costs itself
 
-A plugin directory that will not parse is **reported and skipped**. A set of
-plugins that do not satisfy each other **refuses to start**.
-
-That is `discover` and `Registry::load` drawing the line; `main.rs` only has to
-respect it. Folding them together would let a leftover folder stop the
-application, or an unsatisfied dependency pass quietly into a library where
-some objects have panels and others do not.
+A folder that will not parse is skipped. A plugin that clashes with another, or
+needs a property nothing provides, is left out, and so is whatever needed it
+(`Registry::load_what_fits`). Each is logged and listed in Settings with its
+reason. What is on a machine is whatever a person has installed so far, and one
+part of it being wrong must not be a window that will not open.
 
 ### Where plugins are found
 
-Beside the executable if that directory exists, otherwise the repository's
-`plugins/`. The fallback keeps `cargo run` working without a build step that
-copies plugins around.
+Two places. The built-in ones are compiled in: their manifests are embedded in
+the binary and their modules are in the bundle. Installed ones are folders
+under `%APPDATA%\yukifile\plugins`, read at startup and served to the page by
+`plugin::serve` ([plugin.md](plugin.md)).
 
 ## Configuration
 
 `src-tauri/tauri.conf.json`
 
-`dragDropEnabled` is **false**, which is not a default: Tauri's native
-drag-and-drop has to be off for HTML5 drag-and-drop to work on Windows, and a
-file manager wants the HTML5 kind.
+`dragDropEnabled` is on, because files dragged in from
+Explorer arrive with their paths only through Tauri's own drop event. The cost
+is that HTML5 drag-and-drop does not work inside the window on Windows, and
+nothing here uses it.
 
 The config is plain JSON rather than JSON5, so it carries no comments — JSON5
 needs a Cargo feature, which is not worth adding for the sake of annotations
@@ -52,49 +52,61 @@ that belong here anyway.
 
 | file | does |
 |------|------|
-| `index.html` | the mount point |
-| `src/main.tsx` | mounts `App` inside Primer's `ThemeProvider` |
-| `src/ui/theme.ts` | follows the operating system's colour mode |
+| `src/main.tsx` | mounts `App`, and offers plugins the SDK before any loads |
+| `src/ui/App.tsx` | the shell: where a person is, and how the parts reach each other |
+| `src/ui/Sidebar.tsx`, `places.ts` | the library's name and the places |
+| `src/ui/TopBar.tsx` | search, what is running, what waits for review, library actions |
+| `src/ui/command.ts`, `Menu.tsx` | something a person can do, and a menu of them |
+| `src/ui/Palette.tsx`, `search.ts` | Ctrl K: everything by typing its name |
+| `src/ui/objectWork.ts`, `fileWork.ts`, `libraryWork.tsx` | what can be done to an object, to files, to the library |
+| `src/ui/useLibrary.ts` | what the window knows of the library, and reading it again |
+| `src/ui/useKeys.ts` | the keys that work anywhere |
+| `src/ui/ask.tsx`, `Toast.tsx` | asking a question; saying what happened |
+| `src/ui/kit.ts` | the pieces plugins draw with ([plugin-sdk.md](plugin-sdk.md)) |
+| `src/i18n/` | the application's words |
 | `src/ui/invoke.ts` | the only file that imports `@tauri-apps/api` |
-| `src/ui/App.tsx` | the shell: header, sidebar, page |
-| `src/ui/app.css` | the shell's layout and every page's shared styles, on Primer's variables |
-| `src/ui/LibraryMenu.tsx` | the header's Library menu: plugin actions, rescan, import, export |
-| `src/ui/PageHead.tsx` | the heading every page but the grid shares |
-| `src/ui/problem.ts` | a thrown value in words, for every screen that shows one |
+| `src/ui/theme.css`, `app.css` | the look, on Primer's variables; every page's layout |
 
-### The shell
+### Places
 
-A header, a sidebar, and a page.
+Library, the plugins' own pages, Files, Tags and names, Review, Tidy up,
+Settings (`2026-12-22_the-window-is-made-of-places.md`). Under them the sidebar
+holds what the current place needs, such as the grid's filters.
 
-The header holds what applies everywhere. The search box searches the whole
-library and takes the window to the grid; `/` reaches it from anywhere that
-is not a text field. A **Review** button with a count appears while change
-sets wait. The **Library** menu holds the plugins' library actions (a scan),
-**Rescan disk…** in a dialog, and **Import from file…** and **Export to
-file…** through the operating system's dialogs. What each did is reported in
-a banner above the page. The gear opens settings.
+An object's page is drawn over the place it was opened from. The place is
+hidden and not unmounted, so Back returns to the same folder, the same filters
+and the same scroll.
 
-The sidebar switches between four views: the grid, the disk, the
-vocabularies and the change sets. Under the switch it holds what the current
-view needs: the grid's filters ([grid.md](grid.md)), the term list
-([term-page.md](term-page.md)), the sets awaiting review
-([review.md](review.md)). The disk view needs nothing there; its browser is the
-page ([disk-browser.md](disk-browser.md)).
+`generation` counts the library's changes. Everything that reads the library
+takes it and reads again when it moves.
 
-Choosing an object anywhere shows its page over the view it came from, with
-**Back** and **Forget** above it. The view is hidden, not unmounted, and its
-scroll position is kept: Back returns to the same grouping, the same filters,
-the same row. Where the grid has walked, how it is sorted, its filters and its
-card size live in the shell for the same reason.
+### Commands
 
-The card size is a library setting, `grid.card_size`, beside `theme`.
+A `Command` is a label, an icon and what to run. The library's menu, the right
+click on a card, an object's page and the palette draw lists of them. One thing
+runs at a time for the library as a whole; what it did is said in a toast,
+which leaves by itself when the news is good and stays when it is not.
 
-Actions a person switched on to run by themselves (`src/ui/automatic.ts`)
-run once when the library opens and again after a library action, an import,
-an object added by hand, or a switch being turned on; a run asked for while
-one is going becomes one more run after it. While one runs, the header shows
-its name and how far it has got; when it changed something, a banner says
-what and the library is re-read.
+| key | does |
+|---|---|
+| Ctrl K | the palette |
+| `/` | the search box |
+| Ctrl A | selects every match in the grid, not only the loaded pages |
+| Escape | lets go of the selection |
+
+### Words
+
+`t("Open file")` reads as itself until a dictionary has it, so the English is
+the key. `tn` is for counts, `label` for names out of the data model. The
+language follows the system unless the `language` setting says otherwise. A
+plugin's `labels` join the dictionary; the application's own win where both
+have a word. `i18n.test.ts` lists what a dictionary is missing.
+
+### Actions that run by themselves
+
+`src/ui/automatic.ts` runs the ones a person switched on when the library opens
+and again after a library action, an import, an added object, or a switch
+being turned on. A run asked for while one is going becomes one more after it.
 
 ### Themes
 
@@ -104,8 +116,9 @@ those CSS variables; without the files they fall back to the light values
 they were compiled with, which is why the dark theme never appeared before the
 files were imported. The colour mode is set on the document element as well
 as on the provider, so the body and the scrollbars follow it.
-`src/ui/app.css` lays out the shell on the same variables; a raw colour there
-is a theme somebody forgot.
+`theme.css` sets the application's own accent, corners and surfaces on those
+variables for both modes, and `app.css` lays the window out on them. A raw
+colour in `app.css` is a theme somebody forgot.
 
 The shell holds two API objects. `api` is built from the allowlist and is what
 every panel, viewer and form is handed. `app` is built from `APP_ONLY` and
@@ -224,5 +237,14 @@ would be a dozen places to get half right.
 Vite uses `strictPort`, so a busy 5173 fails at startup instead of moving to
 another port and leaving the window pointed at nothing.
 
-`src-tauri/icons/icon.ico` is a placeholder generated at 32×32. Windows
-resource compilation requires one; it is not a design.
+### The installer
+
+`npm run build` leaves `src-tauri/target/release/yukifile.exe` and an NSIS
+installer in `target/release/bundle/nsis/`. It is not signed, so Windows asks
+before running it. `tauri build` refuses when an `@tauri-apps` package and its
+crate differ in minor version, which is why `package.json` holds those to one
+minor.
+
+A release build with everything else on the machine open can run out of memory,
+and rustc then fails with errors that make no sense, such as a crate it cannot
+find. `CARGO_BUILD_JOBS=2` is slower and gets there.

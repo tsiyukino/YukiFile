@@ -122,7 +122,7 @@ exist yet would order the forms by nothing.
 
 `src/ui/AddObject.tsx` is the consumer: the picker's choices become checkboxes,
 and the forms `formsFor` returns are shown one at a time, in that order. See
-[disk-browser.md](disk-browser.md).
+[files.md](files.md).
 
 ### What it offers today
 
@@ -138,8 +138,10 @@ claimed to know.
 
 ## plugin-host/panel
 
-`PanelProps` · `FormProps` · `FormResult` · `panelComponent()` ·
-`formComponent()` · `LibraryActionProps` · `libraryAction()`
+`PanelProps` · `ViewProps` · `Shown` · `FormProps` · `FormResult` ·
+`LibraryActionProps` · `ObjectActionProps` · `ActionResult`, and the check for
+each: `panelComponent()` · `viewComponent()` · `formComponent()` ·
+`libraryAction()` · `objectAction()`
 
 What a loaded module has to be. Each slot's contract and the check that a module
 matches it.
@@ -179,10 +181,10 @@ can diverge without one silently accepting the other's shape.
 
 `modulesOf(manifest)` · `load(manifest, resolve)` · `loadAll(manifests, resolve)`
 
-Panels, viewers and forms are module specifiers. Actions and columns are ids
-the plugin already holds, so `modulesOf` returns only the three, deduplicated —
-one component keyed to two properties runs its top-level code once. The library
-action module is a fourth, not keyed by property.
+Panels, viewers, forms, views and the two action modules are module
+specifiers. Actions and columns are names the plugin already holds, so
+`modulesOf` returns only the first kind, deduplicated: one component keyed to
+two properties runs its top-level code once.
 
 A slot whose module is never collected here parses, appears in arbitration and
 draws nothing, so a test names the manifest fields that carry specifiers rather
@@ -198,14 +200,9 @@ never get exercised. Production passes `(s) => import(s)`; tests pass a map.
 
 ### A broken module is not a broken library
 
-`Registry::load` is all or nothing: a set with an unsatisfied requirement does
-not load, because a partly loaded set is a library where some objects have
-panels and others do not for reasons nobody can see.
-
-The loader is the opposite, and the asymmetry is the point. By the time
-anything reaches it the set has been checked; what can still fail is one module
-failing to fetch or parse. Refusing to start over that would let any plugin
-author take the application down with a typo. The broken contribution is left
+By the time anything reaches the loader the set has been checked; what can
+still fail is one module failing to fetch or parse. Refusing to start over that
+would let any plugin author take the application down with a typo. The broken contribution is left
 out and reported in `Loaded.failures`, with the slot, the property, the
 specifier and a reason.
 
@@ -225,11 +222,13 @@ objects carrying it; `contributes.action_module` names the module whose
 The region draws them as buttons, and `objectAction()` in `panel.ts` checks
 the module the way `libraryAction()` does.
 
-The `api` an action receives is a `PressedApi`: the ordinary api plus
-`httpGet` and `coverFetch`, which exist only while the action runs and only
-for the hosts the manifest names under `contributes.hosts`. `pressedApiFor`
+The `api` an action receives is a `PressedApi` (`press.ts`): the ordinary api
+plus `httpGet` and `coverFetch`, for the hosts the manifest names under
+`contributes.hosts`, `fileOpen`, for the kinds of file under
+`contributes.opens`, and `fileReveal`. `pressedApiFor`
 builds it and `hostAllowed` is the check: a host matches itself, `*.booth.pm`
 matches labels before it and not `booth.pm`, only https, and nothing when no
-host is named. A library action receives the same. A panel does not; a draw is
-not a press. The decision record is
+host is named. A library action receives the same. A panel or a view does not, since a draw
+is not a press; it gets `press`, which runs a function with that api and
+refuses unless the browser says the person has just clicked or typed. The decision record is
 `2026-10-24_the-network-is-lent-to-a-press.md`.

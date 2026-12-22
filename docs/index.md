@@ -58,10 +58,22 @@
   — actions a plugin allows to run by themselves, once a person switches them
   on for a library; the same hosts, off by default.
 
+- [2026-12-22 the window is made of places](decisions/2026-12-22_the-window-is-made-of-places.md)
+  — a sidebar of places, plugin pages among them, one list of commands
+  everywhere, and two languages.
+- [2026-12-22 the library moves files](decisions/2026-12-22_the-library-moves-files.md)
+  — nothing overwrites, nothing deletes, and the record follows the file.
+- [2026-12-22 installed plugins are plain modules](decisions/2026-12-22_installed-plugins-are-plain-modules.md)
+  — how a plugin arrives without a build, and why it is not a sandbox.
+- [2026-12-22 names inside packages are evidence](decisions/2026-12-22_names-inside-packages-are-evidence.md)
+  — what a plugin may infer, and the rules that keep it from guessing.
+
 ## Reference
 
-Generated per module from the source.
+Per module, except the first, which is where to start for writing a plugin.
 
+- [plugin-sdk.md](reference/plugin-sdk.md) — writing a plugin: the manifest,
+  the modules, what they are given, and installing one.
 - [store.md](reference/store.md) — objects, values, edges, vocabularies,
   history, and the schema they live in.
 - [scan.md](reference/scan.md) — walking a library root, typing entries, and
@@ -83,21 +95,22 @@ Generated per module from the source.
 - [grid.md](reference/grid.md) — the main view: what the library holds as a
   grid of covers, the sidebar's filters, and where a card's picture and name
   come from.
-- [disk-browser.md](reference/disk-browser.md) — what is on disk against what
-  the library holds, and making an object by hand.
+- [files.md](reference/files.md) — the Files and Tidy up places, changing the
+  disk, and making an object by hand.
 - [review.md](reference/review.md) — the change set screen: deciding what a
   proposal may write, entry by entry.
-- [term-page.md](reference/term-page.md) — a vocabulary term and everything
-  that points at it: the reverse lookup, reaching a screen.
+- [term-page.md](reference/term-page.md) — tags and names: vocabularies, a
+  term's page, and looking after both.
 - [settings.md](reference/settings.md) — what a library has decided about
-  itself: theme, plugins, mount order, and what plugins asked it to remember.
+  itself, and the plugins on this machine.
 - [paper-plugin.md](reference/paper-plugin.md) — the first semantic property, and the first form.
 - [pdf-plugin.md](reference/pdf-plugin.md) — the viewer slot's first consumer,
   and how a plugin renders a file it cannot read.
 - [unitypackage-plugin.md](reference/unitypackage-plugin.md) — the package
   reader's first consumer, and the folders where a vendor's name sits.
 - [vrchat-plugin.md](reference/vrchat-plugin.md) — the plugin the design came
-  out of: products, categories, listings, avatars, and the seed import.
+  out of: finding products, reading what they are, Booth, Unity packages and
+  the wardrobe.
 
 ## Seed
 
