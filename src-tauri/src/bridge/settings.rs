@@ -101,7 +101,7 @@ pub fn library_info_in(
         .collect();
 
     Ok(LibraryView {
-        root: library.root().display().to_string(),
+        root: crate::libraries::plain(library.root()),
         plugins,
         chosen: chosen.ids.is_some(),
         skipped: found.skipped.iter().map(|s| (s.directory.clone(), s.reason.clone())).collect(),

@@ -113,6 +113,11 @@ pub const ALLOWED: &[Command] = &[
         reason: "a term page lists what a vocabulary holds",
     },
     Command {
+        name: "term.details",
+        effect: Effect::Read,
+        reason: "matching a file name against a vocabulary needs its spellings",
+    },
+    Command {
         name: "term.vocabularies",
         effect: Effect::Read,
         reason: "a term pane lists what the library holds, not what a manifest \
@@ -206,6 +211,79 @@ pub const ALLOWED: &[Command] = &[
 /// failure change sets exist to prevent, which is why these are not two more
 /// rows in [`ALLOWED`].
 pub const APP_ONLY: &[Command] = &[
+    Command {
+        name: "file.open",
+        effect: Effect::Write,
+        reason: "a person opens a thing with the program they use for it; the \
+                 host lends this to a plugin only inside a press",
+    },
+    Command {
+        name: "file.reveal",
+        effect: Effect::Write,
+        reason: "showing where a thing is, in the system's own file manager",
+    },
+    Command {
+        name: "file.rename",
+        effect: Effect::Write,
+        reason: "a person renames a file where the library can follow it",
+    },
+    Command {
+        name: "file.move",
+        effect: Effect::Write,
+        reason: "and moves it, keeping what was written about it",
+    },
+    Command {
+        name: "folder.create",
+        effect: Effect::Write,
+        reason: "somewhere to move things to",
+    },
+    Command {
+        name: "file.bring",
+        effect: Effect::Write,
+        reason: "a download arrives in the library without a trip through \
+                 the file manager",
+    },
+    Command {
+        name: "file.recycle",
+        effect: Effect::Write,
+        reason: "throwing a thing away, to the recycle bin and never past it",
+    },
+    Command {
+        name: "file.duplicates",
+        effect: Effect::Write,
+        reason: "reads every file that shares a size with another, which is \
+                 minutes of disk a person should have asked for",
+    },
+    Command {
+        name: "term.create",
+        effect: Effect::Write,
+        reason: "a person adds a word to sort by",
+    },
+    Command {
+        name: "term.rename",
+        effect: Effect::Write,
+        reason: "and changes their mind about its spelling",
+    },
+    Command {
+        name: "term.alias.add",
+        effect: Effect::Write,
+        reason: "another spelling that means the same term",
+    },
+    Command {
+        name: "term.alias.remove",
+        effect: Effect::Write,
+        reason: "and one that does not after all",
+    },
+    Command {
+        name: "term.merge",
+        effect: Effect::Write,
+        reason: "two terms that turned out to be one",
+    },
+    Command {
+        name: "term.forget",
+        effect: Effect::Write,
+        reason: "a term nobody wants, with what pointed at it",
+    },
     Command {
         name: "object.create",
         effect: Effect::Write,

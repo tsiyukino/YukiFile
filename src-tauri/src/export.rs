@@ -24,7 +24,6 @@ use rusqlite::Connection;
 use crate::contract::{Document, EdgeRecord, ObjectRecord, TermRecord};
 use crate::scan::walk::Kind;
 use crate::store::edges::{self, Target};
-use crate::store::path::IMPORT;
 use crate::store::{paths, values, vocab};
 
 /// What an export wrote, and what it could not.

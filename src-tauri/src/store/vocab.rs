@@ -76,6 +76,39 @@ pub fn remove_term(connection: &Connection, vocab: &str, id: &str) -> rusqlite::
     Ok(())
 }
 
+/// Fold one term into another: everything that pointed at `from` points at
+/// `into`, and every spelling of `from` becomes a spelling of `into`.
+///
+/// The old id and label are kept as spellings, so an import that still uses
+/// them lands on the surviving term rather than making the old one again. An
+/// object that pointed at both keeps one edge.
+pub fn merge(connection: &Connection, vocab: &str, from: &Term, into: &str) -> rusqlite::Result<()> {
+    connection.execute(
+        "UPDATE aliases SET term = ?3 WHERE vocab = ?1 AND term = ?2",
+        params![vocab, from.id, into],
+    )?;
+    connection.execute(
+        "UPDATE edges SET dst_term = ?3
+         WHERE dst_vocab = ?1 AND dst_term = ?2
+           AND NOT EXISTS (SELECT 1 FROM edges AS held
+                           WHERE held.src = edges.src AND held.kind = edges.kind
+                             AND held.dst_vocab = ?1 AND held.dst_term = ?3)",
+        params![vocab, from.id, into],
+    )?;
+    remove_term(connection, vocab, &from.id)?;
+    put_alias(connection, vocab, &from.id, into)?;
+    put_alias(connection, vocab, &from.label, into)
+}
+
+/// An id for a term somebody typed the name of.
+///
+/// The name itself, folded, with its spaces joined: `Night Sky` is
+/// `night-sky` and `夜空` stays `夜空`. An id is stored in every edge that
+/// points at the term, so it is made once and a later rename leaves it alone.
+pub fn id_for(label: &str) -> String {
+    fold(label).split_whitespace().collect::<Vec<_>>().join("-")
+}
+
 /// Record that `surface` is a spelling of `term`.
 ///
 /// Surfaces are stored folded, so `LUMINA` and `Lumina` — both of which occur

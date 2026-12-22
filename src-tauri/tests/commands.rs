@@ -3421,7 +3421,7 @@ fn a_found_cover_ranks_after_a_shops_and_a_shops_after_a_persons() {
     // Mounted after `found`, and still ahead of it.
     library
         .with_connection(|connection| {
-            let mut store = Values::new();
+            let store = Values::new();
             store.set(connection, id, "booth#1/cover", ".yukifile/covers/shop.png").expect("shop");
             yukifile::store::values::mount(connection, "booth", 1)?;
             Ok(())

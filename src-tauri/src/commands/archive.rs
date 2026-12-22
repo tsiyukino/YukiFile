@@ -17,7 +17,7 @@
 //! sizes.
 
 use std::fs::File;
-use std::io;
+use std::io::{self, Read};
 use std::path::Path;
 
 /// One entry inside an archive.
@@ -87,19 +87,17 @@ impl std::error::Error for ArchiveError {}
 
 /// List an archive's contents without unpacking it.
 pub fn list(path: &Path) -> Result<Listing, ArchiveError> {
-    let file = File::open(path).map_err(ArchiveError::Unreadable)?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|error| ArchiveError::NotAnArchive(error.to_string()))?;
-
+    let mut archive = opened(path)?;
+    let decoder = NameDecoder::for_archive(&mut archive);
     let mut members = Vec::with_capacity(archive.len());
 
     for index in 0..archive.len() {
         // A damaged entry in the middle does not lose the ones around it: a
         // partly readable archive still tells the user more than nothing.
-        let Ok(entry) = archive.by_index(index) else {
+        let Ok(entry) = archive.by_index_raw(index) else {
             continue;
         };
-        let stored = entry.name().to_string();
+        let stored = decoder.decode(entry.name_raw());
 
         members.push(Member {
             escapes_root: escapes_root(&stored),
@@ -122,24 +120,8 @@ pub fn list(path: &Path) -> Result<Listing, ArchiveError> {
 /// The limit is what keeps a 4 GB member from being read into memory
 /// because somebody clicked the wrong row.
 pub fn read_member(path: &Path, member: &str, limit: u64) -> Result<Vec<u8>, ArchiveError> {
-    use std::io::Read;
-
-    let file = File::open(path).map_err(ArchiveError::Unreadable)?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|error| ArchiveError::NotAnArchive(error.to_string()))?;
-
-    let index = (0..archive.len())
-        .find(|&index| {
-            archive
-                .by_index(index)
-                .map(|entry| normalise(entry.name()) == member)
-                .unwrap_or(false)
-        })
-        .ok_or_else(|| ArchiveError::NotAnArchive(format!("no member {member:?}")))?;
-
-    let mut entry = archive
-        .by_index(index)
-        .map_err(|error| ArchiveError::NotAnArchive(error.to_string()))?;
+    let mut archive = opened(path)?;
+    let entry = member_of(&mut archive, member)?;
     if entry.size() > limit {
         return Err(ArchiveError::NotAnArchive(format!(
             "{member:?} is {} bytes, over the {limit} byte limit",
@@ -152,6 +134,85 @@ pub fn read_member(path: &Path, member: &str, limit: u64) -> Result<Vec<u8>, Arc
         .read_to_end(&mut bytes)
         .map_err(ArchiveError::Unreadable)?;
     Ok(bytes)
+}
+
+/// Write one member out to a file.
+///
+/// For opening something that is still inside its archive. Streamed, because
+/// the packages people open this way run to a gigabyte, and written beside the
+/// target first, so a copy that was interrupted is never opened as if whole. A
+/// target of the right size is left alone: opening the same thing twice should
+/// not unpack it twice.
+pub fn extract_member(path: &Path, member: &str, target: &Path) -> Result<(), ArchiveError> {
+    let mut archive = opened(path)?;
+    let mut entry = member_of(&mut archive, member)?;
+    if target.metadata().is_ok_and(|held| held.len() == entry.size()) {
+        return Ok(());
+    }
+    let partial = target.with_extension("partial");
+    let mut out = File::create(&partial).map_err(ArchiveError::Unreadable)?;
+    io::copy(&mut entry, &mut out).map_err(ArchiveError::Unreadable)?;
+    drop(out);
+    std::fs::rename(&partial, target).map_err(ArchiveError::Unreadable)
+}
+
+type Zip = zip::ZipArchive<File>;
+
+/// Open an archive.
+fn opened(path: &Path) -> Result<Zip, ArchiveError> {
+    let file = File::open(path).map_err(ArchiveError::Unreadable)?;
+    zip::ZipArchive::new(file).map_err(|error| ArchiveError::NotAnArchive(error.to_string()))
+}
+
+/// One member, by the name `list` gave it.
+fn member_of<'a>(archive: &'a mut Zip, member: &str) -> Result<zip::read::ZipFile<'a, File>, ArchiveError> {
+    let index = index_of(archive, member)
+        .ok_or_else(|| ArchiveError::NotAnArchive(format!("no member {member:?}")))?;
+    archive.by_index(index).map_err(|error| ArchiveError::NotAnArchive(error.to_string()))
+}
+
+/// Where a member sits, by the name `list` gave it.
+pub fn index_of(archive: &mut Zip, member: &str) -> Option<usize> {
+    let decoder = NameDecoder::for_archive(archive);
+    (0..archive.len()).find(|&index| {
+        archive
+            .by_index_raw(index)
+            .is_ok_and(|entry| normalise(&decoder.decode(entry.name_raw())) == member)
+    })
+}
+
+/// How the names in one archive are spelled.
+///
+/// A zip says whether a name is UTF-8 and, when it is not, says nothing more:
+/// the bytes are in whatever the writer's Windows was set to. Japanese shops
+/// ship Shift_JIS names to this day, and reading those as the specification's
+/// fallback turns a folder of outfits into a page of box-drawing characters.
+/// Guessed once from every name together, since one short name is not enough
+/// to tell Shift_JIS from GBK.
+struct NameDecoder(&'static encoding_rs::Encoding);
+
+impl NameDecoder {
+    fn for_archive(archive: &mut Zip) -> Self {
+        let mut detector = chardetng::EncodingDetector::new(chardetng::Iso2022JpDetection::Deny);
+        for index in 0..archive.len() {
+            if let Ok(entry) = archive.by_index_raw(index) {
+                let raw = entry.name_raw();
+                if std::str::from_utf8(raw).is_err() {
+                    detector.feed(raw, false);
+                    detector.feed(b"\n", false);
+                }
+            }
+        }
+        detector.feed(b"", true);
+        Self(detector.guess(None, chardetng::Utf8Detection::Deny))
+    }
+
+    fn decode(&self, raw: &[u8]) -> String {
+        match std::str::from_utf8(raw) {
+            Ok(name) => name.to_string(),
+            Err(_) => self.0.decode_without_bom_handling(raw).0.into_owned(),
+        }
+    }
 }
 
 /// Whether a stored name would land outside the archive root if extracted.
@@ -388,5 +449,69 @@ mod tests {
         let message = list(&missing).unwrap_err().to_string();
 
         assert!(message.contains("cannot open"), "got: {message}");
+    }
+
+    /// A stored (uncompressed) zip whose names are raw bytes, which the writer
+    /// this crate uses will not produce: it only writes UTF-8.
+    fn zip_named(names: &[&[u8]]) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut directory = Vec::new();
+        for name in names {
+            let offset = out.len() as u32;
+            let length = (name.len() as u16).to_le_bytes();
+            out.extend([0x50, 0x4b, 3, 4, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            out.extend([0u8; 12]);
+            out.extend(length);
+            out.extend([0, 0]);
+            out.extend(*name);
+            directory.extend([0x50, 0x4b, 1, 2, 10, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            directory.extend([0u8; 12]);
+            directory.extend(length);
+            directory.extend([0u8; 12]);
+            directory.extend(offset.to_le_bytes());
+            directory.extend(*name);
+        }
+        let start = out.len() as u32;
+        out.extend(&directory);
+        out.extend([0x50, 0x4b, 5, 6, 0, 0, 0, 0]);
+        out.extend((names.len() as u16).to_le_bytes());
+        out.extend((names.len() as u16).to_le_bytes());
+        out.extend((directory.len() as u32).to_le_bytes());
+        out.extend(start.to_le_bytes());
+        out.extend([0, 0]);
+        out
+    }
+
+    #[test]
+    fn names_in_shift_jis_are_read_as_japanese() {
+        let names = ["衣装/ワンピース.png", "衣装/読んでください.txt", "衣装/説明書.txt"];
+        let raw: Vec<Vec<u8>> = names.iter().map(|n| encoding_rs::SHIFT_JIS.encode(n).0.into_owned()).collect();
+        let raw: Vec<&[u8]> = raw.iter().map(Vec::as_slice).collect();
+        let file = TempFile::new("sjis");
+        std::fs::write(file.path(), zip_named(&raw)).expect("write");
+
+        let listing = list(file.path()).expect("list");
+        let mut found: Vec<&str> = listing.members.iter().map(|m| m.path.as_str()).collect();
+        found.sort_unstable();
+        let mut wanted = names.to_vec();
+        wanted.sort_unstable();
+        assert_eq!(found, wanted);
+
+        // And the name a listing gave is the one that finds the member again.
+        assert!(read_member(file.path(), "衣装/説明書.txt", 10).is_ok());
+    }
+
+    #[test]
+    fn a_member_is_written_out_whole_and_only_once() {
+        let file = zip_with("extract", &[("a/one.txt", b"hello")]);
+        let target = std::env::temp_dir().join(format!("yukifile-extracted-{}.txt", std::process::id()));
+
+        extract_member(file.path(), "a/one.txt", &target).expect("extract");
+        assert_eq!(std::fs::read(&target).expect("read"), b"hello");
+
+        std::fs::write(&target, b"HELLO").expect("write");
+        extract_member(file.path(), "a/one.txt", &target).expect("again");
+        assert_eq!(std::fs::read(&target).expect("read"), b"HELLO", "a copy already there was unpacked again");
+        std::fs::remove_file(&target).expect("clean");
     }
 }
