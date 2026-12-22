@@ -87,6 +87,8 @@ pub enum ChangeError {
     /// happened in between without anyone seeing it.
     Stale { object: i64, field_path: String, expected: Option<String>, found: Option<String> },
     Write(WriteError),
+    /// A document said an object is something that is no property's name.
+    BadProperty { property: String, problem: String },
     Database(rusqlite::Error),
 }
 
@@ -102,6 +104,9 @@ impl std::fmt::Display for ChangeError {
                  this change was built against"
             ),
             Self::Write(error) => write!(f, "{error}"),
+            Self::BadProperty { property, problem } => {
+                write!(f, "{property:?} is not a property an object can carry: {problem}")
+            }
             Self::Database(error) => write!(f, "{error}"),
         }
     }

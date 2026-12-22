@@ -123,6 +123,7 @@ impl From<crate::changes::ChangeError> for BridgeError {
                 found,
             },
             ChangeError::Write(error) => Self::BadRequest(error.to_string()),
+            refused @ ChangeError::BadProperty { .. } => Self::BadRequest(refused.to_string()),
             ChangeError::Database(error) => Self::Storage(error.to_string()),
         }
     }
