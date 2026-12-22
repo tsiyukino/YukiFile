@@ -7,9 +7,6 @@
     },
     "panels": {
       "archive": "./panel"
-    },
-    "columns": {
-      "archive": ["entries", "unpacked"]
     }
   }
 }

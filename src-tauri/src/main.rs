@@ -18,9 +18,12 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use tauri::http::{header, Response, StatusCode};
+use yukifile::bridge::files::opened_dir;
+use yukifile::bridge::plugins::{LeftOut, PluginsDir};
 use yukifile::bridge::Library;
 use yukifile::libraries;
-use yukifile::plugin::{discover, enabled, registry::Registry};
+use yukifile::plugin::{discover, enabled, registry::Registry, serve};
 use yukifile::register_commands;
 use yukifile::store::schema;
 
@@ -39,7 +42,8 @@ fn start() -> Result<(), String> {
     let remembered = config.as_deref().map(libraries::read).unwrap_or_default();
     let root = library_root(&remembered, config.as_deref())?;
     let library = open_library(&root)?;
-    let (registry, skipped) = load_plugins(&root.join(DATA))?;
+    let installed = config.as_deref().map(|dir| dir.join("plugins"));
+    let (registry, skipped) = load_plugins(&root.join(DATA), installed.as_deref())?;
 
     // Remember what opened, and clear a switch that has now happened. A
     // failure here costs the recent list, never the window.
@@ -59,9 +63,22 @@ fn start() -> Result<(), String> {
     let opened = root.display().to_string();
     let plugins = registry.plugins().len();
 
+    // Copies opened out of archives last time. Whatever a program still holds
+    // open stays, and goes the time after.
+    if let Err(error) = std::fs::remove_dir_all(opened_dir()) {
+        if error.kind() != std::io::ErrorKind::NotFound {
+            eprintln!("could not clear {}: {error}", opened_dir().display());
+        }
+    }
+
+    let installed_files = installed.clone();
     let builder = tauri::Builder::default()
         .plugin(logging())
         .plugin(tauri_plugin_dialog::init())
+        .manage(LeftOut(skipped.clone()))
+        .register_uri_scheme_protocol(serve::SCHEME, move |_app, request| {
+            plugin_file(installed_files.as_deref(), request.uri().path())
+        })
         .setup(move |_app| {
             log::info!("opened {opened}");
             log::info!("{plugins} plugins loaded");
@@ -72,7 +89,7 @@ fn start() -> Result<(), String> {
         })
         .manage(library)
         .manage(registry)
-        .manage(yukifile::bridge::settings::PluginsDir(plugins_dir()))
+        .manage(PluginsDir(installed.clone()))
         .manage(yukifile::bridge::libraries::ConfigDir(config));
 
     register_commands!(builder)
@@ -93,6 +110,26 @@ fn start() -> Result<(), String> {
 /// Info by default. Debug on every command would bury the lines worth reading
 /// under the ones that are only interesting when you already know where to
 /// look.
+/// Answer a request for an installed plugin's file.
+///
+/// Any origin may read it: the page's own is different in development and in
+/// a build, a module import from another origin needs saying so, and the files
+/// are ones the person put there.
+fn plugin_file(plugins: Option<&std::path::Path>, path: &str) -> Response<Vec<u8>> {
+    let served = plugins.and_then(|folder| serve::file(folder, path));
+    let (status, content_type, body) = match served {
+        Some(served) => (StatusCode::OK, served.content_type, served.bytes),
+        None => (StatusCode::NOT_FOUND, "text/plain", Vec::new()),
+    };
+    let mut response = Response::new(body);
+    *response.status_mut() = status;
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, header::HeaderValue::from_static(content_type));
+    headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, header::HeaderValue::from_static("*"));
+    headers.insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
+    response
+}
+
 fn logging() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri_plugin_log::Builder::new()
         .level(log::LevelFilter::Info)
@@ -176,18 +213,15 @@ fn open_library(root: &std::path::Path) -> Result<Library, String> {
 /// Read `plugins/` and resolve what it holds.
 ///
 /// A directory that will not parse is reported and skipped; the rest load.
-/// An unsatisfied dependency refuses the whole set, because a partly loaded
-/// set is a library where some objects have panels and others do not for
-/// reasons nobody can see.
-///
-/// That refusal was written for a broken install, which a person could not
-/// cause. A library's plugin list is a text file they edit, and disabling one
-/// plugin that another requires reaches the same refusal -- so a typo would
-/// stop the application opening, with the reason on stderr where a GUI user
-/// never sees it. An enablement that cannot load falls back to everything
-/// installed and says so, matching what a malformed list already does.
-fn load_plugins(data: &std::path::Path) -> Result<(Registry, Vec<(String, String)>), String> {
-    let found = discover::in_directory(&plugins_dir())
+/// One that clashes with another, or needs what nothing provides, is left out
+/// with its reason and the rest run. Both are a person's ordinary doing -- a
+/// second plugin installed, a needed one switched off -- and neither may stop
+/// the window opening.
+fn load_plugins(
+    data: &std::path::Path,
+    installed: Option<&std::path::Path>,
+) -> Result<(Registry, Vec<(String, String)>), String> {
+    let found = discover::everything(installed)
         .map_err(|error| format!("cannot read plugins: {error}"))?;
 
     // Carried out rather than logged here: no logger exists yet, and a skip
@@ -210,39 +244,8 @@ fn load_plugins(data: &std::path::Path) -> Result<(Registry, Vec<(String, String
         skipped.push((id, "enabled by this library but not installed".into()));
     }
 
-    let wanted = enabled::filter(found.manifests.clone(), enabled.ids.as_ref());
-    let chosen = enabled.ids.is_some();
-
-    let registry = match Registry::load(wanted) {
-        Ok(registry) => registry,
-        // Only a library that chose gets the fallback. With no list there is
-        // nothing to fall back to, and the set really is broken.
-        Err(error) if chosen => {
-            skipped.push((
-                DATA.into(),
-                format!("running every installed plugin instead: {error}"),
-            ));
-            Registry::load(found.manifests).map_err(|error| error.to_string())?
-        }
-        Err(error) => return Err(error.to_string()),
-    };
-
+    let wanted = enabled::filter(found.manifests, enabled.ids.as_ref());
+    let (registry, left_out) = Registry::load_what_fits(wanted);
+    skipped.extend(left_out);
     Ok((registry, skipped))
-}
-
-/// Where the built-in plugins live, relative to the executable.
-///
-/// Alongside the binary in a bundle; two levels up from `target/debug` when
-/// run from the source tree. Falling back to the repository layout keeps
-/// `cargo run` working without a build step that copies plugins around.
-fn plugins_dir() -> PathBuf {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let beside = dir.join("plugins");
-            if beside.is_dir() {
-                return beside;
-            }
-        }
-    }
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("plugins")
 }

@@ -2936,7 +2936,8 @@ fn library_info_says_what_is_installed_enabled_and_running() {
     ])
     .expect("registry");
 
-    let info = library_info_in(&library, Some(&registry), &plugins).expect("info");
+    let found = yukifile::plugin::discover::in_directory(&plugins).expect("discover");
+    let info = library_info_in(&library, Some(&registry), &found).expect("info");
 
     assert!(info.chosen);
     assert_eq!(info.root, dir.path().display().to_string());
@@ -2962,7 +2963,8 @@ fn enabling_none_removes_the_list_and_means_everything() {
 
     let plugins = dir.path().join("none-installed");
     fs::create_dir_all(&plugins).expect("mkdir");
-    assert!(!library_info_in(&library, None, &plugins).expect("info").chosen);
+    let found = yukifile::plugin::discover::in_directory(&plugins).expect("discover");
+    assert!(!library_info_in(&library, None, &found).expect("info").chosen);
 }
 
 #[test]

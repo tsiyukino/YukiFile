@@ -67,10 +67,10 @@ pub fn bring_in(
 }
 
 /// A folder of our own that goes away however the copy ends.
-struct Stage(PathBuf);
+pub(crate) struct Stage(pub(crate) PathBuf);
 
 impl Stage {
-    fn new(under: &Path) -> io::Result<Self> {
+    pub(crate) fn new(under: &Path) -> io::Result<Self> {
         static COUNTER: AtomicU32 = AtomicU32::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
         let path = under.join(format!("{}-{n}", std::process::id()));
@@ -87,7 +87,8 @@ impl Drop for Stage {
     }
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<(), FileError> {
+/// Copy a file or a folder and everything in it.
+pub(crate) fn copy_tree(from: &Path, to: &Path) -> Result<(), FileError> {
     if fs::metadata(from)?.is_file() {
         fs::copy(from, to)?;
         return Ok(());

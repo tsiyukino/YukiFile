@@ -156,6 +156,32 @@ pub fn extract_member(path: &Path, member: &str, target: &Path) -> Result<(), Ar
     std::fs::rename(&partial, target).map_err(ArchiveError::Unreadable)
 }
 
+/// Unpack a whole archive into an empty folder, up to a total size.
+///
+/// Only for something that has to be unpacked to be used, which is a plugin.
+/// An archive with a name that leaves its folder is refused outright rather
+/// than unpacked without it: nobody writes one by accident.
+pub fn extract_all(path: &Path, into: &Path, limit: u64) -> Result<(), ArchiveError> {
+    let listing = list(path)?;
+    if let Some(member) = listing.escaping().next() {
+        return Err(ArchiveError::NotAnArchive(format!("{:?} would land outside it", member.path)));
+    }
+    if listing.unpacked_size() > limit {
+        return Err(ArchiveError::NotAnArchive(format!("it unpacks to more than {limit} bytes")));
+    }
+    for member in &listing.members {
+        let target = into.join(&member.path);
+        let folder = if member.is_dir { Some(target.as_path()) } else { target.parent() };
+        if let Some(folder) = folder {
+            std::fs::create_dir_all(folder).map_err(ArchiveError::Unreadable)?;
+        }
+        if !member.is_dir {
+            extract_member(path, &member.path, &target)?;
+        }
+    }
+    Ok(())
+}
+
 type Zip = zip::ZipArchive<File>;
 
 /// Open an archive.

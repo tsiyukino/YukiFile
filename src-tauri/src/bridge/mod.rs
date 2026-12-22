@@ -31,6 +31,7 @@ pub mod changes;
 pub mod covers;
 pub mod commands;
 pub mod objects;
+pub mod plugins;
 pub mod query;
 pub mod rescan;
 pub mod settings;
@@ -108,6 +109,10 @@ macro_rules! register_commands {
             $crate::bridge::terms::term_alias_remove,
             $crate::bridge::terms::term_merge,
             $crate::bridge::terms::term_forget,
+            $crate::bridge::plugins::plugin_install,
+            $crate::bridge::plugins::plugin_remove,
+            $crate::bridge::plugins::plugin_folder_open,
+            $crate::bridge::plugins::app_restart,
             $crate::bridge::bulk::objects_field_set,
             $crate::bridge::bulk::objects_edge_add,
             $crate::bridge::bulk::objects_edge_remove,

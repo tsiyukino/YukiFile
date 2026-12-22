@@ -13,16 +13,14 @@
 //! plugin that could write settings could change what another plugin's scan
 //! does, which is the reach the allowlist exists to refuse.
 
-use std::path::{Path, PathBuf};
 
 use crate::bridge::{BridgeError, Library};
-use crate::plugin::{discover, enabled, registry::Registry};
+use crate::bridge::plugins::{LeftOut, PluginsDir};
+use crate::plugin::discover::{self, Found};
+use crate::plugin::manifest::Origin;
+use crate::plugin::{enabled, registry::Registry};
 use crate::scan::walk::LIBRARY_DIR;
 use crate::store::{settings, values};
-
-/// Where the installed plugins live. Managed by the binary, since only it
-/// knows where it was run from.
-pub struct PluginsDir(pub PathBuf);
 
 /// One setting.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -36,6 +34,11 @@ pub struct SettingView {
 pub struct PluginView {
     pub id: String,
     pub directory: String,
+    /// Empty when the manifest does not say; the id then stands for it.
+    pub name: String,
+    pub version: String,
+    pub description: String,
+    pub origin: Origin,
     /// Named in the library's list, or the list is absent and everything runs.
     pub enabled: bool,
     /// Loaded in this session. Differs from `enabled` until the next open.
@@ -80,10 +83,8 @@ pub fn setting_set_in(library: &Library, key: &str, value: &str) -> Result<(), B
 pub fn library_info_in(
     library: &Library,
     registry: Option<&Registry>,
-    plugins_dir: &Path,
+    found: &Found,
 ) -> Result<LibraryView, BridgeError> {
-    let found = discover::in_directory(plugins_dir)
-        .map_err(|error| BridgeError::Storage(format!("cannot read plugins: {error}")))?;
     let chosen = enabled::read(&library.root().join(LIBRARY_DIR));
     let running: std::collections::BTreeSet<&str> = registry
         .map(|r| r.plugins().iter().map(|m| m.id.as_str()).collect())
@@ -95,6 +96,10 @@ pub fn library_info_in(
         .map(|manifest| PluginView {
             id: manifest.id.clone(),
             directory: manifest.directory.clone(),
+            name: manifest.name.clone(),
+            version: manifest.version.clone(),
+            description: manifest.description.clone(),
+            origin: manifest.origin,
             enabled: chosen.ids.as_ref().is_none_or(|ids| ids.contains(&manifest.id)),
             running: running.contains(manifest.id.as_str()),
         })
@@ -168,8 +173,17 @@ pub fn library_info(
     library: tauri::State<'_, Library>,
     registry: tauri::State<'_, Registry>,
     plugins: tauri::State<'_, PluginsDir>,
+    left_out: tauri::State<'_, LeftOut>,
 ) -> Result<LibraryView, BridgeError> {
-    library_info_in(&library, Some(&registry), &plugins.0)
+    let found = discover::everything(plugins.0.as_deref())
+        .map_err(|error| BridgeError::Storage(format!("cannot read plugins: {error}")))?;
+    let mut view = library_info_in(&library, Some(&registry), &found)?;
+    for reason in &left_out.0 {
+        if !view.skipped.contains(reason) {
+            view.skipped.push(reason.clone());
+        }
+    }
+    Ok(view)
 }
 
 #[tauri::command]

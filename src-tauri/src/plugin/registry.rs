@@ -59,6 +59,18 @@ impl std::fmt::Display for RegistryError {
 
 impl std::error::Error for RegistryError {}
 
+impl RegistryError {
+    /// The plugin to leave out so the rest can go on.
+    fn culprit(&self) -> &str {
+        match self {
+            Self::DuplicateId(id) => id,
+            Self::DuplicateProperty { second, .. } => second,
+            Self::Unsatisfied { plugin, .. } | Self::Manifest { plugin, .. } => plugin,
+            Self::Circular(chain) => chain.first().map_or("", String::as_str),
+        }
+    }
+}
+
 impl Registry {
     pub fn new() -> Self {
         Self::default()
@@ -98,6 +110,32 @@ impl Registry {
 
         let ordered = order(&manifests, &providers)?;
         Ok(Self { plugins: ordered })
+    }
+
+    /// Load what can be loaded together, and say what could not and why.
+    ///
+    /// [`Registry::load`] refuses the whole set, which is right for a set
+    /// somebody wrote down. What is on a machine is not that: it is whatever
+    /// the person has installed so far, and one plugin that clashes with
+    /// another must not be a window that will not open. The one the error
+    /// names is left out and the rest are tried again, so a plugin that needed
+    /// it is left out next, with that as its own reason.
+    pub fn load_what_fits(mut manifests: Vec<Manifest>) -> (Self, Vec<(String, String)>) {
+        let mut left_out = Vec::new();
+        loop {
+            let error = match Self::load(manifests.clone()) {
+                Ok(registry) => return (registry, left_out),
+                Err(error) => error,
+            };
+            let culprit = error.culprit().to_string();
+            // The last one, so that of two claiming an id the first stays.
+            let Some(at) = manifests.iter().rposition(|manifest| manifest.id == culprit) else {
+                left_out.push((culprit, error.to_string()));
+                return (Self::default(), left_out);
+            };
+            manifests.remove(at);
+            left_out.push((culprit, error.to_string()));
+        }
     }
 
     /// Plugins in an order where everything required is already loaded.
@@ -531,5 +569,39 @@ mod tests {
         // changes values on objects the user never touched.
         let registry = Registry::load(vec![provides("pdf", &["pdf"])]).expect("load");
         assert!(registry.shared_fields()["pdf"].is_empty());
+    }
+
+    #[test]
+    fn a_plugin_that_does_not_fit_is_left_out_and_so_is_what_needed_it() {
+        let plugin = |id: &str, provides: &[&str], needs: &[&str]| {
+            let mut manifest = Manifest { id: id.into(), ..Default::default() };
+            manifest.contributes.properties = provides.iter().map(|p| p.to_string()).collect();
+            manifest.requires.properties = needs.iter().map(|p| p.to_string()).collect();
+            manifest
+        };
+
+        let (registry, left_out) = Registry::load_what_fits(vec![
+            plugin("good", &["one"], &[]),
+            plugin("clash", &["one", "two"], &[]),
+            plugin("orphan", &[], &["two"]),
+            plugin("fine", &["three"], &["one"]),
+        ]);
+
+        let ids: Vec<&str> = registry.plugins().iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, ["good", "fine"]);
+        let gone: Vec<&str> = left_out.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(gone, ["clash", "orphan"]);
+    }
+
+    #[test]
+    fn of_two_claiming_one_id_the_first_stays() {
+        let named = |directory: &str| Manifest {
+            id: "same".into(),
+            directory: directory.into(),
+            ..Default::default()
+        };
+        let (registry, left_out) = Registry::load_what_fits(vec![named("a"), named("b")]);
+        assert_eq!(registry.plugins()[0].directory, "a");
+        assert_eq!(left_out.len(), 1);
     }
 }

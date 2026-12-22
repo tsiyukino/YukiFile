@@ -212,6 +212,27 @@ pub const ALLOWED: &[Command] = &[
 /// rows in [`ALLOWED`].
 pub const APP_ONLY: &[Command] = &[
     Command {
+        name: "plugin.install",
+        effect: Effect::Write,
+        reason: "a person adds a plugin, which is trusting its code; no plugin \
+                 may do that for them",
+    },
+    Command {
+        name: "plugin.remove",
+        effect: Effect::Write,
+        reason: "and takes it away again",
+    },
+    Command {
+        name: "plugin.folder.open",
+        effect: Effect::Write,
+        reason: "where installed plugins live, for whoever is writing one",
+    },
+    Command {
+        name: "app.restart",
+        effect: Effect::Write,
+        reason: "plugins and libraries are read once, at the start",
+    },
+    Command {
         name: "file.open",
         effect: Effect::Write,
         reason: "a person opens a thing with the program they use for it; the \
