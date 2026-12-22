@@ -35,7 +35,3 @@ encoding_rs = "0.8"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
-
-[[example]]
-name = "seed"
-test = true

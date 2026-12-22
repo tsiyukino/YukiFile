@@ -2439,7 +2439,7 @@ fn points(library: &Library, object: i64, kind: &str, vocab: &str, term: &str) {
 
 #[test]
 fn vocabularies_come_from_what_the_library_holds() {
-    // The seed's avatars arrive by import, not by a plugin declaring them.
+    // A large library's avatars arrive by import, not by a plugin declaring them.
     let (library, _dir) = library();
     assert!(term_vocabularies_in(&library).expect("none").is_empty());
 
@@ -3105,7 +3105,7 @@ fn what_sits_inside_a_claimed_folder_is_not_new() {
 
 #[test]
 fn a_summary_names_an_object_by_a_shops_title_when_nobody_typed_one() {
-    // 97 of the seed's products have their title under booth#1/title and no
+    // 97 of a large library's products have their title under booth#1/title and no
     // bare one. A card showing their filenames is a card nobody can use.
     let (library, _dir) = library();
     mount(&library, "gumroad", 1, 0);
@@ -3270,7 +3270,7 @@ fn a_shared_field_is_filtered_by_the_value_that_wins() {
 
 #[test]
 fn importing_mounts_what_it_writes_under_so_the_values_show() {
-    // A seed import wrote `vrchat#1/category` on 173 objects and mounted
+    // A library import wrote `vrchat#1/category` on 173 objects and mounted
     // nothing, so every one of those values was stored and never shown.
     let (library, _dir) = library();
     let document = r#"{

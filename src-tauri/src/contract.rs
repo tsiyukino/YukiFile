@@ -458,13 +458,13 @@ mod tests {
     // --- the real data ----------------------------------------------------
 
     #[test]
-    fn the_seed_librarys_shape_fits_the_contract() {
+    fn a_large_librarys_shape_fits_the_contract() {
         // The point of defining this before the UI: the 174 real objects have
         // to be expressible, and their fields are uneven -- note appears on
         // 38 of 179 source records, same_product_as on 7, reclassify on 3. A
         // struct with a field per key would be mostly empty.
         let mut document = Document::new();
-        document.source = Some("seed/sources.json".into());
+        document.source = Some("sources.json".into());
 
         // A confirmed product with a shop page.
         document.objects.push(object(

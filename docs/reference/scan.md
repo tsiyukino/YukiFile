@@ -108,7 +108,7 @@ Two plugins may claim one extension without either overriding the other — a
 ### What it refuses to do
 
 Organising a large library by hand produced inferences that look reasonable
-and are wrong (`seed/vrc-lessons.md`), and this module makes none of them:
+and are wrong, and this module makes none of them:
 
 - **It does not read inside an archive.** A Winter outfit held 23 files matching
   `Assets/**/Editor/*.cs`, all of them lilToon's shader inspector. "Has editor
@@ -170,7 +170,7 @@ the other way silently merges two things the user kept apart.
 until computed — hashing 1518 files must not block a first scan from showing
 results — so much of an early reconcile has nothing to go on and says so.
 
-A hash is only proof when it is unique on both sides. A third of the seed
+A hash is only proof when it is unique on both sides. A third of a large
 library's archives are redundant copies, so identical content under several
 paths is normal, and pairing them arbitrarily would move an object somewhere
 the user did not put it. Ambiguous hashes fall through to a removal and an

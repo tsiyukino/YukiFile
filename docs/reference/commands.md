@@ -68,7 +68,7 @@ fatal: a partly readable archive tells the user more than nothing.
 
 Decide what the contents mean. A plugin reading the list may conclude things
 about it; this module reports names and sizes. Reading inward and concluding
-"this is a tool" is the inference that misfiles the twelve seed products
+"this is a tool" is the inference that misfiles twelve products
 shipping lilToon.
 
 ## commands::unitypackage

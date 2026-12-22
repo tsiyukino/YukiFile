@@ -121,7 +121,7 @@ pub const ALLOWED: &[Command] = &[
         name: "term.vocabularies",
         effect: Effect::Read,
         reason: "a term pane lists what the library holds, not what a manifest \
-                 declared -- the seed's avatars arrive by import, not by plugin",
+                 declared -- a large library's avatars arrive by import, not by plugin",
     },
     Command {
         name: "term.objects",
@@ -138,7 +138,7 @@ pub const ALLOWED: &[Command] = &[
     Command {
         name: "unitypackage.list",
         effect: Effect::Read,
-        reason: "the vendor folder inside a package identified 93 of 174 seed \
+        reason: "the vendor folder inside a package identified 93 of 174 \
                  products with no network, and a plugin never holds the bytes",
     },
     Command {

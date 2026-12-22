@@ -4,8 +4,8 @@
  * The plugin the whole design came out of, built last on purpose: the PDF
  * and paper plugins exposed defects in the extension points with almost no
  * domain knowledge in the way, and this one carries a lot of it. Everything
- * here is a judgement `seed/vrc-lessons.md` records the cost of getting
- * wrong, so each rule is pure and tested on its own.
+ * here is a judgement that was once got wrong by hand, so each rule is pure
+ * and tested on its own.
  *
  * # Two properties, one plugin
  *
@@ -85,7 +85,7 @@ export const CATEGORIES: readonly string[] = [
 /**
  * Folders that are groupings wherever they sit inside another grouping.
  *
- * The categories, and the two names the seed nests under `NSFW/`. A product
+ * The categories, and the two names the first library nests under `NSFW/`. A product
  * folder would have to be named exactly like one of these to be misread,
  * which is the kind of coincidence a person notices on the object page.
  */

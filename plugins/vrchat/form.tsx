@@ -1,7 +1,7 @@
 /**
  * The second step, when somebody says a new object is a VRChat asset.
  *
- * A category and a vendor. The category is offered from the ones the seed
+ * A category and a vendor. The category is offered from the ones a large
  * library settled on and accepts anything; the vendor is free text, because
  * `vrc-lessons.md` is clear that guessing one from a filename is a mistake
  * and the package reader's folders are a hint for the person, not an answer.

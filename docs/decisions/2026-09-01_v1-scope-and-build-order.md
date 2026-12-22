@@ -90,8 +90,8 @@ validate nothing the first three do not.
 ## Consequences
 
 The contract in layer 3 lands before the UI, which means every layer above it
-can be exercised against the 174 real objects in `seed/` rather than against
-toy fixtures.
+can be exercised against 174 real objects rather than against toy
+fixtures.
 
 `vocab.rs` and `edges.rs` ship tested and unused. If they are still unused when
 the second plugin arrives, that is a signal worth revisiting.

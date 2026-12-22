@@ -25,7 +25,7 @@
 //! # What this deliberately does not do
 //!
 //! Organising a large library by hand produced a list of inferences that look
-//! reasonable and are wrong (`seed/vrc-lessons.md`):
+//! reasonable and are wrong:
 //!
 //! - **Reading inside an archive.** A Winter outfit contained 23 files matching
 //!   `Assets/**/Editor/*.cs`, every one of them lilToon's shader inspector.
@@ -284,7 +284,7 @@ mod tests {
 
     #[test]
     fn a_folder_whose_name_ends_in_a_version_is_still_a_folder() {
-        // `Aerin_Ver1.00` and `puffy_bob1.0` are directories in the seed
+        // `Aerin_Ver1.00` and `puffy_bob1.0` are directories in a large
         // library. Reading `.00` as an extension would type them as files.
         let rules = builtins();
         for path in ["Aerin_Ver1.00", "puffy_bob1.0", "Lantern_v1.0.4"] {

@@ -111,15 +111,3 @@ Per module, except the first, which is where to start for writing a plugin.
 - [vrchat-plugin.md](reference/vrchat-plugin.md) — the plugin the design came
   out of: finding products, reading what they are, Booth, Unity packages and
   the wardrobe.
-
-## Seed
-
-Not documentation, but the data the first library was built from:
-
-- `seed/vrc-lessons.md` — what organising a real 35 GB VRChat library taught us.
-  Written for whoever builds the AI-assisted organising prompt.
-- `seed/_MOVE_MANIFEST.md` — 174 products with category, source, and avatar
-  compatibility.
-- `seed/sources.json` — 178 resolved product sources.
-- `seed/manifest.json`, `seed/inventory.json` — structured scan output.
-- `seed/alias.json`, `seed/av.json` — the avatar vocabulary, bilingual.

@@ -45,7 +45,7 @@ can state is "Yukifile shows what is in the folder", with no footnote.
 A library that genuinely contains dot-directories meant as hidden — a `.git`
 checkout, a `.venv` — has them scanned. Those are objects like any other and a
 user who does not want them can say so; the alternative is guessing which
-leading dots mean "hide me" and which mean "sort me first", and the seed data
+leading dots mean "hide me" and which mean "sort me first", and the first library
 proves the guess would be wrong far more often than right.
 
 The convention is not universal in the first place: it comes from an accident

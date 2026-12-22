@@ -112,7 +112,7 @@ pub fn id_for(label: &str) -> String {
 /// Record that `surface` is a spelling of `term`.
 ///
 /// Surfaces are stored folded, so `LUMINA` and `Lumina` — both of which occur
-/// in the seed data — are one alias rather than two. Folding is Unicode
+/// in the first library — are one alias rather than two. Folding is Unicode
 /// lowercase, which leaves Japanese untouched, since it has no case.
 pub fn put_alias(
     connection: &Connection,
@@ -220,7 +220,7 @@ mod tests {
         schema::open_in_memory().expect("open")
     }
 
-    /// The avatar vocabulary as `seed/alias.json` has it.
+    /// A bilingual avatar vocabulary, as a library imports one.
     fn avatars() -> Connection {
         let connection = db();
         let seed: &[(&str, &str, &[&str])] = &[
@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn resolution_ignores_case() {
-        // LUMINA and Lumina both occur in the seed data.
+        // LUMINA and Lumina both occur in the first library.
         let connection = avatars();
         for surface in ["LUMINA", "Lumina", "lumina", "LuMiNa"] {
             assert_eq!(

@@ -66,7 +66,7 @@ one and got an object without it would have no idea why.
 ### The title is a guess, offered
 
 `titleFrom` drops the extension and turns underscores into spaces. It does not
-look for an author or a year — `seed/vrc-lessons.md` records what guessing costs,
+look for an author or a year — [scan.md](scan.md) records what guessing costs,
 and a filename is what the person already calls the thing.
 
 **Underscores separate; hyphens join.** The rule is not symmetric, and the first

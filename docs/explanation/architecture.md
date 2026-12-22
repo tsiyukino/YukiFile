@@ -6,9 +6,9 @@ stores objects, hangs typed properties on them, records relationships, and
 arbitrates between plugins that want the same screen real estate. Everything
 domain-specific lives in a plugin.
 
-The design came out of organising a real 35 GB VRChat asset library by hand
-(see `seed/vrc-lessons.md`). Most of the structural decisions below exist
-because something in that library broke a simpler design.
+The design came out of organising a real 35 GB VRChat asset library by hand.
+Most of the structural decisions below exist because something in that library
+broke a simpler design.
 
 ## The object model
 

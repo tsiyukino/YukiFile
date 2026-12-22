@@ -17,7 +17,7 @@
 //!
 //! A move is applied only when proven by a hash on both sides. A removal and
 //! an addition sharing a basename are a *candidate*: offered to the person,
-//! who knows whether they moved it, rather than guessed at -- 33 of the seed
+//! who knows whether they moved it, rather than guessed at -- 33 of a large
 //! library's products are a folder and a zip sharing a stem. When the library
 //! holds a hash for the gone side, the found side is hashed and the pair is
 //! tried again; most known rows hold no hash, since nothing computes them

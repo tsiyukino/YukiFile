@@ -54,10 +54,10 @@ export function normaliseDoi(typed: string): Doi | undefined {
 /**
  * A title guessed from a filename, for the form to start with.
  *
- * A guess offered as a default, never written on its own. `seed/vrc-lessons.md`
- * records that a confident wrong answer costs more than a blank, so this does
- * only what is safe: drop the extension, turn underscores into spaces, and
- * stop. It does not look for an author or a year.
+ * A guess offered as a default, never written on its own. A confident wrong
+ * answer costs more than a blank, so this does only what is safe: drop the
+ * extension, turn underscores into spaces, and stop. It does not look for an
+ * author or a year.
  *
  * # Underscores separate, hyphens join
  *

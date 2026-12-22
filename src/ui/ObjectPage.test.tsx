@@ -390,7 +390,7 @@ describe("where the object sits", () => {
   });
 
   test("an object spanning two paths shows both", () => {
-    // 43 seed products are an extracted folder plus the zip it came from.
+    // 43 products are an extracted folder plus the zip it came from.
     // Showing one would hide half of what the user owns.
     render(
       <ObjectPage

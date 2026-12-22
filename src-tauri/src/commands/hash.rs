@@ -349,7 +349,7 @@ mod tests {
 
     #[test]
     fn a_folder_and_a_file_of_the_same_name_hash_differently() {
-        // 33 seed products are a folder and a zip sharing a stem.
+        // 33 products are a folder and a zip sharing a stem.
         let tree = TempTree::new("twins");
         tree.file("Amber Parlor Maid/body.fbx", b"mesh");
         let zip = tree.file("Amber Parlor Maid.zip", b"mesh");

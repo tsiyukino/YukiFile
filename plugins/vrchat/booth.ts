@@ -83,7 +83,7 @@ export function sameShop(a: string, b: string): boolean {
  * disagree.
  *
  * A listing number found in a package's files can be the number of
- * something the package credits rather than the package itself: the seed
+ * something the package credits rather than the package itself: a large
  * library filed two outfits under a listing from another shop
  * that way. The vendor the files or a person gave is the check. A shop
  * written in another script than the files' vendor will also disagree; the

@@ -377,7 +377,7 @@ a card offers a way in only where there is something inside.
 ### Import mounts what it writes
 
 `import.propose` mounts every namespace the document's values are written
-under, as `object.value.set` always did. Before it did, a seed import stored
+under, as `object.value.set` always did. Before it did, a library import stored
 `vrchat#1/category` on every product with nothing mounting `vrchat#1`, and
 flattening skips an unmounted namespace as routine: the values were there and
 never shown. Migration V6 mounts what existing libraries already store.
@@ -573,7 +573,7 @@ exist lists nothing rather than refusing, so a page for it still draws.
 
 `term_vocabularies_in` lists the vocabularies the library holds a term in,
 from the terms table. The manifests say what a plugin draws; the table says
-what an import brought, and the seed's avatars arrive the second way.
+what an import brought, and a large library's avatars arrive the second way.
 
 ### Browsing is paged, and the cap is the bridge's
 

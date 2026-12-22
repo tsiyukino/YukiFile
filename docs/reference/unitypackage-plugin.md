@@ -28,7 +28,7 @@ first appearance.
 That last line is where a vendor's name usually sits —
 `Assets/[umbel-farm]/puffy-bob/...` — and it is what a person searches a shop
 with. The panel shows the folders and does not call any of them the vendor.
-`seed/vrc-lessons.md` lists what goes wrong when that conclusion is drawn
+[scan.md](scan.md) lists what goes wrong when that conclusion is drawn
 carelessly (lilToon ships inside twelve products), and drawing it is the
 VRChat plugin's job.
 

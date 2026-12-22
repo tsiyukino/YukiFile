@@ -18,7 +18,7 @@
 //!
 //! Paths, sizes, and whether a preview exists. The second segment of a path
 //! is almost always the vendor -- `Assets/[umbel-farm]/puffy-bob/...` found 93
-//! of 174 seed products with no network -- and *that* is a plugin's
+//! of 174 products with no network -- and *that* is a plugin's
 //! conclusion to draw. This module does not know what a vendor is, and the
 //! boundary test keeps it from knowing what an extension is: nothing here
 //! matches on a filename. A caller hands it a path, or a member of a zip, and

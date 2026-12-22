@@ -1008,7 +1008,7 @@ pub fn import_propose_in_with(
             // order and an unmounted property is not in it.
             // And whatever the document writes under. A value under an
             // unmounted namespace is stored and never shown, which is what a
-            // whole seed import of `vrchat#1/category` turned out to be.
+            // whole library import of `vrchat#1/category` turned out to be.
             for record in &parsed.objects {
                 for written in record.values.keys() {
                     let Ok(path) = crate::store::path::ValuePath::parse(written) else { continue };

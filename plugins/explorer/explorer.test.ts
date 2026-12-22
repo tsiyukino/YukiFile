@@ -144,8 +144,8 @@ describe("what a list should show first", () => {
     const proposed = objectsFrom([
       entry("Clothing", "folder"),
       entry("Clothing/outfit.zip"),
-      entry("Clothing/AW", "folder"),
-      entry("Clothing/AW/skin.png"),
+      entry("Clothing/Amber", "folder"),
+      entry("Clothing/Amber/skin.png"),
       entry("thesis.pdf"),
     ]);
 

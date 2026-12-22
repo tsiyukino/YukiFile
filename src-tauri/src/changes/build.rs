@@ -843,7 +843,7 @@ mod tests {
     }
 
     #[test]
-    fn the_seed_librarys_avatar_vocabulary_imports() {
+    fn a_large_librarys_avatar_vocabulary_imports() {
         // The shape the vocabulary decision was written around: a term with
         // three spellings, referenced by an asset, with no base owned.
         use crate::contract::{EdgeRecord, TermRecord};

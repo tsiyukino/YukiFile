@@ -5,7 +5,7 @@
 The plugin the whole design came out of, built last on purpose. The PDF and
 paper plugins exposed defects in the extension points with almost no domain
 knowledge in the way; this one carries a lot, and every rule in it is one
-`seed/vrc-lessons.md` records the cost of getting wrong.
+that was once got wrong by hand; [scan.md](scan.md) lists the costliest.
 
 ## What it contributes
 
@@ -157,7 +157,7 @@ nobody unpacks a zip for nothing.
 
 ## The forms
 
-**VRChat**: a category, offered from the eleven the seed settled on and
+**VRChat**: a category, offered from the eleven the first library settled on and
 accepting any, starting from the parent folder only when it is spelled like
 one of them; and a vendor, free
 text. The package panel lists the folders under `Assets/`, where a vendor's
@@ -208,12 +208,12 @@ swallowed: Booth's pictures are on `booth.pximg.net`, which the manifest did
 not name, so every fetch was refused its picture and reported success.
 
 **The shop is checked against the vendor.** A listing number found in a
-package's files can be the number of something the package credits; the seed
-filed two Kumori Store outfits under another shop's item that way
-(corrected in `seed/`). When the listing's shop is not the vendor the files or
-a person gave, ignoring case, spaces and punctuation, the result says to check
-the number; a press on one object still proposes the values, and the run over
-the whole library leaves that product alone and names it.
+package's files can be the number of something the package credits, which
+files an outfit under another shop's item. When the listing's shop is not the
+vendor the files or a person gave, ignoring case, spaces and punctuation, the
+result says to check the number; a press on one object still proposes the
+values, and the run over the whole library leaves that product alone and names
+it.
 
 The press is what lends the plugin the network, for `booth.pm`, `*.booth.pm`
 and `booth.pximg.net` as the manifest names them. Nothing on the page reaches outside
@@ -226,7 +226,7 @@ listing whose number is already known.
 **Fetch Booth listings**, a library action, presses
 **fetch listing** for every Booth listing the library records and has not
 fetched yet: each `booth` region with an `item_id` and no `cover` of its own.
-One request at a time with a second between them, so the seed's 72 listings
+One request at a time with a second between them, so a large library's 72 listings
 are 72 polite requests rather than a burst. A listing that fails or says
 nothing new is counted and passed over, and one whose shop is not the
 object's vendor is left alone and named in the result.
@@ -246,33 +246,6 @@ shop's picture as its cover without anyone pressing anything.
 `facets: ["category", "vendor"]`: the sidebar counts both and narrows the
 grid by them, and every card says them under its name. `columns` adds the price to the list
 layout.
-
-## The seed
-
-`src-tauri/examples/seed.rs` turns `seed/` into a contract document:
-
-```bash
-cargo run --example seed -- ../seed seed.json to
-cargo run --example import -- <library-root> seed.json "seed"
-```
-
-173 products and 76 avatar terms with their spellings. The third argument
-picks the layout: `to` (the default) writes the path each product was going to
-be moved to, `from` the path it was at. **One path, not both**: an import
-records every path it is given as a location, and the first version wrote
-both, which put 174 locations in the library that were not on disk and sent
-every panel looking for them. The one product whose path is absolute — being
-moved out to `World/` — is left out and counted. A product with a Booth listing
-gets its title under `booth#1/title`; one identified from a license PDF or a
-promo image gets a bare `title`, because that is what a bare field means. A
-redundant zip becomes an `archived-as` edge, in both the old place and the
-planned `_Archive/`, and the core skips whichever it does not hold.
-
-**Scan first, then import.** The import matches objects by path and makes new
-ones only where none matches; a scan afterwards would find the paths and make
-objects of its own beside the imported ones. Run `scan products`, then the
-import, and the 160 identified products land on the objects the scan made.
-Importing twice changes nothing the second time.
 
 ## What it does not do
 

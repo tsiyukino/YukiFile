@@ -587,7 +587,7 @@ A term resolves by its own id without needing an alias for it.
 ### Folding, and what is not done
 
 Surfaces are stored and compared folded to Unicode lowercase, so `LUMINA` and
-`Lumina` — both present in the seed data — are one spelling.
+`Lumina` — both present in the first library — are one spelling.
 
 **Folding happens in Rust, never in SQL.** SQLite's `lower()` only folds ASCII:
 `ÄÖÜ` comes back unchanged, so a term id carrying a non-ASCII capital would be

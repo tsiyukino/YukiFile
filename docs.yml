@@ -18,7 +18,6 @@ layout:
   builtin_plugins: plugins
   example_plugins: examples
   docs: docs
-  seed: seed
 
 test:
   rust: cargo test

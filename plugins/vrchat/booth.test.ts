@@ -64,7 +64,7 @@ describe("reading a listing", () => {
 });
 
 describe("the fetch listing action", () => {
-  function pressed(fields: Record<string, string>, locations = [{ path: "Hair/wolf.zip", kind: "file" as const, size: 1 }]) {
+  function pressed(fields: Record<string, string>, locations = [{ path: "Hair/wolfcut.zip", kind: "file" as const, size: 1 }]) {
     const api = {
       objectFlat: vi.fn(async (): Promise<FlatObject> => ({
         id: "1",
@@ -97,7 +97,7 @@ describe("the fetch listing action", () => {
     expect(api.httpGet).toHaveBeenCalledWith("https://booth.pm/en/items/9000003.json");
     expect(api.coverFetch).toHaveBeenCalledWith("https://booth.pximg.net/x/original.jpg");
     const document = JSON.parse(api.importPropose.mock.calls[0]?.[1] ?? "{}") as { objects: Array<{ paths: string[]; values: Record<string, string> }> };
-    expect(document.objects[0]?.paths).toEqual(["Hair/wolf.zip"]);
+    expect(document.objects[0]?.paths).toEqual(["Hair/wolfcut.zip"]);
     expect(document.objects[0]?.values).toEqual({
       "booth#1/title": "【12アバター対応】Soft Wolfcut",
       "booth#1/price": "1200",

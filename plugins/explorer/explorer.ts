@@ -37,7 +37,7 @@ export interface Proposed {
  * is the thing they would open.
  *
  * Nothing here decides that a folder and the zip beside it are one product.
- * `seed/vrc-lessons.md` records what guessing that costs, and a plugin with
+ * `docs/reference/scan.md` records what guessing that costs, and a plugin with
  * evidence — a manifest, a shop page — is the thing that should say so.
  */
 export function objectsFrom(entries: readonly Entry[]): Proposed[] {
@@ -64,7 +64,7 @@ export function objectsFrom(entries: readonly Entry[]): Proposed[] {
  *
  * This is not a guess. A path being inside a folder is what the filesystem
  * says, unlike "this folder and the zip beside it are one product" — which
- * needs evidence a walk does not have and is what `seed/vrc-lessons.md`
+ * needs evidence a walk does not have and is what `docs/reference/scan.md`
  * records the cost of getting wrong.
  */
 export function childrenOf(
