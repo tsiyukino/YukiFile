@@ -47,7 +47,7 @@ export function PluginCard({ app, row, manifest, stored, onToggle, onRemove, onC
           {row.origin === "installed" && <Label>{t("installed by you")}</Label>}
           {row.enabled !== row.running && <Label variant="attention">{t("after restart")}</Label>}
         </div>
-        <ToggleSwitch size="small" aria-labelledby={idOf(row.id)} checked={row.enabled} disabled={working} onClick={onToggle} />
+        <OnOff of={row.id} on={row.enabled} disabled={working} onToggle={onToggle} />
       </header>
       {row.description && <p className="yk-plugin-says">{translated(row.description) ?? row.description}</p>}
       {(reaches.length > 0 || opens.length > 0) && (
@@ -133,8 +133,28 @@ function Switch({
         </Text>
         {help && <div className="yk-muted yk-switch-caption">{help}</div>}
       </div>
-      <ToggleSwitch size="small" aria-labelledby={idOf(id)} checked={on} disabled={disabled} onClick={onToggle} />
+      <OnOff of={id} on={on} disabled={disabled} onToggle={onToggle} />
     </div>
+  );
+}
+
+/** Primer's switch, saying which way it is in the window's language. */
+function OnOff({ of, on, disabled, onToggle }: {
+  readonly of: string;
+  readonly on: boolean;
+  readonly disabled: boolean;
+  readonly onToggle: () => void;
+}): React.JSX.Element {
+  return (
+    <ToggleSwitch
+      size="small"
+      aria-labelledby={idOf(of)}
+      checked={on}
+      disabled={disabled}
+      onClick={onToggle}
+      buttonLabelOn={t("On")}
+      buttonLabelOff={t("Off")}
+    />
   );
 }
 

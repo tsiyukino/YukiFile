@@ -243,6 +243,8 @@ const FILES: Words = {
   "This folder is empty. Drag files onto the window to bring them in.": "这个文件夹是空的。把文件拖进窗口就能导入。",
   "No match.": "没有匹配的内容。",
   "Everything here is recorded.": "这里的内容都已记录。",
+  "On": "开",
+  "Off": "关",
   "Open file": "打开文件",
   "Open folder": "打开文件夹",
   "Show in file manager": "在资源管理器中显示",

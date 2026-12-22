@@ -116,6 +116,7 @@
       "Reading the wardrobe": "正在读取衣橱",
       "Reading…": "正在读取…",
       "Run Scan products from the library's menu. The avatars your files are made for appear here.": "从资料库菜单运行“扫描商品”，文件适配的模型就会出现在这里。",
+      "Scanned already? Then your avatars are ones this plugin has not heard of. Add their names under Tags and names, and run Identify products.": "已经扫描过的话，说明插件还不认识你的模型。请在“标签与名称”里添加模型的名字，再运行“识别未完善的商品”。",
       "Shop title": "商品标题",
       "Show all {n}": "显示全部 {n} 个",
       "Show in the library": "在资料库中显示",

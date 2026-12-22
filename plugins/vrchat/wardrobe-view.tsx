@@ -88,7 +88,9 @@ function NoAvatars(): React.JSX.Element {
       </Blankslate.Visual>
       <Blankslate.Heading>{t("No avatars yet")}</Blankslate.Heading>
       <Blankslate.Description>
-        {t("Run Scan products from the library's menu. The avatars your files are made for appear here.")}
+        {t("Run Scan products from the library's menu. The avatars your files are made for appear here.")} {t(
+          "Scanned already? Then your avatars are ones this plugin has not heard of. Add their names under Tags and names, and run Identify products.",
+        )}
       </Blankslate.Description>
     </Blankslate>
   );
