@@ -9,6 +9,7 @@
  * because deciding that is the VRChat plugin's judgement, not this one's.
  */
 
+import { t } from "../../src/i18n/index.js";
 import type { Api, UnityAsset } from "../../src/plugin-host/commands.js";
 
 /** How many assets a panel lists before summarising the rest. */
@@ -98,13 +99,13 @@ function describe(thrown: unknown): string {
       : undefined;
   switch (kind) {
     case "not_an_archive":
-      return "This file is not a readable Unity package.";
+      return t("This file is not a readable Unity package.");
     case "not_found":
-      return "The file is not where the library recorded it.";
+      return t("The file is not where the library recorded it.");
     case "unreadable":
-      return "The file could not be read.";
+      return t("The file could not be read.");
     case "outside_library":
-      return "The path points outside the library.";
+      return t("This path is outside the library.");
     default:
       return thrown instanceof Error ? thrown.message : String(thrown);
   }

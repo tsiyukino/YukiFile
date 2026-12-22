@@ -16,6 +16,7 @@ import { Link, Text } from "@primer/react";
 import { AlertIcon } from "@primer/octicons-react";
 import { useEffect, useState } from "react";
 
+import { t } from "../../src/i18n/index.js";
 import type { FlatObject } from "../../src/plugin-host/commands.js";
 import type { PanelProps } from "../../src/plugin-host/panel.js";
 import { listingValues, pageUrl, shopMismatch } from "./booth.js";
@@ -39,14 +40,14 @@ export default function BoothPanel({ api, objectId, property, instance }: PanelP
     };
   }, [api, objectId, property, instance]);
 
-  if (object === undefined) return <Text size="small">Reading…</Text>;
-  if (object === null) return <Text size="small">This listing could not be read.</Text>;
+  if (object === undefined) return <Text size="small">{t("Reading…")}</Text>;
+  if (object === null) return <Text size="small">{t("This listing could not be read.")}</Text>;
 
   const own = listingValues(object, property, instance);
   const item = own["item_id"] ?? (own["url"] ? boothItem(own["url"]) : undefined);
   const link = own["url"] ?? (item ? pageUrl(item) : undefined);
 
-  if (!item && !link && !own["title"]) return <Text size="small">No listing recorded.</Text>;
+  if (!item && !link && !own["title"]) return <Text size="small">{t("No listing recorded.")}</Text>;
 
   const mismatch = shopMismatch(own["vendor"], object, property, instance);
   const fetched = own["vendor"] !== undefined || own["cover"] !== undefined;
@@ -67,13 +68,13 @@ export default function BoothPanel({ api, objectId, property, instance }: PanelP
       </Text>
       {!fetched && item && (
         <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-          Not fetched yet: Fetch listing at the top of the page brings its picture and shop.
+          {t("Not fetched yet. Fetch listing at the top of the page brings its picture and shop.")}
         </Text>
       )}
       {mismatch && (
         <Text size="small" style={{ color: "var(--fgColor-attention)" }}>
-          <AlertIcon size={12} /> This listing is by {mismatch.shop}, but this object says {mismatch.files}. The listing
-          number may be wrong: correct item_id, then fetch again.
+          <AlertIcon size={12} />{" "}
+          {t("This listing is by {shop}, but this object says {files}. The listing number may be wrong: correct it, then fetch again.", mismatch)}
         </Text>
       )}
     </div>

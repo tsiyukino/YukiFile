@@ -92,20 +92,27 @@ export function useCoverUrl(api: Api, cover: string | null | undefined): string 
   return url;
 }
 
+/** A stored picture, or what stands in for it while there is none. */
+export function Picture({ api, path, children }: {
+  readonly api: Api;
+  readonly path: string | null | undefined;
+  readonly children?: React.ReactNode;
+}): React.JSX.Element {
+  const url = useCoverUrl(api, path);
+  return url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <>{children}</>;
+}
+
 /** Up to four covers from inside a grouping, as one tile. */
 function Mosaic({ api, paths }: { readonly api: Api; readonly paths: readonly string[] }): React.JSX.Element {
   return (
     <div className="yk-mosaic" data-count={Math.min(paths.length, 4)}>
       {paths.slice(0, 4).map((path) => (
-        <MosaicTile key={path} api={api} path={path} />
+        <Picture key={path} api={api} path={path}>
+          <span />
+        </Picture>
       ))}
     </div>
   );
-}
-
-function MosaicTile({ api, path }: { readonly api: Api; readonly path: string }): React.JSX.Element {
-  const url = useCoverUrl(api, path);
-  return url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <span />;
 }
 
 export interface CardProps {

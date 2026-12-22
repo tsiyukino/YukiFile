@@ -1,0 +1,16 @@
+{
+  "about": "Folder names inside Unity packages that say nothing about who made a thing or what it fits: shared tools and shaders a product ships with, and the shelves every product sorts its parts into.",
+  "tools": [
+    "lilToon", "lilAvatarUtils", "lilycalInventory", "_PoiyomiShaders", "Poiyomi", "PoiyomiToon", "UnlitWF", "Unlit_WF_ShaderSuite",
+    "UTS2", "Toon", "Sunao Shader", "ArxCharacterShaders", "Thry", "ThryEditor", "VRCSDK", "VRCSDK3", "VRCSDK3A", "VRChat Examples", "Udon",
+    "Modular Avatar", "nadena.dev", "VRCFury", "AvatarOptimizer", "AAO", "Anatawa12", "GoGo Loco", "GestureManager", "BlackStartX",
+    "DynamicBone", "FinalIK", "RootMotion", "Plugins", "TextMesh Pro", "XR", "ZZZ_GeneratedAssets", "Editor Default Resources", "Gizmos",
+    "Standard Assets", "StreamingAssets", "Resources", "Editor"
+  ],
+  "shelves": [
+    "Animation", "Animations", "Anim", "Animator", "AnimatorController", "Controller", "Controllers", "Audio", "Common", "Demo", "Docs",
+    "Document", "Expression", "Expressions", "FBX", "Icon", "Icons", "Images", "Mat", "Material", "Materials", "Matcap", "Menu", "Mesh",
+    "Meshes", "Model", "Models", "Prefab", "Prefabs", "PSD", "Sample", "Samples", "Scene", "Scenes", "Script", "Scripts", "Shader", "Shaders",
+    "Sound", "Sounds", "Tex", "Texture", "Textures", "UV"
+  ]
+}

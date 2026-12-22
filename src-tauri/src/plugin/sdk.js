@@ -27,3 +27,4 @@ export const {
 
 export const ui = host.ui;
 export const t = host.t;
+export const sizeInWords = host.sizeInWords;

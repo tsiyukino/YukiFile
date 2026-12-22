@@ -14,6 +14,7 @@
 import { Link, Text } from "@primer/react";
 import { useEffect, useState } from "react";
 
+import { t } from "../../src/i18n/index.js";
 import type { PanelProps } from "../../src/plugin-host/panel.js";
 
 export default function PaperPanel({
@@ -49,7 +50,7 @@ export default function PaperPanel({
   }, [api, objectId, property, instance]);
 
   if (!doi) {
-    return <Text size="small">No DOI recorded.</Text>;
+    return <Text size="small">{t("No DOI recorded.")}</Text>;
   }
 
   // A link rather than plain text: a DOI's whole purpose is to resolve, and

@@ -14,7 +14,9 @@
 import { Label, Spinner, Stack, Text } from "@primer/react";
 import { useEffect, useState } from "react";
 
+import { t, tn } from "../../src/i18n/index.js";
 import type { PanelProps } from "../../src/plugin-host/panel.js";
+import { sizeInWords } from "../../src/ui/words.js";
 import { isProblem, open, type PanelState } from "./panel.js";
 
 export default function ArchivePanel({ api, objectId }: PanelProps): React.JSX.Element {
@@ -29,7 +31,7 @@ export default function ArchivePanel({ api, objectId }: PanelProps): React.JSX.E
       .objectFlat(objectId)
       .then((object) => {
         const location = object.locations.find((at) => at.kind === "file");
-        if (!location) return { problem: "This object has no file on disk." };
+        if (!location) return { problem: t("This object has no file on disk.") };
         return open(api, location.path);
       })
       .then((next) => {
@@ -46,7 +48,7 @@ export default function ArchivePanel({ api, objectId }: PanelProps): React.JSX.E
     };
   }, [api, objectId]);
 
-  if (!state) return <Spinner aria-label="Reading the archive" />;
+  if (!state) return <Spinner aria-label={t("Reading the archive")} />;
 
   if (isProblem(state)) {
     return <Text size="small">{state.problem}</Text>;
@@ -55,9 +57,9 @@ export default function ArchivePanel({ api, objectId }: PanelProps): React.JSX.E
   return (
     <Stack gap="condensed">
       <Text size="small">
-        {state.files} {state.files === 1 ? "file" : "files"}
-        {state.folders > 0 && `, ${state.folders} folders`} · {bytes(state.unpacked)}{" "}
-        unpacked
+        {tn(state.files, "{n} file", "{n} files")}
+        {state.folders > 0 && `, ${tn(state.folders, "{n} folder", "{n} folders")}`} ·{" "}
+        {t("{size} unpacked", { size: sizeInWords(state.unpacked) })}
       </Text>
 
       {state.escaping.length > 0 && (
@@ -65,8 +67,7 @@ export default function ArchivePanel({ api, objectId }: PanelProps): React.JSX.E
         // They are shown because the names reach a screen, and because
         // whoever adds an extract command needs to have seen them first.
         <Label variant="attention">
-          {state.escaping.length} {state.escaping.length === 1 ? "entry" : "entries"}{" "}
-          escape the archive root
+          {tn(state.escaping.length, "{n} entry escapes the archive", "{n} entries escape the archive")}
         </Label>
       )}
 
@@ -74,30 +75,16 @@ export default function ArchivePanel({ api, objectId }: PanelProps): React.JSX.E
         {state.rows.map((row) => (
           <Text key={row.path} size="small">
             {row.path}
-            {row.isDir ? "/" : ` · ${bytes(row.size)}`}
+            {row.isDir ? "/" : ` · ${sizeInWords(row.size)}`}
           </Text>
         ))}
       </Stack>
 
       {state.hidden > 0 && (
         <Text size="small" weight="light">
-          and {state.hidden} more
+          {t("and {n} more", { n: state.hidden })}
         </Text>
       )}
     </Stack>
   );
-}
-
-/** A size a person can read. */
-export function bytes(size: number): string {
-  const units = ["B", "KB", "MB", "GB"];
-  let value = size;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  // Whole bytes stay whole; anything scaled gets one decimal, which is enough
-  // to tell 1.2 GB from 1.9 GB and not so much that it reads as precision.
-  return unit === 0 ? `${value} B` : `${value.toFixed(1)} ${units[unit]}`;
 }

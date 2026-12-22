@@ -7,6 +7,7 @@
  * are answerable without rendering anything.
  */
 
+import { t } from "../../src/i18n/index.js";
 import type { Api, FlatObject } from "../../src/plugin-host/commands.js";
 
 /** Where the PDF is, if the object has one. */
@@ -42,7 +43,7 @@ export function isProblem(source: Source): source is Problem {
  */
 export async function sourceFor(api: Api, object: FlatObject): Promise<Source> {
   const path = pdfLocation(object);
-  if (!path) return { problem: "This object has no PDF on disk." };
+  if (!path) return { problem: t("This object has no PDF on disk.") };
 
   try {
     return { url: await api.fileUrl(path) };
@@ -60,11 +61,11 @@ export function describe(thrown: unknown): string {
 
   switch (kind) {
     case "not_found":
-      return "This PDF is no longer where the library expects it.";
+      return t("This PDF is no longer where the library expects it.");
     case "outside_library":
-      return "This path is outside the library.";
+      return t("This path is outside the library.");
     case "unreadable":
-      return "This PDF could not be opened.";
+      return t("This PDF could not be opened.");
     default:
       return thrown instanceof Error ? thrown.message : String(thrown);
   }

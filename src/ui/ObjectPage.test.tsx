@@ -740,7 +740,7 @@ describe("undoing what a source said", () => {
       ],
       vendor: [
         { value: "黒鳥ケモノ工房", from: "booth#1" },
-        { value: "Kumori Store", from: "vrchat#1" },
+        { value: "Studio Umbel", from: "vrchat#1" },
       ],
     },
     regions: [{ property: "booth", instance: 1, fields: { item_id: "9000006" } }],

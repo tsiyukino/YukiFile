@@ -1,7 +1,7 @@
 /**
- * What a person can press on a Booth listing.
+ * What a person can press on one object.
  *
- * One action: fetch the listing. The press is what lends this plugin the
+ * On an asset, read its files again. On a Booth listing, fetch it: the press is what lends this plugin the
  * network, for `booth.pm` and its shops and nothing else, and what the shop
  * said goes through `import.propose` like any other source: into empty
  * fields at once, and into a change set where a person already chose. The
@@ -9,25 +9,32 @@
  * the page draws it offline from then on.
  */
 
+import { t, tn } from "../../src/i18n/index.js";
 import type { ActionResult, ObjectActionProps } from "../../src/plugin-host/panel.js";
 import { listingFrom, listingUrl, listingValues, pageUrl, shopMismatch } from "./booth.js";
+import { describe } from "../../src/ui/problem.js";
+import { fitsFrom } from "./fits.js";
+import { identifyObjects, SUPPORTS } from "./identifying.js";
+import { AVATARS, rosterFrom, termRef, termsFor } from "./roster.js";
 import { boothItem } from "./vrchat.js";
 
 export async function runObjectAction({ api, action, objectId, property, instance }: ObjectActionProps): Promise<ActionResult> {
-  if (action !== "fetch listing") {
-    return { summary: `${action} is not something this plugin does`, changed: false };
+  switch (action) {
+    case "fetch listing":
+      return fetchListing(api, objectId, property, instance);
+    case "identify":
+      return readFiles(api, objectId);
+    default:
+      return { summary: t("{action} is not something this plugin does", { action }), changed: false };
   }
-  return fetchListing(api, objectId, property, instance);
 }
 
-/** A refusal in words: the bridge sends `{ kind, detail }`, a host check an Error. */
-function reasonOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (typeof error === "object" && error !== null) {
-    const { kind, detail } = error as { kind?: unknown; detail?: unknown };
-    if (typeof kind === "string") return typeof detail === "string" ? `${kind}: ${detail}` : kind;
-  }
-  return String(error);
+/** Read one product's files, whatever is already known about it. */
+async function readFiles(api: ObjectActionProps["api"], objectId: ObjectActionProps["objectId"]): Promise<ActionResult> {
+  const { named, unreadable } = await identifyObjects(api, [objectId]);
+  const parts = [named > 0 ? t("Filled in from its files") : t("Its files say nothing new")];
+  if (unreadable.length > 0) parts.push(t("could not read {names}", { names: unreadable.join(", ") }));
+  return { summary: parts.join(", "), changed: named > 0 };
 }
 
 /** What a fetch did, with what the bulk run needs to report it. */
@@ -43,7 +50,7 @@ export interface Fetched extends ActionResult {
  * `strict` refuses to write anything when the listing's shop disagrees with
  * the vendor already known: a run over a whole library would otherwise put
  * another shop's picture on a product whose listing number was wrong, which
- * is how two Kumori outfits showed another shop's name. A person pressing
+ * is how an outfit came to show another shop's name. A person pressing
  * the button on one object is told, and the values are proposed anyway.
  */
 export async function fetchListing(
@@ -57,27 +64,27 @@ export async function fetchListing(
   const own = listingValues(object, property, instance);
   const item = own["item_id"] ?? (own["url"] ? boothItem(own["url"]) : undefined);
   if (!item) {
-    return { summary: "no listing number recorded; add the Booth URL first", changed: false };
+    return { summary: t("No listing number recorded. Add the Booth URL first."), changed: false };
   }
 
   const path = object.locations[0]?.path;
   if (!path) {
-    return { summary: "this object has no location to propose against", changed: false };
+    return { summary: t("This object is not on disk"), changed: false };
   }
 
   const response = await api.httpGet(listingUrl(item));
   if (response.status !== 200) {
-    return { summary: `Booth answered ${response.status} for item ${item}`, changed: false };
+    return { summary: t("Booth answered {status} for item {item}", { status: response.status, item }), changed: false };
   }
   const read = listingFrom(response.body);
   if (!read.ok) return { summary: read.problem, changed: false };
 
   const mismatch = shopMismatch(read.listing.vendor, object, property, instance);
   const warning = mismatch
-    ? `item ${item} is by ${mismatch.shop}, but this object says ${mismatch.files}: check the listing number`
+    ? t("item {item} is by {shop}, but this object says {files}: check the listing number", { item, ...mismatch })
     : undefined;
   if (strict && mismatch) {
-    return { summary: `not written: ${warning}`, changed: false, mismatch };
+    return { summary: t("not written: {warning}", { warning: warning ?? "" }), changed: false, mismatch };
   }
 
   const values: Record<string, string> = {};
@@ -97,21 +104,24 @@ export async function fetchListing(
       picture = undefined;
       break;
     } catch (error: unknown) {
-      picture = reasonOf(error);
+      picture = describe(error);
     }
   }
 
+  const fits = fitsFrom(read.listing, rosterFrom(await api.termDetails(AVATARS)));
+  const edges = fits.map((avatar) => ({ kind: SUPPORTS, term: termRef(avatar) }));
   const outcome = await api.importPropose(`Booth listing ${item}`, JSON.stringify({
     version: 1,
     source: `booth:${item}`,
-    objects: [{ paths: [path], values, reason: `fetched from ${pageUrl(item)}` }],
+    terms: termsFor(fits),
+    objects: [{ paths: [path], values, edges, reason: `fetched from ${pageUrl(item)}` }],
   }));
 
-  const parts = [`${outcome.written} written`];
-  if (outcome.unchanged > 0) parts.push(`${outcome.unchanged} already so`);
-  if (outcome.pending !== null) parts.push("some need review");
-  if (picture !== undefined) parts.push(`no picture: ${picture}`);
-  else if ((read.listing.images ?? []).length === 0) parts.push("the listing has no picture");
+  const parts = [outcome.written > 0 ? tn(outcome.written, "{n} field filled in", "{n} fields filled in") : t("nothing new")];
+  if (fits.length > 0) parts.push(tn(fits.length, "fits {n} avatar", "fits {n} avatars"));
+  if (outcome.pending !== null) parts.push(t("some need review"));
+  if (picture !== undefined) parts.push(t("no picture: {reason}", { reason: picture }));
+  else if ((read.listing.images ?? []).length === 0) parts.push(t("the listing has no picture"));
   if (warning) parts.push(warning);
-  return { summary: parts.join(", "), changed: outcome.written > 0 || outcome.pending !== null, mismatch };
+  return { summary: parts.join(", "), changed: outcome.written > 0 || outcome.edges > 0 || outcome.pending !== null, mismatch };
 }

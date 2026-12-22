@@ -1,5 +1,8 @@
 {
   "id": "yukifile.pdf",
+  "name": "PDF",
+  "version": "1.0.0",
+  "description": "Reads PDF files inside the window.",
   "contributes": {
     "properties": ["pdf"],
     "file_types": {
@@ -10,6 +13,26 @@
     },
     "viewers": {
       "pdf": "./viewer"
+    }
+  },
+  "labels": {
+    "en": {
+      "pdf": "PDF"
+    },
+    "zh-CN": {
+      "Reads PDF files inside the window.": "直接在窗口里阅读 PDF。",
+      "pdf": "PDF",
+      "No PDF on disk": "磁盘上没有 PDF",
+      "This window cannot draw a PDF.": "这个窗口无法显示 PDF。",
+      "page {page} of {pages}": "第 {page} 页，共 {pages} 页",
+      "Opening…": "正在打开…",
+      "Rendering the page": "正在绘制页面",
+      "Previous page": "上一页",
+      "Next page": "下一页",
+      "This object has no PDF on disk.": "这个条目在磁盘上没有 PDF。",
+      "This PDF is no longer where the library expects it.": "这个 PDF 已不在资料库记录的位置。",
+      "This path is outside the library.": "这个路径在资料库之外。",
+      "This PDF could not be opened.": "无法打开这个 PDF。"
     }
   }
 }

@@ -1,83 +1,100 @@
 /**
- * What a VRChat asset says on its page: what it is, who made it, what it fits.
+ * What an asset is for: getting it into Unity.
  *
- * The avatars come from edges, not fields. `supports` is what the listing
- * says it fits; `owned` is what is on disk. `vrc-lessons.md`: those are
- * different sets, and reverse lookup has to answer from the second.
+ * What it is, who made it and what it fits are on the page above already.
+ * This lists the packages inside, loose or still zipped, and hands one to the
+ * system to open. Unity takes it from there, into whichever project is open,
+ * with its own window asking what to import; nothing here writes to a project.
  */
 
-import { Label, LabelGroup, Stack, Text } from "@primer/react";
+import { PackageIcon } from "@primer/octicons-react";
 import { useEffect, useState } from "react";
 
-import type { Edge, Term } from "../../src/plugin-host/commands.js";
+import { t } from "../../src/i18n/index.js";
 import type { PanelProps } from "../../src/plugin-host/panel.js";
+import { ui } from "../../src/ui/kit.js";
+import { describe as problemIn } from "../../src/ui/problem.js";
+import { sizeSuffix } from "../../src/ui/words.js";
+import { type PackageRow, packagesOf } from "./packages.js";
+import "./vrchat.css";
 
-interface Shown {
-  readonly fields: Readonly<Record<string, string>>;
-  readonly avatars: ReadonlyMap<string, string[]>;
-}
+const { Button, InlineMessage, Label, Spinner, Text } = ui;
 
-/** Avatar edges grouped by kind, labelled from the vocabulary. */
-export function avatarsOf(edges: readonly Edge[], terms: readonly Term[]): Map<string, string[]> {
-  const grouped = new Map<string, string[]>();
-  for (const edge of edges) {
-    if (edge.target !== "term" || edge.vocab !== "avatar") continue;
-    const label = terms.find((term) => term.id === edge.term)?.label ?? edge.term;
-    const held = grouped.get(edge.kind) ?? [];
-    held.push(label);
-    grouped.set(edge.kind, held);
-  }
-  return grouped;
-}
+/** How many packages are listed before the rest are asked for. */
+const SHOWN = 8;
 
-export default function VrchatPanel({ api, objectId, property, instance }: PanelProps): React.JSX.Element {
-  const [shown, setShown] = useState<Shown | undefined>(undefined);
+type State = Awaited<ReturnType<typeof packagesOf>> | { readonly problem: string };
+
+export default function VrchatPanel({ api, objectId, press }: PanelProps): React.JSX.Element {
+  const [state, setState] = useState<State | undefined>(undefined);
+  const [all, setAll] = useState(false);
+  const [said, setSaid] = useState<{ readonly tone: "success" | "critical"; readonly text: string } | undefined>(undefined);
 
   useEffect(() => {
-    let current = true;
-    Promise.all([api.objectFlat(objectId), api.objectEdges(objectId), api.termList("avatar")])
-      .then(([object, edges, terms]) => {
-        if (!current) return;
-        const region = object.regions.find((r) => r.property === property && r.instance === instance);
-        setShown({ fields: region?.fields ?? {}, avatars: avatarsOf(edges, terms) });
+    let live = true;
+    setState(undefined);
+    api
+      .objectFlat(objectId)
+      .then((object) => packagesOf(api, object))
+      .then((found) => {
+        if (live) setState(found);
       })
-      .catch(() => {
-        if (current) setShown({ fields: {}, avatars: new Map() });
+      .catch((error: unknown) => {
+        if (live) setState({ problem: problemIn(error) });
       });
     return () => {
-      current = false;
+      live = false;
     };
-  }, [api, objectId, property, instance]);
+  }, [api, objectId]);
 
-  if (!shown) return <Text size="small">Reading…</Text>;
+  if (!state) return <Spinner size="small" aria-label={t("Looking for Unity packages")} />;
+  if ("problem" in state) return <Text size="small">{state.problem}</Text>;
 
-  const { fields, avatars } = shown;
-  const line = [fields["category"], fields["vendor"]].filter(Boolean).join(" · ");
+  const open = (row: PackageRow): void => {
+    if (!press) return;
+    press((lent) => lent.fileOpen(row.file.path, row.file.member ?? null))
+      .then(() => setSaid({ tone: "success", text: t("{name} was handed to Unity", { name: row.name }) }))
+      .catch((error: unknown) => setSaid({ tone: "critical", text: problemIn(error) }));
+  };
 
+  const shown = all ? state.rows : state.rows.slice(0, SHOWN);
   return (
-    <Stack gap="condensed">
-      {line ? <Text size="small">{line}</Text> : <Text size="small">No category or vendor recorded.</Text>}
-      {fields["status"] && (
-        <Text size="small" weight="light">
-          source: {fields["status"]}
+    <div className="vrc-packages">
+      {state.rows.length === 0 ? (
+        <Text size="small" className="vrc-quiet">{t("No Unity package inside.")}</Text>
+      ) : (
+        <Text size="small" className="vrc-quiet">
+          {t("Open the Unity project first, then the package. Unity asks what to import.")}
         </Text>
       )}
-      {avatars.size === 0 ? (
-        <Text size="small">No avatars recorded.</Text>
-      ) : (
-        [...avatars.entries()].map(([kind, labels]) => (
-          <Stack key={kind} gap="none">
-            <Text size="small" weight="semibold">
-              {kind}
-            </Text>
-            <LabelGroup>
-              {labels.map((label) => (
-                <Label key={label}>{label}</Label>
-              ))}
-            </LabelGroup>
-          </Stack>
-        ))
+      <ul className="vrc-package-list">
+        {shown.map((row) => (
+          <li key={`${row.file.path}/${row.file.member ?? ""}`}>
+            <PackageIcon size={16} />
+            <span className="vrc-package-name" title={row.file.member ? `${row.file.path} / ${row.file.member}` : row.file.path}>
+              {row.name}
+              <span className="vrc-quiet">{sizeSuffix(row.file.size)}</span>
+            </span>
+            {row.avatars.map((avatar) => (
+              <Label key={avatar.id} variant={row.ready ? "success" : "secondary"}>{avatar.label}</Label>
+            ))}
+            {press && (
+              <Button size="small" onClick={() => open(row)} aria-label={t("Import {name} into Unity", { name: row.name })}>
+                {t("Import into Unity")}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {state.rows.length > shown.length && (
+        <Button size="small" variant="invisible" onClick={() => setAll(true)}>
+          {t("Show all {n}", { n: state.rows.length })}
+        </Button>
       )}
-    </Stack>
+      {state.unreadable.length > 0 && (
+        <Text size="small" className="vrc-quiet">{t("Could not look inside {names}", { names: state.unreadable.join(", ") })}</Text>
+      )}
+      {said && <InlineMessage variant={said.tone}>{said.text}</InlineMessage>}
+    </div>
   );
 }

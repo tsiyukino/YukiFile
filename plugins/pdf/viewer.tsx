@@ -18,6 +18,7 @@
 import { Button, Spinner, Stack, Text } from "@primer/react";
 import { useEffect, useRef, useState } from "react";
 
+import { t } from "../../src/i18n/index.js";
 import type { PanelProps } from "../../src/plugin-host/panel.js";
 import { clampPage, isProblem, sourceFor } from "./pdf.js";
 
@@ -74,7 +75,7 @@ export default function PdfViewer({ api, objectId }: PanelProps): React.JSX.Elem
 
         const context = target.getContext("2d");
         if (!context) {
-          setProblem("This window cannot draw a PDF.");
+          setProblem(t("This window cannot draw a PDF."));
           return;
         }
 
@@ -102,15 +103,15 @@ export default function PdfViewer({ api, objectId }: PanelProps): React.JSX.Elem
     <Stack gap="condensed">
       <Stack direction="horizontal" gap="condensed" align="center">
         <Button disabled={page <= 1 || busy} onClick={() => setPage((n) => n - 1)}>
-          Previous
+          {t("Previous page")}
         </Button>
         <Text size="small">
-          {pages > 0 ? `page ${page} of ${pages}` : "opening…"}
+          {pages > 0 ? t("page {page} of {pages}", { page, pages }) : t("Opening…")}
         </Text>
         <Button disabled={page >= pages || busy} onClick={() => setPage((n) => n + 1)}>
-          Next
+          {t("Next page")}
         </Button>
-        {busy && <Spinner size="small" aria-label="Rendering the page" />}
+        {busy && <Spinner size="small" aria-label={t("Rendering the page")} />}
       </Stack>
 
       <canvas ref={canvas} style={{ maxWidth: "100%" }} />

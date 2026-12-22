@@ -11,6 +11,7 @@ import { Button, FormControl, Stack, TextInput } from "@primer/react";
 import { InlineMessage } from "@primer/react/experimental";
 import { useState } from "react";
 
+import { t } from "../../src/i18n/index.js";
 import type { FormProps } from "../../src/plugin-host/panel.js";
 import { boothFields } from "./vrchat.js";
 
@@ -33,33 +34,33 @@ export default function BoothForm({ initial, onDone }: FormProps): React.JSX.Ele
   return (
     <Stack gap="condensed">
       <FormControl>
-        <FormControl.Label>Listing</FormControl.Label>
+        <FormControl.Label>{t("Listing")}</FormControl.Label>
         <TextInput
           value={url}
           placeholder="https://booth.pm/ja/items/9000003"
           onChange={(event) => setUrl(event.target.value)}
           block
         />
-        <FormControl.Caption>A Booth URL in any form, or the item number.</FormControl.Caption>
+        <FormControl.Caption>{t("A Booth URL in any form, or the item number.")}</FormControl.Caption>
       </FormControl>
 
       <FormControl>
-        <FormControl.Label>Price</FormControl.Label>
+        <FormControl.Label>{t("Price")}</FormControl.Label>
         <TextInput value={price} placeholder="1200" onChange={(event) => setPrice(event.target.value)} />
-        <FormControl.Caption>Whole yen.</FormControl.Caption>
+        <FormControl.Caption>{t("Whole yen.")}</FormControl.Caption>
       </FormControl>
 
       <FormControl>
-        <FormControl.Label>Shop title</FormControl.Label>
+        <FormControl.Label>{t("Shop title")}</FormControl.Label>
         <TextInput value={title} onChange={(event) => setTitle(event.target.value)} block />
-        <FormControl.Caption>As the listing names it. Becomes a source for the object's title.</FormControl.Caption>
+        <FormControl.Caption>{t("As the listing names it. Becomes a source for the object's title.")}</FormControl.Caption>
       </FormControl>
 
       {problem && <InlineMessage variant="warning">{problem}</InlineMessage>}
 
       <Stack direction="horizontal" gap="condensed">
         <Button variant="primary" onClick={done}>
-          Next
+          {t("Next")}
         </Button>
       </Stack>
     </Stack>

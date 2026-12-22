@@ -1,7 +1,25 @@
 {
   "id": "yukifile.explorer",
+  "name": "File scanner",
+  "version": "1.0.0",
+  "description": "Adds every file and folder of the library as an object.",
   "contributes": {
     "library_actions": ["scan"],
     "library_action_module": "./action"
+  },
+  "labels": {
+    "en": {
+      "scan": "Scan every file"
+    },
+    "zh-CN": {
+      "File scanner": "文件扫描",
+      "Adds every file and folder of the library as an object.": "把资料库里的每个文件和文件夹都添加为条目。",
+      "scan": "扫描所有文件",
+      "{action} is not something this plugin does": "这个插件没有“{action}”这项功能",
+      "Nothing on disk": "磁盘上没有内容",
+      "{n} added": "新增 {n} 个",
+      "{n} unchanged": "{n} 项没有变化",
+      "some need review": "有些改动等待你确认"
+    }
   }
 }

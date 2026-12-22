@@ -31,8 +31,9 @@ import {
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 
 import { t } from "../i18n/index.js";
-import { CardGrid } from "./Card.js";
+import { CardGrid, Picture } from "./Card.js";
 import { PageHead } from "./PageHead.js";
+import { sizeInWords } from "./words.js";
 
 export const ui = {
   ActionList,
@@ -49,6 +50,7 @@ export const ui = {
   Label,
   Link,
   PageHead,
+  Picture,
   SegmentedControl,
   Select,
   Spinner,
@@ -61,5 +63,5 @@ export const ui = {
 
 /** What `sdk.js` reads. Set before any installed plugin is imported. */
 export function offerKit(): void {
-  Object.assign(globalThis, { yukifile: { React, ui, t } });
+  Object.assign(globalThis, { yukifile: { React, ui, t, sizeInWords } });
 }

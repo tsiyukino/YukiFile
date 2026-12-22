@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 
+import type { Manifest } from "../plugin-host/types.js";
 import { label, languageFor, pluginName, setLanguage, setPluginWords, t, tn } from "./index.js";
 import { MODEL_WORDS, zhCN } from "./zh-CN.js";
 
@@ -23,14 +24,14 @@ const STRING = String.raw`"((?:[^"\\]|\\.)*)"`;
  * The words the code says: literals handed to `t`, plurals handed to `tn`,
  * and the `label`, `says` and `KINDS` tables whose entries reach `t` by name.
  */
-function said(): Set<string> {
+function said(directory = "src"): Set<string> {
   const words = new Set<string>();
   const patterns = [
     new RegExp(String.raw`\bt\(\s*${STRING}`, "g"),
     new RegExp(String.raw`\btn\(\s*[^,]+,\s*"(?:[^"\\]|\\.)*",\s*${STRING}`, "g"),
     new RegExp(String.raw`\b(?:label|says): ${STRING}`, "g"),
   ];
-  for (const source of sources("src")) {
+  for (const source of sources(directory)) {
     for (const pattern of patterns) for (const match of source.matchAll(pattern)) if (match[1]) words.add(match[1]);
     const kinds = /const KINDS[^{]*\{([^}]*)\}/.exec(source)?.[1] ?? "";
     for (const match of kinds.matchAll(new RegExp(STRING, "g"))) if (match[1]) words.add(match[1]);
@@ -53,6 +54,48 @@ describe("the Chinese dictionary", () => {
   test("keeps every {name} of the original", () => {
     const names = (text: string): string[] => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort();
     expect(Object.entries(zhCN).filter(([from, to]) => String(names(from)) !== String(names(to)))).toEqual([]);
+  });
+});
+
+/** The words a manifest puts on screen, the way the shell asks for them. */
+function declared(manifest: Manifest): string[] {
+  const { contributes = {} } = manifest;
+  return [
+    manifest.name ?? manifest.id,
+    ...(manifest.description ? [manifest.description] : []),
+    ...(contributes.properties ?? []),
+    ...(contributes.vocabularies ?? []),
+    ...(contributes.library_actions ?? []),
+    ...Object.values(contributes.actions ?? {}).flat(),
+    ...Object.keys(contributes.views ?? {}),
+    ...Object.entries(contributes.links ?? {}).flatMap(([vocab, kinds]) => kinds.map((kind) => `${kind} ${vocab}`)),
+    ...(contributes.settings ?? []).flatMap((setting) => [setting.label, ...(setting.help ? [setting.help] : []), ...(setting.options ?? [])]),
+  ];
+}
+
+describe("the built-in plugins in Chinese", () => {
+  const plugins = readdirSync("plugins").map((directory) => ({
+    directory,
+    manifest: JSON.parse(readFileSync(join("plugins", directory, "manifest.json"), "utf8")) as Manifest,
+  }));
+
+  test.each(plugins)("$directory translates every word it says", ({ directory, manifest }) => {
+    const own = manifest.labels?.["zh-CN"] ?? {};
+    const words = [...said(join("plugins", directory)), ...declared(manifest)];
+    // A name that is a name in any language is left as it is.
+    expect(words.filter((text) => !(text in own) && !(text in zhCN) && text !== manifest.name)).toEqual([]);
+  });
+
+  test("two plugins never translate one word differently", () => {
+    const first = new Map<string, string>();
+    const clashes: string[] = [];
+    for (const { manifest } of plugins) {
+      for (const [from, to] of Object.entries(manifest.labels?.["zh-CN"] ?? {})) {
+        if ((first.get(from) ?? to) !== to) clashes.push(from);
+        first.set(from, to);
+      }
+    }
+    expect(clashes).toEqual([]);
   });
 });
 

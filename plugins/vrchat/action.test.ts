@@ -2,10 +2,11 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { FlatObject } from "../../src/plugin-host/commands.js";
 import type { LibraryActionProps } from "../../src/plugin-host/panel.js";
-import { fetchAllListings, runLibraryAction } from "./action.js";
+import { runLibraryAction } from "./action.js";
+import { fetchAllListings } from "./listings.js";
 
 const answer = JSON.stringify({
-  name: "Soft Wolfcut Hair",
+  name: "Soft Wolfcut",
   price: "¥ 1,200",
   shop: { name: "Tiny Orchard" },
   images: [{ resized: "https://booth.pximg.net/x/resized.jpg" }],
@@ -29,6 +30,7 @@ function world() {
       carries: ["booth#1"],
       locations: [{ path: `Hair/${id}`, kind: "folder", size: null }],
     })),
+    termDetails: vi.fn(async () => []),
     httpGet: vi.fn(async () => ({ status: 200, body: answer })),
     coverFetch: vi.fn(async () => ".yukifile/covers/new.png"),
     importPropose: vi.fn(async (_label: string, _document: string) => ({
@@ -87,8 +89,8 @@ describe("fetching every listing", () => {
     const api = world();
     api.objectFlat.mockImplementation(async (id: string) => ({
       id,
-      shared: id === "1" ? { title: [{ value: "Harbor Sailor", from: null }], vendor: [{ value: "Kumori Store", from: "vrchat#1" }] } : {},
-      regions: [{ property: "booth", instance: 1, fields: id === "1" ? { item_id: "9000006" } : {} }],
+      shared: id === "1" ? { title: [{ value: "Paper Raincoat", from: null }], vendor: [{ value: "Studio Umbel", from: "vrchat#1" }] } : {},
+      regions: [{ property: "booth", instance: 1, fields: id === "1" ? { item_id: "1000003" } : {} }],
       skipped: [],
       carries: ["booth#1"],
       locations: [{ path: `Clothing/${id}`, kind: "folder", size: null }],
@@ -96,14 +98,14 @@ describe("fetching every listing", () => {
     const result = await fetchAllListings(api as unknown as LibraryActionProps["api"], async () => undefined);
     expect(api.importPropose).not.toHaveBeenCalled();
     expect(api.coverFetch).not.toHaveBeenCalled();
-    expect(result.summary).toContain("1 left alone because the shop differs from the vendor");
-    expect(result.summary).toContain("Harbor Sailor (Tiny Orchard, not Kumori Store)");
+    expect(result.summary).toContain("1 left alone, because the shop differs from the vendor");
+    expect(result.summary).toContain("Paper Raincoat (Tiny Orchard ≠ Studio Umbel)");
   });
 
   test("is one of the plugin's library actions", async () => {
     const api = world();
     api.objectQuery.mockImplementation(async () => ({ ids: [], total: 0 }));
     const result = await runLibraryAction({ api: api as unknown as LibraryActionProps["api"], action: "fetch booth listings" });
-    expect(result.summary).toBe("every recorded listing is fetched already");
+    expect(result.summary).toBe("Every recorded listing is fetched already");
   });
 });

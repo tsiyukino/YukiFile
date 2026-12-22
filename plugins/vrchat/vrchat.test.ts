@@ -28,9 +28,9 @@ describe("what counts as a product", () => {
     ]);
 
     expect(proposed).toEqual([
-      { path: "Clothing", isFolder: true, contains: ["Clothing/outfit", "Clothing/Cinder_Maid.zip"] },
-      { path: "Clothing/outfit", isFolder: true, contains: [] },
-      { path: "Clothing/Cinder_Maid.zip", isFolder: false, contains: [] },
+      { path: "Clothing", isFolder: true, isProduct: false, contains: ["Clothing/outfit", "Clothing/Cinder_Maid.zip"] },
+      { path: "Clothing/outfit", isFolder: true, isProduct: true, contains: [] },
+      { path: "Clothing/Cinder_Maid.zip", isFolder: false, isProduct: true, contains: [] },
     ]);
   });
 
@@ -155,8 +155,8 @@ describe("what counts as a product", () => {
 
   test("depth zero: everything at the root is a product, unless named like a category", () => {
     expect(productsFrom([entry("Stuff", "folder"), entry("Stuff/x.zip"), entry("a.zip")], 0)).toEqual([
-      { path: "Stuff", isFolder: true, contains: [] },
-      { path: "a.zip", isFolder: false, contains: [] },
+      { path: "Stuff", isFolder: true, isProduct: true, contains: [] },
+      { path: "a.zip", isFolder: false, isProduct: true, contains: [] },
     ]);
   });
 
@@ -170,10 +170,11 @@ describe("what counts as a product", () => {
     expect(document.objects[0]).toMatchObject({
       paths: ["Hair"],
       folders: ["Hair"],
+      properties: [],
       values: {},
       edges: [{ kind: "contains", object: "Hair/pony" }],
     });
-    expect(document.objects[1]).toMatchObject({ paths: ["Hair/pony"], folders: ["Hair/pony"], values: {} });
+    expect(document.objects[1]).toMatchObject({ paths: ["Hair/pony"], folders: ["Hair/pony"], properties: ["vrchat"], values: {} });
   });
 
   test("the depth comes from a setting, and a bad one reads as one", () => {

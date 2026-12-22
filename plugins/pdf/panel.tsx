@@ -13,6 +13,7 @@
 
 import { Text } from "@primer/react";
 
+import { t } from "../../src/i18n/index.js";
 import type { PanelProps } from "../../src/plugin-host/panel.js";
 import { pdfLocation } from "./pdf.js";
 import { useEffect, useState } from "react";
@@ -38,5 +39,5 @@ export default function PdfPanel({ api, objectId }: PanelProps): React.JSX.Eleme
     };
   }, [api, objectId]);
 
-  return <Text size="small">{where ?? "no PDF on disk"}</Text>;
+  return <Text size="small">{where ?? t("No PDF on disk")}</Text>;
 }

@@ -11,6 +11,7 @@
  * is the same work whatever the rule turns out to be.
  */
 
+import { t } from "../../src/i18n/index.js";
 import type { LibraryActionProps, ActionResult } from "../../src/plugin-host/panel.js";
 import { documentFor, planFrom } from "./explorer.js";
 
@@ -19,12 +20,12 @@ export async function runLibraryAction({
   action,
 }: LibraryActionProps): Promise<ActionResult> {
   if (action !== "scan") {
-    return { summary: `${action} is not something this plugin does`, changed: false };
+    return { summary: t("{action} is not something this plugin does", { action }), changed: false };
   }
 
   const plan = await planFrom(api, null);
   if (plan.proposed.length === 0) {
-    return { summary: "nothing on disk", changed: false };
+    return { summary: t("Nothing on disk"), changed: false };
   }
 
   // Through import.propose like any other source. What fits into empty fields
@@ -33,9 +34,9 @@ export async function runLibraryAction({
   // quietly replacing values somebody set.
   const outcome = await api.importPropose("file explorer scan", documentFor(plan));
 
-  const parts = [`${outcome.objects_created} added`];
-  if (outcome.unchanged > 0) parts.push(`${outcome.unchanged} unchanged`);
-  if (outcome.pending !== null) parts.push("some need review");
+  const parts = [t("{n} added", { n: outcome.objects_created })];
+  if (outcome.unchanged > 0) parts.push(t("{n} unchanged", { n: outcome.unchanged }));
+  if (outcome.pending !== null) parts.push(t("some need review"));
 
   return {
     summary: parts.join(", "),

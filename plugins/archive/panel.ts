@@ -19,6 +19,7 @@
  * archive that escapes its own root, not whether a list element appeared.
  */
 
+import { t } from "../../src/i18n/index.js";
 import type { Api, ArchiveMember } from "../../src/plugin-host/commands.js";
 
 /** How many entries a panel lists before summarising the rest. */
@@ -142,15 +143,15 @@ function describe(thrown: unknown): string {
 
   switch (kind) {
     case "not_found":
-      return "This archive is no longer where the library expects it.";
+      return t("This archive is no longer where the library expects it.");
     case "not_an_archive":
       // A large library has one RAR that cannot be opened at all. That is a
       // fact to record about the object, not an error to hide.
-      return "This file cannot be read as an archive.";
+      return t("This file cannot be read as an archive.");
     case "unreadable":
-      return "This archive could not be opened.";
+      return t("This archive could not be opened.");
     case "outside_library":
-      return "This path is outside the library.";
+      return t("This path is outside the library.");
     default:
       return thrown instanceof Error ? thrown.message : String(thrown);
   }

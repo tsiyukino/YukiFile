@@ -17,6 +17,8 @@
  * contributing to it.
  */
 
+import { t } from "../../src/i18n/index.js";
+
 /** A DOI, as somebody might paste it. */
 export type Doi = string;
 
@@ -112,7 +114,7 @@ export function fieldsFrom(typed: {
   if (typed.doi.trim() !== "") {
     const doi = normaliseDoi(typed.doi);
     if (doi === undefined) {
-      return { ok: false, problem: `${typed.doi.trim()} is not a DOI` };
+      return { ok: false, problem: t("{typed} is not a DOI", { typed: typed.doi.trim() }) };
     }
     values.doi = doi;
   }
