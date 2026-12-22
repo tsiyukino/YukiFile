@@ -12,24 +12,16 @@
  */
 
 import { InlineMessage } from "@primer/react/experimental";
-import { Button, ConfirmationDialog, Heading, Link, Stack, Text } from "@primer/react";
+import { Button, ConfirmationDialog, Heading, Link, Text } from "@primer/react";
 import { useState } from "react";
 
+import { label, t, word } from "../i18n/index.js";
 import type { Api, ObjectId, Region } from "../plugin-host/commands.js";
 import type { Panel } from "../plugin-host/panel.js";
+import type { Press } from "../plugin-host/press.js";
 import { isFieldName } from "./edit.js";
 import { FieldEditor, NewField } from "./FieldEditor.js";
-
-/** An action offered in this region, ready to run. */
-export interface ResolvedAction {
-  readonly plugin: string;
-  readonly action: string;
-  /** The region it was offered in. */
-  readonly property?: string;
-  readonly instance?: number;
-  /** Run it. Resolves to one line and whether the library changed. */
-  readonly run: () => Promise<{ summary: string; changed: boolean }>;
-}
+import { describe } from "./problem.js";
 
 /** A panel that belongs in this region, once resolved. */
 export interface ResolvedPanel {
@@ -55,9 +47,9 @@ export interface PropertyRegionProps {
    * read-only. The page spells the stored path; the region knows only names.
    */
   readonly onSet?: ((name: string, value: string) => Promise<void>) | undefined;
-  /** Actions plugins offer on this property, as buttons. */
-  readonly actions?: readonly ResolvedAction[] | undefined;
-  /** An action said the library changed; whoever owns it should re-read. */
+  /** What one plugin's panel may borrow inside a click. */
+  readonly pressOf?: ((plugin: string) => Press | undefined) | undefined;
+  /** A panel changed the library; whoever owns it should re-read. */
   readonly onChanged?: (() => void) | undefined;
   /**
    * Fields the sidebar filters by. Their values are drawn as links that
@@ -81,7 +73,7 @@ export function PropertyRegion({
   panels,
   instancesOfProperty,
   onSet,
-  actions,
+  pressOf,
   onChanged,
   facets,
   onField,
@@ -89,28 +81,15 @@ export function PropertyRegion({
 }: PropertyRegionProps): React.JSX.Element {
   const [clearing, setClearing] = useState(false);
   const fields = Object.entries(region.fields);
-  const [running, setRunning] = useState<string | undefined>(undefined);
-  const [said, setSaid] = useState<string | undefined>(undefined);
-
-  const press = (action: ResolvedAction): void => {
-    setRunning(action.action);
-    setSaid(undefined);
-    action
-      .run()
-      .then((outcome) => {
-        setSaid(outcome.summary);
-        if (outcome.changed) onChanged?.();
-      })
-      .catch((error: unknown) => setSaid(error instanceof Error ? error.message : String(error)))
-      .finally(() => setRunning(undefined));
-  };
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const title = regionTitle(region, instancesOfProperty);
 
   // A facet value reads as a link to everything else showing it: the
   // category on a product page is the quickest way to the rest of the shelf.
   const display = (name: string, value: string): React.ReactNode =>
     onField && facets?.includes(name) && value !== "" ? (
       <Link as="button" onClick={() => onField(name, value)}>
-        {value}
+        {word(value)}
       </Link>
     ) : undefined;
 
@@ -120,55 +99,44 @@ export function PropertyRegion({
     <section className="yk-region">
       <header className="yk-region-head">
         <Heading as="h2" variant="small">
-          {regionTitle(region, instancesOfProperty)}
+          {title}
         </Heading>
         {onClearAll && (
           <Button size="small" variant="invisible" onClick={() => setClearing(true)}>
-            Clear
+            {t("Clear")}
           </Button>
         )}
         {clearing && onClearAll && (
           <ConfirmationDialog
-            title={`Clear what ${regionTitle(region, instancesOfProperty)} says?`}
-            confirmButtonContent="Clear"
+            title={t("Clear what {source} says?", { source: title })}
+            confirmButtonContent={t("Clear")}
+            cancelButtonContent={t("Cancel")}
             confirmButtonType="danger"
             onClose={(gesture) => {
               setClearing(false);
               if (gesture === "confirm") {
                 onClearAll()
                   .then(() => onChanged?.())
-                  .catch((error: unknown) => setSaid(error instanceof Error ? error.message : String(error)));
+                  .catch((error: unknown) => setProblem(describe(error)));
               }
             }}
           >
-            Every value {regionTitle(region, instancesOfProperty)} recorded on this object is cleared: its own fields,
-            and the title, price, picture or anything else it supplied. What a person typed, and what other sources
-            say, stay. This is how a wrong fetch is undone.
+            {t(
+              "Every value {source} recorded on this object is cleared: its own fields, and the title, price, picture or anything else it supplied. What you typed yourself, and what other sources say, stay. This is how a wrong fetch is undone.",
+              { source: title },
+            )}
           </ConfirmationDialog>
         )}
-        {actions && actions.length > 0 && (
-          <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
-            {said && <Text size="small" className="yk-muted">{said}</Text>}
-            {actions.map((action) => (
-              <Button
-                key={`${action.plugin}:${action.action}`}
-                size="small"
-                disabled={running !== undefined}
-                onClick={() => press(action)}
-              >
-                {running === action.action ? `${action.action}…` : action.action}
-              </Button>
-            ))}
-          </Stack>
-        )}
       </header>
+
+      {problem && <InlineMessage variant="critical">{problem}</InlineMessage>}
 
       <div className="yk-region-body">
         {fields.length > 0 && !onSet && (
           <div className="yk-fields">
             {fields.map(([name, value]) => (
               <div className="yk-field" key={name}>
-                <span className="yk-field-label">{name}</span>
+                <span className="yk-field-label">{label(name)}</span>
                 <span className="yk-field-value">{display(name, value) ?? value}</span>
               </div>
             ))}
@@ -180,7 +148,7 @@ export function PropertyRegion({
             {fields.map(([name, value]) => (
               <FieldEditor
                 key={name}
-                label={name}
+                name={name}
                 display={display(name, value)}
                 shown={value}
                 own={value}
@@ -194,16 +162,23 @@ export function PropertyRegion({
         {panels.map(({ plugin, component: Panel }) =>
           Panel ? (
             <div className="yk-panel" key={plugin}>
-              <Panel api={api} objectId={objectId} property={region.property} instance={region.instance} />
+              <Panel
+                api={api}
+                objectId={objectId}
+                property={region.property}
+                instance={region.instance}
+                press={pressOf?.(plugin)}
+                onChanged={onChanged}
+              />
             </div>
           ) : (
             <InlineMessage key={plugin} variant="warning">
-              {plugin} could not be loaded
+              {t("{plugin} could not be loaded", { plugin })}
             </InlineMessage>
           ),
         )}
 
-        {empty && <Text size="small" className="yk-muted">Nothing recorded under this yet.</Text>}
+        {empty && <Text size="small" className="yk-muted">{t("Nothing recorded under this yet.")}</Text>}
       </div>
     </section>
   );
@@ -221,7 +196,6 @@ export function PropertyRegion({
  * count is passed in rather than guessed from the instance number.
  */
 export function regionTitle(region: Region, instancesOfProperty: number): string {
-  return instancesOfProperty > 1
-    ? `${region.property} #${region.instance}`
-    : region.property;
+  const name = label(region.property);
+  return instancesOfProperty > 1 ? `${name} #${region.instance}` : name;
 }

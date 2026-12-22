@@ -14,14 +14,14 @@ function type(label: string, value: string): void {
 
 describe("reading", () => {
   test("shows the value and a pencil", () => {
-    render(<FieldEditor label="title" shown="Cinder Maid" own={undefined} onSave={async () => undefined} />);
+    render(<FieldEditor name="title" shown="Cinder Maid" own={undefined} onSave={async () => undefined} />);
 
     expect(screen.getByText(/Cinder Maid/)).toBeDefined();
     expect(screen.getByRole("button", { name: "Edit title" })).toBeDefined();
   });
 
   test("an empty field says so rather than showing nothing", () => {
-    render(<FieldEditor label="note" shown={undefined} own={undefined} onSave={async () => undefined} />);
+    render(<FieldEditor name="note" shown={undefined} own={undefined} onSave={async () => undefined} />);
 
     expect(screen.getByText("empty")).toBeDefined();
   });
@@ -32,11 +32,11 @@ describe("writing", () => {
     // A shop's title is what the person is looking at, so it is what they
     // start editing from, even though saving writes their own.
     const onSave = vi.fn(async () => undefined);
-    render(<FieldEditor label="title" shown="shop name" own={undefined} onSave={onSave} />);
+    render(<FieldEditor name="title" shown="shop name" own={undefined} onSave={onSave} />);
 
     edit();
-    expect((screen.getByLabelText("title") as HTMLInputElement).value).toBe("shop name");
-    type("title", "my name");
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("shop name");
+    type("Title", "my name");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith("my name"));
@@ -46,36 +46,36 @@ describe("writing", () => {
 
   test("enter saves and escape cancels", async () => {
     const onSave = vi.fn(async () => undefined);
-    render(<FieldEditor label="title" shown="a" own={undefined} onSave={onSave} />);
+    render(<FieldEditor name="title" shown="a" own={undefined} onSave={onSave} />);
 
     edit();
-    fireEvent.keyDown(screen.getByLabelText("title"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByLabelText("Title"), { key: "Escape" });
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Edit title" })).toBeDefined();
 
     edit();
-    type("title", "b");
-    fireEvent.keyDown(screen.getByLabelText("title"), { key: "Enter" });
+    type("Title", "b");
+    fireEvent.keyDown(screen.getByLabelText("Title"), { key: "Enter" });
     await waitFor(() => expect(onSave).toHaveBeenCalledWith("b"));
   });
 
   test("clear is offered only for a value of one's own", () => {
     const { unmount } = render(
-      <FieldEditor label="title" shown="shop name" own={undefined} onSave={async () => undefined} />,
+      <FieldEditor name="title" shown="shop name" own={undefined} onSave={async () => undefined} />,
     );
     edit();
     // Clearing a shop's value is not a thing a person can do from here.
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
     unmount();
 
-    render(<FieldEditor label="title" shown="mine" own="mine" onSave={async () => undefined} />);
+    render(<FieldEditor name="title" shown="mine" own="mine" onSave={async () => undefined} />);
     edit();
     expect(screen.getByRole("button", { name: "Clear" })).toBeDefined();
   });
 
   test("clear saves an empty value", async () => {
     const onSave = vi.fn(async () => undefined);
-    render(<FieldEditor label="title" shown="mine" own="mine" onSave={onSave} />);
+    render(<FieldEditor name="title" shown="mine" own="mine" onSave={onSave} />);
 
     edit();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
@@ -87,12 +87,12 @@ describe("writing", () => {
     const onSave = vi.fn(async () => {
       throw { kind: "bad_request", detail: "x" };
     });
-    render(<FieldEditor label="title" shown="a" own={undefined} onSave={onSave} />);
+    render(<FieldEditor name="title" shown="a" own={undefined} onSave={onSave} />);
 
     edit();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("the core refused: bad_request")).toBeDefined();
+    expect(await screen.findByText("x")).toBeDefined();
     expect(screen.getByRole("button", { name: "Save" })).toBeDefined();
   });
 });

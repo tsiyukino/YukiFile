@@ -65,6 +65,6 @@ describe("running what is switched on", () => {
       }),
     );
     const outcome = await runSwitchedOn(api, {} as AppApi, [shop], loaded, () => undefined);
-    expect(outcome.said).toEqual(["fetch booth listings failed: booth is down"]);
+    expect(outcome.said).toEqual(["Fetch booth listings failed: booth is down"]);
   });
 });

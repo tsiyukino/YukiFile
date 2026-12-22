@@ -13,6 +13,7 @@
 
 import { Button, Details, Label, Text, useDetails } from "@primer/react";
 
+import { t, tn } from "../i18n/index.js";
 import type { Source } from "../plugin-host/commands.js";
 
 export interface SourceListProps {
@@ -33,7 +34,7 @@ export interface SourceListProps {
 export function attribution(source: Source): string {
   // A bare field was entered here, by a person. Naming it "bare" would be the
   // storage model leaking into a sentence somebody reads.
-  return source.from ?? "entered here";
+  return source.from ?? t("entered here");
 }
 
 export function SourceList({ sources, pinned, onPin }: SourceListProps): React.JSX.Element | null {
@@ -52,16 +53,16 @@ export function SourceList({ sources, pinned, onPin }: SourceListProps): React.J
     if (source.from === pinned) {
       return (
         <>
-          <Label size="small">pinned</Label>{" "}
+          <Label size="small">{t("pinned")}</Label>{" "}
           <Button size="small" variant="invisible" onClick={() => onPin(null)}>
-            Unpin
+            {t("Unpin")}
           </Button>
         </>
       );
     }
     return (
       <Button size="small" variant="invisible" onClick={() => onPin(source.from)}>
-        Prefer
+        {t("Prefer")}
       </Button>
     );
   };
@@ -71,7 +72,7 @@ export function SourceList({ sources, pinned, onPin }: SourceListProps): React.J
       <summary>
         <Text>{first.value}</Text>{" "}
         <Text size="small" weight="light">
-          and {rest.length} other {rest.length === 1 ? "source" : "sources"}
+          {tn(rest.length, "and 1 other source", "and {n} other sources")}
         </Text>
       </summary>
       <ul>

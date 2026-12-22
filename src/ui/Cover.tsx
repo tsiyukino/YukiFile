@@ -9,25 +9,16 @@
  */
 
 import { ActionList, Button, Dialog, Spinner, Stack, Text } from "@primer/react";
-import { FileDirectoryIcon, FileIcon, FileMediaIcon, FileZipIcon, ImageIcon, PackageIcon, StackIcon } from "@primer/octicons-react";
+import { ImageIcon } from "@primer/octicons-react";
 import { InlineMessage } from "@primer/react/experimental";
 import { useEffect, useState } from "react";
 
+import { t } from "../i18n/index.js";
 import type { Api, AppApi, FlatObject } from "../plugin-host/commands.js";
 import { fromFolder, fromPackage, fromZip, isPackage, isZip, packagesIn, type Choice } from "./covers.js";
-import { placeholderFor, type Placeholder } from "./grid.js";
+import { ICONS } from "./Card.js";
+import { placeholderFor } from "./grid.js";
 import { describe } from "./problem.js";
-
-/** The icon an empty frame draws, matching the grid's cards. */
-const ICONS: Record<Placeholder, React.ComponentType<{ size?: number }>> = {
-  folder: FileDirectoryIcon,
-  package: PackageIcon,
-  archive: FileZipIcon,
-  image: FileMediaIcon,
-  document: FileIcon,
-  file: FileIcon,
-  grouping: StackIcon,
-};
 
 export interface CoverProps {
   readonly api: Api;
@@ -134,18 +125,18 @@ export function Cover({ api, app, object, onChanged }: CoverProps): React.JSX.El
       {/* The same frame with or without a picture, so the page does not
           jump when one arrives, and a grid card and its page look alike. */}
       <div className="yk-cover yk-object-cover" data-kind={url ? undefined : placeholder}>
-        {url ? <img src={url} alt="Cover" /> : <Icon size={48} />}
+        {url ? <img src={url} alt={t("Cover")} /> : <Icon size={48} />}
       </div>
-      {held && !url && <Text size="small" className="yk-muted">cover: {held}</Text>}
+      {held && !url && <Text size="small" className="yk-muted">{t("Cover")}: {held}</Text>}
 
       {app && (
         <Stack direction="horizontal" gap="condensed" wrap="wrap">
           <Button size="small" leadingVisual={ImageIcon} disabled={working} onClick={open}>
-            {held ? "Change cover" : "Choose cover"}
+            {held ? t("Change cover") : t("Choose cover")}
           </Button>
           {(own !== undefined || found !== undefined) && (
             <Button size="small" variant="danger" disabled={working} onClick={clear}>
-              Clear cover
+              {t("Clear cover")}
             </Button>
           )}
         </Stack>
@@ -154,15 +145,15 @@ export function Cover({ api, app, object, onChanged }: CoverProps): React.JSX.El
       {problem && !choosing && <InlineMessage variant="critical">{problem}</InlineMessage>}
 
       {choosing && (
-        <Dialog title="Choose a cover" width="large" onClose={() => setChoosing(false)}>
+        <Dialog title={t("Choose a cover")} width="large" onClose={() => setChoosing(false)}>
           <Stack gap="condensed">
             <Text size="small" className="yk-muted">
-              Pictures inside this object&apos;s own locations: its folder, its archives, the previews in its packages.
+              {t("Pictures inside this object's own locations: its folder, its archives, the previews in its packages.")}
             </Text>
             {problem && <InlineMessage variant="critical">{problem}</InlineMessage>}
-            {choices === undefined && <Spinner size="small" aria-label="Looking for pictures" />}
+            {choices === undefined && <Spinner size="small" aria-label={t("Looking for pictures")} />}
             {choices && choices.length === 0 && !problem && (
-              <Text size="small">Nothing here holds a picture the core can read.</Text>
+              <Text size="small">{t("Nothing here holds a picture Yukifile can read.")}</Text>
             )}
             {choices && choices.length > 0 && (
               <ActionList>

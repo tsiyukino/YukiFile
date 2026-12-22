@@ -19,7 +19,7 @@ function world(result: Rescanned) {
 
 describe("the one line", () => {
   test("says what happened, or that nothing did", () => {
-    expect(summaryOf(quiet)).toBe("the library matches the disk");
+    expect(summaryOf(quiet)).toBe("The library matches the disk");
     expect(summaryOf({ ...quiet, moved: 2, removed: 1, added: ["a", "b", "c"] })).toBe(
       "2 moved, 1 gone, 3 new on disk",
     );
@@ -32,7 +32,7 @@ describe("rescanning", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Rescan" }));
 
-    await screen.findByText("the library matches the disk");
+    await screen.findByText("The library matches the disk");
     expect(app.libraryReconcile).toHaveBeenCalled();
     expect(onChanged).not.toHaveBeenCalled();
   });
@@ -97,6 +97,6 @@ describe("rescanning", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Rescan" }));
 
-    expect(await screen.findByText("the core refused: storage")).toBeDefined();
+    expect(await screen.findByText("The library's own file could not be read: x")).toBeDefined();
   });
 });

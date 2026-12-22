@@ -20,6 +20,7 @@ import { Button, Heading, Stack, Text } from "@primer/react";
 import { ScreenFullIcon, ScreenNormalIcon } from "@primer/octicons-react";
 import { useState } from "react";
 
+import { label, t } from "../i18n/index.js";
 import type { Api, FlatObject } from "../plugin-host/commands.js";
 import type { Loaded } from "../plugin-host/loader.js";
 import { panelComponent, type Panel } from "../plugin-host/panel.js";
@@ -67,7 +68,7 @@ export function Viewer({
     <section className="yk-region">
       <header className="yk-region-head">
         <Heading as="h2" variant="small">
-          Preview
+          {t("Preview")}
         </Heading>
         <Stack direction="horizontal" gap="condensed" align="center">
         {offered.length > 1 &&
@@ -77,7 +78,7 @@ export function Viewer({
               variant={key(viewer) === key(showing) ? "primary" : "default"}
               onClick={() => setChosen(key(viewer))}
             >
-              {viewer.property}
+              {label(viewer.property)}
             </Button>
           ))}
 
@@ -86,7 +87,7 @@ export function Viewer({
           leadingVisual={extent === "inline" ? ScreenFullIcon : ScreenNormalIcon}
           onClick={() => setExtent(extent === "inline" ? "covering" : "inline")}
         >
-          {extent === "inline" ? "Fill the window" : "Shrink"}
+          {extent === "inline" ? t("Fill the window") : t("Shrink")}
         </Button>
       </Stack>
       </header>
@@ -105,7 +106,7 @@ export function Viewer({
         }
       >
         {extent === "covering" && (
-          <Button onClick={() => setExtent("inline")}>Close</Button>
+          <Button onClick={() => setExtent("inline")}>{t("Close")}</Button>
         )}
 
         {Component ? (
@@ -118,7 +119,7 @@ export function Viewer({
         ) : (
           // The same stance the object page takes on a panel that will not
           // load: name the plugin rather than leave a gap nobody can explain.
-          <Text size="small">{showing.plugin} could not be loaded</Text>
+          <Text size="small">{t("{plugin} could not be loaded", { plugin: showing.plugin })}</Text>
         )}
       </div>
     </section>
@@ -127,7 +128,7 @@ export function Viewer({
 
 /** What distinguishes one offered viewer from another. */
 function key(viewer: Contribution): string {
-  return `${viewer.plugin}:${viewer.property}#${viewer.instance}`;
+  return `${viewer.plugin}:${label(viewer.property)}#${viewer.instance}`;
 }
 
 /** The component a contribution names, if its module loaded and is one. */

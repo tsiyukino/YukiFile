@@ -14,6 +14,7 @@ import { Button, Stack, Text } from "@primer/react";
 import { InlineMessage } from "@primer/react/experimental";
 import { useState } from "react";
 
+import { t } from "../i18n/index.js";
 import type { AppApi, Candidate, Rescanned } from "../plugin-host/commands.js";
 import { describe } from "./problem.js";
 
@@ -26,12 +27,12 @@ export interface RescanProps {
 /** What a rescan did, in one line. */
 export function summaryOf(result: Rescanned): string {
   const parts: string[] = [];
-  if (result.moved > 0) parts.push(`${result.moved} moved`);
-  if (result.touched > 0) parts.push(`${result.touched} changed`);
-  if (result.removed > 0) parts.push(`${result.removed} gone`);
-  if (result.added.length > 0) parts.push(`${result.added.length} new on disk`);
-  if (result.unreadable.length > 0) parts.push(`${result.unreadable.length} unreadable`);
-  return parts.length === 0 ? "the library matches the disk" : parts.join(", ");
+  if (result.moved > 0) parts.push(t("{n} moved", { n: result.moved }));
+  if (result.touched > 0) parts.push(t("{n} changed", { n: result.touched }));
+  if (result.removed > 0) parts.push(t("{n} gone", { n: result.removed }));
+  if (result.added.length > 0) parts.push(t("{n} new on disk", { n: result.added.length }));
+  if (result.unreadable.length > 0) parts.push(t("{n} unreadable", { n: result.unreadable.length }));
+  return parts.length === 0 ? t("The library matches the disk") : parts.join(t(", "));
 }
 
 export function Rescan({ app, onChanged }: RescanProps): React.JSX.Element {
@@ -77,7 +78,7 @@ export function Rescan({ app, onChanged }: RescanProps): React.JSX.Element {
     <Stack gap="condensed">
       <Stack direction="horizontal" gap="condensed" align="center">
         <Button size="small" disabled={running} onClick={rescan}>
-          {running ? "Rescanning…" : "Rescan"}
+          {running ? t("Rescanning…") : t("Rescan")}
         </Button>
         {result && <Text size="small">{summaryOf(result)}</Text>}
       </Stack>
@@ -89,14 +90,14 @@ export function Rescan({ app, onChanged }: RescanProps): React.JSX.Element {
         // edge. A product moved into another category still sits under the
         // old one in the Library pane until the plugin's scan says otherwise.
         <Text size="small" weight="light">
-          New paths are not objects, and a moved one is not re-grouped, until a plugin&apos;s scan says so.
+          {t("New paths are not objects, and a moved one is not re-grouped, until a plugin's scan says so.")}
         </Text>
       )}
 
       {result && result.candidates.length > 0 && (
         <Stack gap="condensed">
           <Text size="small" weight="semibold">
-            Moved, or a different thing with the same name?
+            {t("Moved, or a different thing with the same name?")}
           </Text>
           {result.candidates.map((candidate) => (
             <Stack key={`${candidate.from}>${candidate.to}`} direction="horizontal" gap="condensed" align="center">
@@ -104,10 +105,10 @@ export function Rescan({ app, onChanged }: RescanProps): React.JSX.Element {
                 {candidate.from} → {candidate.to}
               </Text>
               <Button size="small" disabled={running} onClick={() => answer(candidate, true)}>
-                Moved
+                {t("Moved")}
               </Button>
               <Button size="small" disabled={running} onClick={() => answer(candidate, false)}>
-                Not moved
+                {t("Not moved")}
               </Button>
             </Stack>
           ))}

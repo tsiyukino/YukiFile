@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { actionsFor, columnsFor, panelsFor, viewersFor, type Mount } from "./slots.js";
+import { actionsFor, columnsOf, panelsFor, viewersFor, type Mount } from "./slots.js";
 import type { Manifest } from "./types.js";
 
 /** A plugin defining one property and putting a panel in its region. */
@@ -223,35 +223,17 @@ describe("slots", () => {
     expect(viewers.map((v) => v.value)).toEqual(["./viewers/Pdf", "./viewers/Asset"]);
   });
 
-  test("a grid header offers a column once for many objects carrying it", () => {
+  test("a list offers each column once, whichever property it came from", () => {
     const booth: Manifest = {
       id: "shop.booth",
       contributes: { properties: ["booth"], columns: { booth: ["price"] } },
     };
-
-    // The union of what a page of objects carries, as the grid would pass it.
-    const union = ["booth#1", "booth#1", "booth#1"];
-
-    expect(columnsFor([booth], union, mounts("booth")).map((c) => c.value)).toEqual([
-      "price",
-    ]);
-  });
-
-  test("a second instance is a second column, not a duplicate", () => {
-    // Two Booth listings on one object are two prices. Collapsing them would
-    // hide the one the user is not currently looking at.
-    const booth: Manifest = {
-      id: "shop.booth",
-      contributes: { properties: ["booth"], columns: { booth: ["price"] } },
+    const other: Manifest = {
+      id: "shop.gumroad",
+      contributes: { properties: ["gumroad"], columns: { gumroad: ["price", "rating"] } },
     };
-    const order: Mount[] = [
-      { namespace: "booth", instance: 1 },
-      { namespace: "booth", instance: 2 },
-    ];
 
-    const columns = columnsFor([booth], ["booth#1", "booth#2"], order);
-
-    expect(columns.map((c) => c.instance)).toEqual([1, 2]);
+    expect(columnsOf([booth, other])).toEqual(["price", "rating"]);
   });
 
   test("a slot a plugin says nothing about produces nothing", () => {
@@ -259,7 +241,7 @@ describe("slots", () => {
 
     expect(viewersFor([booth], ["booth#1"], mounts("booth"))).toEqual([]);
     expect(actionsFor([booth], ["booth#1"], mounts("booth"))).toEqual([]);
-    expect(columnsFor([booth], ["booth#1"], mounts("booth"))).toEqual([]);
+    expect(columnsOf([booth])).toEqual([]);
   });
 });
 

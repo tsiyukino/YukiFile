@@ -1,0 +1,203 @@
+/*
+ * Rows: the list layout, the files, and lists whose rows can be taken away.
+ */
+
+.yk-table-scroll {
+  overflow-x: auto;
+}
+
+.yk-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-body-size-medium);
+}
+
+.yk-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--base-size-8) var(--base-size-12);
+  border-bottom: 1px solid var(--borderColor-default);
+  background: var(--yk-canvas);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.yk-table td {
+  max-width: 280px;
+  padding: var(--base-size-6) var(--base-size-12);
+  border-bottom: 1px solid var(--borderColor-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-table td:has(> .yk-table-name) {
+  max-width: 460px;
+}
+
+.yk-table tbody tr {
+  cursor: pointer;
+}
+
+.yk-table tbody tr:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+.yk-table tbody tr[data-current="true"] {
+  box-shadow: inset 3px 0 0 var(--borderColor-accent-emphasis);
+}
+
+.yk-table tbody tr[data-selected="true"] {
+  background: var(--control-transparent-bgColor-selected);
+}
+
+.yk-table .yk-table-check {
+  width: 1px;
+  padding-right: 0;
+}
+
+.yk-table input[type="checkbox"],
+.yk-duplicate input[type="checkbox"] {
+  accent-color: var(--bgColor-accent-emphasis);
+  cursor: pointer;
+}
+
+.yk-table .yk-table-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.yk-table .yk-table-end {
+  width: 1px;
+  text-align: right;
+}
+
+.yk-table .yk-table-path {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.yk-table-name {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  min-width: 0;
+}
+
+.yk-table-title {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-table-title:focus-visible,
+.yk-table-open:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.yk-table-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--base-size-4);
+  flex-shrink: 0;
+  padding: 0 var(--base-size-6);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-full);
+  background: none;
+  color: var(--fgColor-muted);
+  font: inherit;
+  font-size: var(--text-body-size-small);
+  cursor: pointer;
+}
+
+.yk-cover.yk-thumb {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--borderRadius-medium);
+}
+
+/* --- the files --------------------------------------------------------------- */
+
+.yk-files-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-16);
+  flex-wrap: wrap;
+  min-height: 34px;
+  margin-bottom: var(--base-size-12);
+}
+
+.yk-files-chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  margin-left: auto;
+}
+
+.yk-file-icon {
+  display: inline-flex;
+  color: var(--fgColor-muted);
+}
+
+.yk-file-folder {
+  color: var(--fgColor-accent);
+}
+
+/* --- rows that can be taken away ------------------------------------------ */
+
+.yk-edit-rows,
+.yk-duplicate {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.yk-edit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-8);
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.yk-edit-row-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yk-grow {
+  flex: 1 1 240px;
+}
+
+.yk-duplicate {
+  padding: var(--base-size-8) 0;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.yk-duplicate-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--base-size-8);
+  padding: var(--base-size-4) 0;
+}
+
+.yk-duplicate-row .yk-link {
+  overflow-wrap: anywhere;
+}

@@ -10,7 +10,9 @@
  * the hosts the plugin named.
  */
 
-import { pressedApiFor, type Api, type AppApi } from "../plugin-host/commands.js";
+import { label, t } from "../i18n/index.js";
+import type { Api, AppApi } from "../plugin-host/commands.js";
+import { pressedApiFor } from "../plugin-host/press.js";
 import type { Loaded } from "../plugin-host/loader.js";
 import { libraryAction } from "../plugin-host/panel.js";
 import type { Manifest } from "../plugin-host/types.js";
@@ -75,7 +77,7 @@ export async function runSwitchedOn(
     onRunning({ action: automatic.action, done: 0, total: 0 });
     try {
       const outcome = await run({
-        api: pressedApiFor(api, app, automatic.hosts),
+        api: pressedApiFor(api, app, { hosts: automatic.hosts }),
         action: automatic.action,
         progress: (done, total) => onRunning({ action: automatic.action, done, total }),
       });
@@ -84,7 +86,7 @@ export async function runSwitchedOn(
         said.push(outcome.summary);
       }
     } catch (error: unknown) {
-      said.push(`${automatic.action} failed: ${error instanceof Error ? error.message : String(error)}`);
+      said.push(`${t("{what} failed", { what: label(automatic.action) })}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   onRunning(undefined);

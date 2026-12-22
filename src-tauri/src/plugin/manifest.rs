@@ -142,6 +142,13 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vocabularies: Vec<String>,
 
+    /// Vocabulary to the kinds of link an object may have to its terms, the
+    /// usual one first: `avatar` to `supports` and `owned`. What a person is
+    /// offered when they point an object at a term; `kind` stays free text in
+    /// storage, so an import may still write another.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub links: BTreeMap<String, Vec<String>>,
+
     /// Extension to the factual properties it brings, so the core holds the
     /// matching and none of the extensions.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -453,6 +460,17 @@ impl Manifest {
             }
         }
 
+        for (vocabulary, kinds) in &self.contributes.links {
+            if !self.contributes.vocabularies.contains(vocabulary) {
+                return Err(ManifestError::Malformed(format!(
+                    "links to {vocabulary:?}, which is not one of this plugin's vocabularies"
+                )));
+            }
+            if kinds.is_empty() || kinds.iter().any(|kind| kind.is_empty() || kind.contains(' ')) {
+                return Err(ManifestError::Malformed(format!("{vocabulary:?} names no usable link")));
+            }
+        }
+
         self.check_settings()?;
 
         for (slot, modules) in [
@@ -672,6 +690,19 @@ mod tests {
     fn a_manifest_that_says_little_reads_as_built_in_and_first_contract() {
         let manifest = Manifest::parse(r#"{"id":"a.b"}"#).expect("parse");
         assert_eq!((manifest.api, manifest.origin), (1, Origin::BuiltIn));
+    }
+
+    #[test]
+    fn links_go_to_a_vocabulary_the_plugin_declares() {
+        let with = |links: &str| {
+            Manifest::parse(&format!(
+                r#"{{"id":"a.b","contributes":{{"vocabularies":["avatar"],"links":{links}}}}}"#
+            ))
+        };
+        assert!(with(r#"{"avatar":["supports","owned"]}"#).is_ok());
+        assert!(with(r#"{"other":["supports"]}"#).is_err());
+        assert!(with(r#"{"avatar":[]}"#).is_err());
+        assert!(with(r#"{"avatar":["is a"]}"#).is_err());
     }
 
     #[test]

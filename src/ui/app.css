@@ -14,39 +14,61 @@ body,
 }
 
 body {
-  background: var(--bgColor-default);
+  background: var(--yk-canvas);
   color: var(--fgColor-default);
 }
 
+/* The sidebar stands the full height; everything else is beside it. */
 .yk-app {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
   height: 100vh;
-  background: var(--bgColor-default);
+  background: var(--yk-canvas);
   color: var(--fgColor-default);
 }
 
-/* --- header ------------------------------------------------------------- */
+.yk-opening {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+}
 
-.yk-header {
+/* --- the sidebar --------------------------------------------------------- */
+
+/* The brand and the places stay; what the current place needs scrolls. */
+.yk-sidebar {
   display: flex;
-  align-items: center;
-  gap: var(--base-size-12);
-  padding: var(--base-size-8) var(--base-size-16);
-  border-bottom: 1px solid var(--borderColor-default);
-  background: var(--bgColor-muted);
-  min-width: 0;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--base-size-8);
+  background: var(--yk-sidebar);
+}
+
+.yk-sidebar-more {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--base-size-8);
+  padding-top: var(--base-size-8);
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.yk-sidebar-end {
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.yk-sidebar-form {
+  padding: 0 var(--base-size-8);
 }
 
 .yk-brand {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--base-size-12);
   min-width: 0;
-  width: 232px;
+  width: 100%;
   flex-shrink: 0;
-  margin: calc(-1 * var(--base-size-4)) 0;
-  padding: var(--base-size-4) var(--base-size-8);
+  padding: var(--base-size-8);
   border: 0;
   border-radius: var(--borderRadius-medium);
   background: none;
@@ -65,7 +87,27 @@ body {
   outline-offset: 0;
 }
 
+.yk-brand > svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.yk-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--borderRadius-medium);
+  flex-shrink: 0;
+}
+
+.yk-brand-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .yk-brand-name {
+  font-family: var(--yk-font-display);
   font-weight: 600;
   font-size: var(--text-title-size-small, 1rem);
   line-height: 1.2;
@@ -80,10 +122,63 @@ body {
   text-overflow: ellipsis;
 }
 
+/* --- beside it: the top bar and the page --------------------------------- */
+
+.yk-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.yk-header {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  padding: var(--base-size-12) var(--base-size-24);
+  min-width: 0;
+}
+
 .yk-search {
   flex: 1 1 auto;
-  max-width: 560px;
-  min-width: 160px;
+  max-width: 480px;
+  min-width: 140px;
+}
+
+.yk-key {
+  padding: 1px var(--base-size-6);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-small);
+  background: var(--bgColor-muted);
+  color: var(--fgColor-muted);
+  font-family: var(--yk-font);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.yk-palette-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  padding: var(--base-size-4) var(--base-size-8);
+  border: 0;
+  border-radius: var(--borderRadius-medium);
+  background: none;
+  color: var(--fgColor-muted);
+  font: inherit;
+  font-size: var(--text-body-size-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.yk-palette-open:hover {
+  background: var(--control-transparent-bgColor-hover);
+  color: var(--fgColor-default);
+}
+
+.yk-palette-open:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
 }
 
 .yk-header-end {
@@ -94,23 +189,6 @@ body {
   flex-shrink: 0;
 }
 
-/* --- body ---------------------------------------------------------------- */
-
-.yk-body {
-  display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
-  min-height: 0;
-}
-
-.yk-sidebar {
-  overflow-y: auto;
-  border-right: 1px solid var(--borderColor-muted);
-  padding: var(--base-size-8) var(--base-size-8) var(--base-size-24);
-  display: flex;
-  flex-direction: column;
-  gap: var(--base-size-8);
-}
-
 .yk-main {
   overflow-y: auto;
   min-width: 0;
@@ -118,34 +196,12 @@ body {
 }
 
 .yk-main-inner {
-  padding: var(--base-size-16) var(--base-size-24) var(--base-size-40);
-  max-width: 1600px;
-}
-
-.yk-section-title {
-  font-size: var(--text-body-size-small, 0.75rem);
-  font-weight: 600;
-  color: var(--fgColor-muted);
-  padding: var(--base-size-8) var(--base-size-8) var(--base-size-4);
-  text-transform: none;
-  margin: 0;
-}
-
-.yk-sidebar-divider {
-  border: 0;
-  border-top: 1px solid var(--borderColor-muted);
-  margin: var(--base-size-4) var(--base-size-8);
+  padding: var(--base-size-4) var(--base-size-24) var(--base-size-40);
+  max-width: 1680px;
 }
 
 .yk-muted {
   color: var(--fgColor-muted);
-}
-
-.yk-banners {
-  display: flex;
-  flex-direction: column;
-  gap: var(--base-size-8);
-  margin-bottom: var(--base-size-16);
 }
 
 .yk-empty {
@@ -153,18 +209,18 @@ body {
 }
 
 /* Narrow windows keep the grid usable: the sidebar gives way first. */
-@media (max-width: 900px) {
-  .yk-body {
-    grid-template-columns: 216px minmax(0, 1fr);
+@media (max-width: 1000px) {
+  .yk-app {
+    grid-template-columns: 212px minmax(0, 1fr);
   }
-  .yk-brand {
-    width: auto;
-  }
-  .yk-brand-root {
+  .yk-palette-open {
     display: none;
   }
+  .yk-header {
+    padding: var(--base-size-8) var(--base-size-16);
+  }
   .yk-main-inner {
-    padding: var(--base-size-12) var(--base-size-16) var(--base-size-32);
+    padding: var(--base-size-4) var(--base-size-16) var(--base-size-32);
   }
 }
 
@@ -278,6 +334,7 @@ body {
 
 .yk-object-title {
   margin: 0;
+  font-family: var(--yk-font-display);
   font-size: var(--text-title-size-large, 2rem);
   line-height: 1.25;
   font-weight: 600;
@@ -358,8 +415,8 @@ body {
 }
 
 .yk-region {
-  border: 1px solid var(--borderColor-default);
-  border-radius: var(--borderRadius-medium);
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
   background: var(--bgColor-default);
   min-width: 0;
 }
@@ -369,23 +426,27 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: var(--base-size-8);
-  padding: var(--base-size-8) var(--base-size-16);
-  border-bottom: 1px solid var(--borderColor-default);
-  background: var(--bgColor-muted);
-  border-radius: var(--borderRadius-medium) var(--borderRadius-medium) 0 0;
+  padding: var(--base-size-16) var(--base-size-20) 0;
 }
 
 .yk-region-head h2 {
   margin: 0;
-  font-size: var(--text-body-size-medium);
+  font-size: var(--text-body-size-large);
   font-weight: 600;
+}
+
+.yk-region-detail {
+  margin: var(--base-size-2) 0 0;
+  max-width: 72ch;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
 }
 
 .yk-region-body {
   display: flex;
   flex-direction: column;
   gap: var(--base-size-12);
-  padding: var(--base-size-12) var(--base-size-16) var(--base-size-16);
+  padding: var(--base-size-12) var(--base-size-20) var(--base-size-20);
   min-width: 0;
 }
 
@@ -425,9 +486,7 @@ body {
   justify-content: space-between;
   gap: var(--base-size-16);
   flex-wrap: wrap;
-  padding-bottom: var(--base-size-12);
-  margin-bottom: var(--base-size-16);
-  border-bottom: 1px solid var(--borderColor-default);
+  margin-bottom: var(--base-size-20);
 }
 
 .yk-page-head-text {
@@ -439,6 +498,7 @@ body {
 
 .yk-page-title {
   margin: 0;
+  font-family: var(--yk-font-display);
   font-size: var(--text-title-size-medium, 1.25rem);
   font-weight: 600;
   line-height: 1.3;
@@ -654,4 +714,32 @@ body {
   overflow-y: auto;
   border: 1px solid var(--borderColor-muted);
   border-radius: var(--borderRadius-medium);
+}
+
+/* --- names: picking one, and the page of one ----------------------------- */
+
+.yk-term-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
+  min-width: 0;
+}
+
+.yk-term-popover {
+  width: 320px;
+  padding: var(--base-size-12);
+}
+
+.yk-term-aliases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--base-size-8);
+  margin-bottom: var(--base-size-24);
+}
+
+.yk-section-heading {
+  margin: 0 0 var(--base-size-12);
+  font-size: var(--text-body-size-large);
+  font-weight: 600;
 }

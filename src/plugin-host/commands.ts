@@ -307,13 +307,17 @@ export interface SettingRow {
 export interface PluginRow {
   readonly id: string;
   readonly directory: string;
+  /** Empty when the manifest does not say; the id then stands for it. */
+  readonly name?: string;
+  readonly version?: string;
+  readonly description?: string;
+  readonly origin?: "built_in" | "installed";
   /** Named in the library's list, or the list is absent and everything runs. */
   readonly enabled: boolean;
   /** Loaded in this session. Differs from `enabled` until the next open. */
   readonly running: boolean;
 }
 
-/** The library, as a settings page describes it. */
 /** A library the picker offers. */
 export interface RecentLibrary {
   readonly path: string;
@@ -325,6 +329,7 @@ export interface RecentLibrary {
   readonly current: boolean;
 }
 
+/** The library, as a settings page describes it. */
 export interface LibraryInfo {
   readonly root: string;
   readonly plugins: readonly PluginRow[];
@@ -412,6 +417,37 @@ export interface Term {
   readonly label: string;
 }
 
+/** One term with everything a person managing the list needs. */
+export interface TermDetail {
+  readonly id: string;
+  readonly label: string;
+  /** Every spelling that resolves to it, its label and id included. */
+  readonly aliases: readonly string[];
+  /** How many objects point at it. */
+  readonly uses: number;
+}
+
+/** What recycling did. */
+export interface Recycled {
+  readonly recycled: number;
+  /** Objects forgotten because nothing of them was left. */
+  readonly forgotten: number;
+}
+
+/** Files with the same content, by size. */
+export interface DuplicateGroup {
+  readonly size: number;
+  readonly paths: readonly string[];
+}
+
+/** Every set of identical files in the library. */
+export interface Duplicates {
+  readonly groups: readonly DuplicateGroup[];
+  /** Bytes that keeping one of each would free. */
+  readonly wasted: number;
+  readonly unreadable: readonly string[];
+}
+
 /** One history entry. */
 export interface HistoryEntry {
   readonly field: string;
@@ -483,6 +519,8 @@ export interface Api {
   objectEdges(id: ObjectId): Promise<Edge[]>;
   termResolve(vocab: string, surface: string): Promise<string | null>;
   termList(vocab: string): Promise<Term[]>;
+  /** The same terms with their other spellings and how much points at each. */
+  termDetails(vocab: string): Promise<TermDetail[]>;
   /**
    * One of the library's settings, or `null`.
    *
@@ -509,23 +547,6 @@ export interface Api {
    */
   unitypackageList(path: string, member?: string | null): Promise<UnityAsset[]>;
   /**
-   * A URL a viewer can render, for one file.
-   *
-   * Not the bytes. The data goes from disk into a `<canvas>` or `<img>`
-   * without passing through plugin JavaScript, so a plugin that can render a
-   * file still cannot read it — which matters because a plugin that can read
-   * and can also call `importPropose` can encode what it read into what it
-   * proposes.
-   */
-  /**
-   * What is on disk, as facts.
-   *
-   * Where an entry is, whether it is a file or a folder, how big. Nothing
-   * about what any of it means: deciding what counts as an object is domain
-   * knowledge, and a plugin submits its conclusion through
-   * {@link Api.importPropose} like any other source.
-   */
-  /**
    * What is on disk, as facts.
    *
    * Paths come back relative to `under`: walking `Clothing` reports
@@ -546,6 +567,15 @@ export interface Api {
    * changes, not when the directory does.
    */
   pathList(): Promise<KnownPath[]>;
+  /**
+   * A URL a viewer can render, for one file.
+   *
+   * Not the bytes. The data goes from disk into a `<canvas>` or `<img>`
+   * without passing through plugin JavaScript, so a plugin that can render a
+   * file still cannot read it — which matters because a plugin that can read
+   * and can also call `importPropose` can encode what it read into what it
+   * proposes.
+   */
   fileUrl(path: string): Promise<string>;
   hashOf(path: string): Promise<string>;
   historyOf(id: ObjectId): Promise<HistoryEntry[]>;
@@ -686,13 +716,8 @@ export interface AppApi {
   /** Put the mounts in a new order. Every mount has to be named. */
   mountOrderSet(order: readonly { readonly namespace: string; readonly instance: number }[]): Promise<void>;
   /**
-   * Store an image, scaled to fit 512 pixels, and make it the object's cover.
-   *
-   * Written to the bare `cover` field, as the person's own choice. Returns
-   * the stored path, which `fileUrl` can serve.
-   */
-  /**
-   * Store a picture as the object's cover. `found` says the application
+   * Store a picture, scaled to fit 512 pixels, as the object's cover, and
+   * return the stored path, which `fileUrl` can serve. `found` says the application
    * picked it, not a person: it is then a source ranked after every plugin's,
    * so a shop's picture fetched later still wins.
    */
@@ -723,6 +748,46 @@ export interface AppApi {
    * the detail names the object and field so a screen can point at it.
    */
   changesApply(set: number): Promise<Applied>;
+
+  /**
+   * Open a file with the system's own program for it. `member` names one
+   * entry of the archive at `path`, copied out first. Lent to a plugin inside
+   * a press, for the extensions it named.
+   */
+  fileOpen(path: string, member?: string | null): Promise<void>;
+  /** Show where something is in the system's file manager. `""` is the root. */
+  fileReveal(path: string): Promise<void>;
+  /** Give a file or folder another name on disk. Returns its new path. */
+  fileRename(path: string, name: string): Promise<string>;
+  /** Put files and folders into another folder. Returns their new paths. */
+  fileMove(paths: readonly string[], into: string): Promise<string[]>;
+  /** Make an empty folder. Returns its path. */
+  folderCreate(under: string, name: string): Promise<string>;
+  /** Bring files in from outside the library. Returns where they landed. */
+  fileBring(from: readonly string[], into: string, take: "copy" | "move"): Promise<string[]>;
+  /** Put files in the recycle bin, forgetting what sat only there if asked. */
+  fileRecycle(paths: readonly string[], forget: boolean): Promise<Recycled>;
+  /** Find identical files at least this large. Reads the library's content. */
+  fileDuplicates(smallest: number): Promise<Duplicates>;
+
+  /** Add a term to a vocabulary. */
+  termCreate(vocab: string, label: string): Promise<Term>;
+  /** Call it something else; the old name still finds it. */
+  termRename(vocab: string, id: string, label: string): Promise<void>;
+  termAliasAdd(vocab: string, id: string, surface: string): Promise<void>;
+  termAliasRemove(vocab: string, surface: string): Promise<void>;
+  /** Make one term of two. Everything pointing at `from` points at `into`. */
+  termMerge(vocab: string, from: string, into: string): Promise<void>;
+  /** Remove a term and every link to it. */
+  termForget(vocab: string, id: string): Promise<void>;
+
+  /** Install a plugin from a folder or an archive. Runs at the next start. */
+  pluginInstall(from: string): Promise<Manifest>;
+  pluginRemove(id: string): Promise<void>;
+  /** Show the folder installed plugins live in. */
+  pluginFolderOpen(): Promise<void>;
+  /** Start the application again. Does not resolve. */
+  appRestart(): Promise<void>;
 }
 
 /** Build the surface the application's own UI uses. */
@@ -778,6 +843,26 @@ export function appApiFor(invoke: Invoke): AppApi {
       invoke(handlerName("changes.accept.all"), { set, accepted }) as Promise<number>,
     changesApply: (set) =>
       invoke(handlerName("changes.apply"), { set }) as Promise<Applied>,
+    fileOpen: (path, member = null) => invoke(handlerName("file.open"), { path, member }) as Promise<void>,
+    fileReveal: (path) => invoke(handlerName("file.reveal"), { path }) as Promise<void>,
+    fileRename: (path, name) => invoke(handlerName("file.rename"), { path, name }) as Promise<string>,
+    fileMove: (paths, into) => invoke(handlerName("file.move"), { paths, into }) as Promise<string[]>,
+    folderCreate: (under, name) => invoke(handlerName("folder.create"), { under, name }) as Promise<string>,
+    fileBring: (from, into, take) => invoke(handlerName("file.bring"), { from, into, take }) as Promise<string[]>,
+    fileRecycle: (paths, forget) => invoke(handlerName("file.recycle"), { paths, forget }) as Promise<Recycled>,
+    fileDuplicates: (smallest) => invoke(handlerName("file.duplicates"), { smallest }) as Promise<Duplicates>,
+    termCreate: (vocab, label) => invoke(handlerName("term.create"), { vocab, label }) as Promise<Term>,
+    termRename: (vocab, id, label) => invoke(handlerName("term.rename"), { vocab, id, label }) as Promise<void>,
+    termAliasAdd: (vocab, id, surface) =>
+      invoke(handlerName("term.alias.add"), { vocab, id, surface }) as Promise<void>,
+    termAliasRemove: (vocab, surface) =>
+      invoke(handlerName("term.alias.remove"), { vocab, surface }) as Promise<void>,
+    termMerge: (vocab, from, into) => invoke(handlerName("term.merge"), { vocab, from, into }) as Promise<void>,
+    termForget: (vocab, id) => invoke(handlerName("term.forget"), { vocab, id }) as Promise<void>,
+    pluginInstall: (from) => invoke(handlerName("plugin.install"), { from }) as Promise<Manifest>,
+    pluginRemove: (id) => invoke(handlerName("plugin.remove"), { id }) as Promise<void>,
+    pluginFolderOpen: () => invoke(handlerName("plugin.folder.open"), {}) as Promise<void>,
+    appRestart: () => invoke(handlerName("app.restart"), {}) as Promise<void>,
   };
 }
 
@@ -802,6 +887,7 @@ export function apiFor(invoke: Invoke): Api {
     objectEdges: (id) => call("object.edges", { id }),
     termResolve: (vocab, surface) => call("term.resolve", { vocab, surface }),
     termList: (vocab) => call("term.list", { vocab }),
+    termDetails: (vocab) => call("term.details", { vocab }),
     settingGet: (key) => call("setting.get", { key }),
     termVocabularies: () => call("term.vocabularies", {}),
     termObjects: (vocab, term) => call("term.objects", { vocab, term }),
@@ -815,49 +901,5 @@ export function apiFor(invoke: Invoke): Api {
     importPropose: (label, document) => call("import.propose", { label, document }),
     changesPending: () => call("changes.pending", {}),
     changesEntries: (set) => call("changes.entries", { set }),
-  };
-}
-
-/**
- * The api a plugin is handed while an action a person pressed is running.
- *
- * The ordinary api plus the network. `docs.yml` says the network is reached
- * when the user presses a button; a plugin is not a button, so `http.get` is
- * not on the plugin list, and the host lends it here for the duration of a
- * press, to the hosts the plugin's manifest named and no other. A panel
- * drawing is not a press and gets the ordinary api.
- */
-export interface PressedApi extends Api {
-  httpGet(url: string): Promise<Fetched>;
-  coverFetch(url: string): Promise<string>;
-}
-
-/**
- * Whether a URL's host is one a manifest named.
- *
- * `booth.pm` matches itself; `*.booth.pm` matches any one or more labels
- * before it and not `booth.pm` itself. Only https: a plugin told something
- * came from a shop should have heard it from the shop.
- */
-export function hostAllowed(hosts: readonly string[], url: string): boolean {
-  const match = /^https:\/\/([^/?#]+)/i.exec(url);
-  if (!match) return false;
-  const host = (match[1] ?? "").split("@").pop()?.split(":")[0]?.toLowerCase() ?? "";
-  if (host === "") return false;
-  return hosts.some((pattern) => {
-    const wanted = pattern.toLowerCase();
-    if (wanted.startsWith("*.")) return host.endsWith(wanted.slice(1)) && host !== wanted.slice(2);
-    return host === wanted;
-  });
-}
-
-/** The lent api, for one plugin's press. */
-export function pressedApiFor(api: Api, app: AppApi, hosts: readonly string[]): PressedApi {
-  const refuse = (url: string): Error =>
-    new Error(`${url} is not on a host this plugin may reach (${hosts.length === 0 ? "none named" : hosts.join(", ")})`);
-  return {
-    ...api,
-    httpGet: (url) => (hostAllowed(hosts, url) ? app.httpGet(url) : Promise.reject(refuse(url))),
-    coverFetch: (url) => (hostAllowed(hosts, url) ? app.coverFetch(url) : Promise.reject(refuse(url))),
   };
 }

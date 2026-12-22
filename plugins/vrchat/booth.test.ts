@@ -2,7 +2,8 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { ObjectActionProps } from "../../src/plugin-host/panel.js";
 import { runObjectAction } from "./actions.js";
-import { hostAllowed, type FlatObject } from "../../src/plugin-host/commands.js";
+import type { FlatObject } from "../../src/plugin-host/commands.js";
+import { hostAllowed } from "../../src/plugin-host/press.js";
 import manifest from "./manifest.json";
 import { listingFrom, listingUrl, listingValues, sameShop, shopMismatch, yen } from "./booth.js";
 

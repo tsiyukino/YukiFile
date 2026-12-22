@@ -6,13 +6,12 @@ import {
   apiFor,
   appApiFor,
   handlerName,
-  hostAllowed,
   methodName,
-  pressedApiFor,
   type Api,
   type AppApi,
   type Invoke,
 } from "./commands.js";
+import { hostAllowed, pressedApiFor } from "./press.js";
 
 /**
  * The command names in `plugin::commands::ALLOWED`, read from the Rust source.
@@ -258,7 +257,7 @@ describe("the network is lent to a press, for named hosts", () => {
 
   test("the lent api refuses a host the manifest did not name before any request", async () => {
     const httpGet = vi.fn(async () => ({ status: 200, body: "" }));
-    const pressed = pressedApiFor({} as Api, { httpGet } as unknown as AppApi, ["booth.pm"]);
+    const pressed = pressedApiFor({} as Api, { httpGet } as unknown as AppApi, { hosts: ["booth.pm"] });
 
     await expect(pressed.httpGet("https://gumroad.com/l/x")).rejects.toThrow(/not on a host this plugin may reach/);
     expect(httpGet).not.toHaveBeenCalled();

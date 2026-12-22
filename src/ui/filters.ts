@@ -7,7 +7,9 @@
  * is.
  */
 
+import { label, t, word } from "../i18n/index.js";
 import type { Filter, ObjectId } from "../plugin-host/commands.js";
+import type { Shown } from "../plugin-host/panel.js";
 import type { Manifest } from "../plugin-host/types.js";
 
 /** A filter with every part spelled out, which is what the shell holds. */
@@ -101,6 +103,11 @@ export function onlyField(field: string, value: string | null): Narrowing {
   return { ...NOTHING, fields: [{ field, value }] };
 }
 
+/** What a plugin's page asked the grid to show. */
+export function showing(what: Shown): Narrowing {
+  return { ...NOTHING, fields: what.fields ?? [], terms: what.terms ?? [] };
+}
+
 /** What the sidebar offers: every plugin's facets and vocabularies, once each. */
 export function facetsOf(plugins: readonly Manifest[]): { fields: string[]; vocabularies: string[] } {
   const fields: string[] = [];
@@ -116,15 +123,9 @@ export function facetsOf(plugins: readonly Manifest[]): { fields: string[]; voca
   return { fields, vocabularies };
 }
 
-/** `category` as a heading: `Category`. */
-export function headingFor(name: string): string {
-  if (name === "") return name;
-  return name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, " ");
-}
-
 /** A field value as the sidebar shows it. `null` is the objects showing none. */
 export function valueLabel(value: string | null): string {
-  return value ?? "Not set";
+  return value === null ? t("Not set") : word(value);
 }
 
 /** One chosen thing, as a removable chip above the grid. */
@@ -150,21 +151,21 @@ export function chipsOf(narrowing: Narrowing, labels: ReadonlyMap<string, string
   for (const property of narrowing.properties) {
     chips.push({
       key: `property:${property}`,
-      label: `Type: ${property}`,
+      label: `${t("Type")}: ${word(property)}`,
       remove: (n) => toggleProperty(n, property),
     });
   }
   for (const { field, value } of narrowing.fields) {
     chips.push({
       key: `field:${field}:${value ?? "\u0000"}`,
-      label: `${headingFor(field)}: ${valueLabel(value)}`,
+      label: `${label(field)}: ${valueLabel(value)}`,
       remove: (n) => toggleField(n, field, value),
     });
   }
   for (const { vocab, term } of narrowing.terms) {
     chips.push({
       key: `term:${vocab}:${term}`,
-      label: `${headingFor(vocab)}: ${labels.get(`${vocab}:${term}`) ?? term}`,
+      label: `${label(vocab)}: ${labels.get(`${vocab}:${term}`) ?? term}`,
       remove: (n) => toggleTerm(n, vocab, term),
     });
   }

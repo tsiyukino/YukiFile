@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import type { Api, Filter, Sort, Summary } from "../plugin-host/commands.js";
-import type { CardSize } from "./Card.js";
 import { NOTHING, toggleField, type Narrowing } from "./filters.js";
-import { ObjectGrid, PAGE, type Crumb } from "./ObjectGrid.js";
+import { ObjectGrid, type Crumb, type Layout } from "./ObjectGrid.js";
+import { PAGE } from "./useObjects.js";
 
 function row(id: string, over: Partial<Summary> = {}): Summary {
   return { id, name: `object ${id}`, path: `folder/${id}.txt`, kind: "file", cover: null, children: 0, ...over };
@@ -51,7 +51,7 @@ interface Shown {
   onNarrow?: (narrowing: Narrowing) => void;
   onChoose?: (id: string) => void;
   onSort?: (sort: Sort) => void;
-  onSize?: (size: CardSize) => void;
+  onSize?: (size: Layout) => void;
   current?: string;
   choosing?: Choosing;
 }

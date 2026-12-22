@@ -1,56 +1,25 @@
 /**
  * The application shell.
  *
- * Gathers what every page needs and cannot fetch for itself -- the plugin
- * manifests, their loaded modules, the library's mount order -- and lays the
- * window out: a header, a sidebar, and the page.
+ * Holds where a person is and what they are looking at, and lays the window
+ * out: the sidebar, the bar along the top, and the page. What each part does
+ * lives with the part; what is here is how they reach each other.
  *
- * # Header, sidebar, page
+ * # An object's page sits over its place, not instead of it
  *
- * The header holds what applies everywhere: the search box, the review
- * count, the Library menu (scans, rescan, import and export) and settings.
- * The sidebar switches between the four ways into the library -- the grid,
- * the disk, the vocabularies, what is waiting for review -- and under that
- * holds whatever the current one needs: the grid's filters, the term list,
- * the change sets.
- *
- * The page is the grid by default. `2026-09-01_ui-primer-not-github-clone.md`
- * says thumbnails are the main view and the review screens a list; both are
- * here, on the same tokens.
- *
- * # An object page sits over its view, not instead of it
- *
- * Choosing an object hides the view and shows the object; Back shows the view
- * again exactly as it was -- the same grouping, the same filters, the same
- * scroll. The view is hidden rather than unmounted for that reason: a grid
+ * Choosing an object hides the place and shows the object; Back shows the
+ * place again exactly as it was -- the same grouping, the same filters, the
+ * same scroll. It is hidden rather than unmounted for that reason: a grid
  * that re-read itself on the way back would land a person on the first page
  * of results having opened something from the fifth.
  */
 
-import {
-  Banner,
-  Button,
-  CounterLabel,
-  Heading,
-  IconButton,
-  NavList,
-  Spinner,
-  Stack,
-  TextInput,
-} from "@primer/react";
-import {
-  ArrowLeftIcon,
-  CheckCircleIcon,
-  FileDirectoryIcon,
-  GearIcon,
-  ImageIcon,
-  SearchIcon,
-  TagIcon,
-  XCircleFillIcon,
-} from "@primer/octicons-react";
+import { Button, Heading, NavList, Spinner, Stack } from "@primer/react";
+import { ArrowLeftIcon, FileSymlinkFileIcon, KebabHorizontalIcon, TrashIcon } from "@primer/octicons-react";
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { t, type Language } from "../i18n/index.js";
 import {
   apiFor,
   appApiFor,
@@ -61,29 +30,42 @@ import {
   type PathAt,
   type Sort,
 } from "../plugin-host/commands.js";
-import { loadAll, type Loaded } from "../plugin-host/loader.js";
-import type { Mount } from "../plugin-host/slots.js";
-import type { Manifest } from "../plugin-host/types.js";
+import { pressFor } from "../plugin-host/press.js";
+import { columnsOf } from "../plugin-host/slots.js";
 import { AddObject } from "./AddObject.js";
-import { runSwitchedOn, type Running } from "./automatic.js";
+import { useAsk } from "./ask.js";
 import { SelectionBar } from "./Bulk.js";
-import { CARD_SIZE, type CardSize } from "./Card.js";
-import { DiskBrowser } from "./DiskBrowser.js";
+import type { Command, Report } from "./command.js";
+import { vocabulariesOf } from "./edit.js";
+import { Files } from "./Files.js";
+import { bringFiles, moveFiles, recycleFiles } from "./fileWork.js";
 import { FilterSidebar } from "./FilterSidebar.js";
-import { facetsOf, NOTHING, onlyField, onlyTerm, withText, type Narrowing } from "./filters.js";
-import { ForgetButton } from "./Forget.js";
-import { dialogs, invoke } from "./invoke.js";
-import { LibraryMenu, type Report } from "./LibraryMenu.js";
+import { facetsOf, NOTHING, onlyField, onlyTerm, showing, withText, type Narrowing } from "./filters.js";
+import { dialogs, invoke, onFilesDropped, pluginUrl } from "./invoke.js";
 import { LibrarySwitcher } from "./LibrarySwitcher.js";
-import { ObjectGrid, type Crumb } from "./ObjectGrid.js";
-import { fallbackTitle, ObjectPage } from "./ObjectPage.js";
+import { useLibraryWork } from "./libraryWork.js";
+import { CommandMenu } from "./Menu.js";
+import { layoutFrom, LAYOUT, ObjectGrid, type Crumb, type Layout } from "./ObjectGrid.js";
+import { ObjectPage } from "./ObjectPage.js";
+import { fileCommands, type ObjectWork } from "./objectWork.js";
+import { Palette } from "./Palette.js";
+import { placeOf, placesWith, settingsPlace, type Place } from "./places.js";
+import { viewsOf } from "./plugins.js";
 import { describe } from "./problem.js";
 import { ReviewList, ReviewPage } from "./Review.js";
-import { Settings } from "./Settings.js";
-import type { ThemePreference } from "./theme.js";
+import { Settings, SETTINGS_SECTIONS, type SettingsSection } from "./Settings.js";
+import { Sidebar } from "./Sidebar.js";
 import { TermList, TermPage, type TermRef } from "./Terms.js";
-
-export { libraryActionsOf } from "./LibraryMenu.js";
+import type { ThemePreference } from "./theme.js";
+import { Tidy } from "./Tidy.js";
+import { Toast } from "./Toast.js";
+import { TopBar } from "./TopBar.js";
+import { useAutomatic } from "./useAutomatic.js";
+import { useDrop } from "./useDrop.js";
+import { useKeys } from "./useKeys.js";
+import { useLibrary } from "./useLibrary.js";
+import { useObjectMenu } from "./useObjectMenu.js";
+import { fallbackTitle } from "./words.js";
 
 /** The API every panel is handed, wired to the real Tauri bridge. */
 export const api: Api = apiFor(invoke);
@@ -96,144 +78,167 @@ export const api: Api = apiFor(invoke);
  */
 export const app: AppApi = appApiFor(invoke);
 
-/** The ways into the library the sidebar switches between. */
-export type View = "library" | "disk" | "terms" | "review" | "settings";
-
-/** What the shell gathers before a page can draw. */
-export interface Context {
-  readonly plugins: readonly Manifest[];
-  readonly loaded: readonly Loaded[];
-  readonly mounts: readonly Mount[];
-  /** How many objects the library holds. */
-  readonly total: number;
-  /** How many change sets are waiting for a person. */
-  readonly pending: number;
-}
-
 export interface AppProps {
   /** The theme setting changed; the window should follow at once. */
-  readonly onTheme?: ((preference: ThemePreference) => void) | undefined;
+  readonly onTheme?: (preference: ThemePreference) => void;
+  readonly onLanguage?: (language: Language) => void;
 }
 
-
-function sizeFrom(stored: string | null): CardSize {
-  return stored === "small" || stored === "large" ? stored : "medium";
+/** The object on the page, read again when the library changes. */
+function useObject(id: ObjectId | undefined, generation: number, onFailed: (error: unknown) => void): FlatObject | undefined {
+  const [object, setObject] = useState<FlatObject | undefined>(undefined);
+  useEffect(() => {
+    if (id === undefined) return;
+    let live = true;
+    api
+      .objectFlat(id)
+      .then((next) => {
+        if (live) setObject(next);
+      })
+      .catch((error: unknown) => {
+        if (live) onFailed(error);
+      });
+    return () => {
+      live = false;
+    };
+    // Generation too: an edit changes the object without changing which it is.
+  }, [id, generation]);
+  return object?.id === id ? object : undefined;
 }
 
-/** True when a key press is being typed into something. */
-function typing(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-}
-
-export function App({ onTheme }: AppProps = {}): React.JSX.Element {
-  const [context, setContext] = useState<Context | undefined>(undefined);
-  const [problem, setProblem] = useState<string | undefined>(undefined);
+export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
+  const { context, problem, generation, refresh } = useLibrary(api, pluginUrl);
   const [root, setRoot] = useState<string | undefined>(undefined);
+  const [report, setReport] = useState<Report | undefined>(undefined);
+  const [palette, setPalette] = useState(false);
 
-  // Bumped when the library changes: a scan, an add, a forget. Clearing the
-  // context alone left a spinner nothing would ever replace: the effect ran
-  // once and had no reason to run again, so "reload" meant "show the loading
-  // state forever".
-  const [generation, setGeneration] = useState(0);
-
-  const [view, setView] = useState<View>("library");
-
-  // The object on the page, over whichever view it was opened from.
+  // Where the person is, and the object open over it.
+  const [place, setPlace] = useState<Place>("library");
   const [chosen, setChosen] = useState<ObjectId | undefined>(undefined);
-  const [shown, setShown] = useState<FlatObject | undefined>(undefined);
   // The last object opened, so the grid can mark where the person was.
   const [last, setLast] = useState<ObjectId | undefined>(undefined);
 
-  // The grid's state, kept here so an object page cannot lose it.
+  // Each place's own state, kept here so that leaving does not lose it.
   const [narrowing, setNarrowing] = useState<Narrowing>(NOTHING);
   const [typed, setTyped] = useState("");
   const [trail, setTrail] = useState<readonly Crumb[]>([]);
   const [sort, setSort] = useState<Sort>("name");
-  const [size, setSize] = useState<CardSize>("medium");
+  const [layout, setLayout] = useState<Layout>("medium");
   const [labels, setLabels] = useState<ReadonlyMap<string, string>>(new Map());
-  // The cards chosen for a change to many at once. Kept across pages,
-  // filters and opened objects, so a selection can be gathered from several
-  // searches; Escape or Clear lets go of it.
   const [selected, setSelected] = useState<ReadonlySet<ObjectId>>(new Set());
-
-  // Something on disk a person is in the middle of making an object of.
+  const [folder, setFolder] = useState<readonly string[]>([]);
   const [adding, setAdding] = useState<PathAt | undefined>(undefined);
-  // The change set under review.
   const [reviewing, setReviewing] = useState<number | undefined>(undefined);
-  // The term on the page.
   const [term, setTerm] = useState<TermRef | undefined>(undefined);
-
-  const [report, setReport] = useState<Report | undefined>(undefined);
-
-  // Actions a person switched on to run by themselves (`automatic.ts`):
-  // bumped to ask for a run, with what is running now for the header.
-  const [autoTick, setAutoTick] = useState(0);
-  const [running, setRunning] = useState<Running | undefined>(undefined);
-  const autoBusy = useRef(false);
-  const autoAgain = useRef(false);
-  const contextRef = useRef<Context | undefined>(undefined);
-  contextRef.current = context;
-  const ready = context !== undefined;
+  const [section, setSection] = useState<SettingsSection>("general");
 
   const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  // Where each view was scrolled to when an object was opened over it.
-  const scrolls = useRef(new Map<View, number>());
+  // Where each place was scrolled to when an object was opened over it.
+  const scrolls = useRef(new Map<Place, number>());
 
-  useEffect(() => {
-    if (!chosen) {
-      setShown(undefined);
-      return;
-    }
+  const automatic = useAutomatic(api, app, context, (done) => {
+    setReport(done);
+    refresh();
+  });
+  /** The library took something in: read it again, and see to what is automatic. */
+  const tookIn = (): void => {
+    refresh();
+    automatic.kick();
+  };
 
-    let current = true;
-    api
-      .objectFlat(chosen)
-      .then((object) => {
-        if (current) setShown(object);
-      })
-      .catch((error: unknown) => {
-        if (current) setReport({ tone: "critical", title: "That object could not be opened", detail: describe(error) });
-        if (current) setChosen(undefined);
-      });
+  const { ask, element: question } = useAsk(api);
+  const plugins = context?.plugins ?? [];
+  const loaded = context?.loaded ?? [];
+  const work: ObjectWork = {
+    api,
+    app,
+    ask,
+    plugins,
+    loaded,
+    mounts: context?.mounts ?? [],
+    onReport: setReport,
+    onChanged: refresh,
+    onGone: (id) => {
+      if (chosen === id) setChosen(undefined);
+      refresh();
+    },
+  };
+  const libraryWork = useLibraryWork({ api, app, dialogs, plugins, loaded, onReport: setReport, onChanged: tookIn });
 
-    return () => {
-      current = false;
+  const shown = useObject(chosen, generation, (error) => {
+    setReport({ tone: "critical", title: t("That object could not be opened"), detail: describe(error) });
+    setChosen(undefined);
+  });
+
+  /** Show an object over where the person is. */
+  const open = (id: ObjectId): void => {
+    if (main.current && chosen === undefined) scrolls.current.set(place, main.current.scrollTop);
+    setChosen(id);
+    setLast(id);
+  };
+  const go = (next: Place): void => {
+    setChosen(undefined);
+    setPlace(next);
+  };
+  const narrow = (next: Narrowing): void => {
+    setNarrowing(next);
+    setTyped(next.text);
+    go("library");
+  };
+  /** Show only this, from the top: what following a link means. */
+  const only = (next: Narrowing): void => {
+    setTrail([]);
+    narrow(next);
+  };
+  const type = (next: string): void => {
+    setTyped(next);
+    // Searching is looking at the grid, wherever the person was.
+    go("library");
+  };
+  const showTerm = (next: TermRef): void => {
+    setTerm(next);
+    go("names");
+  };
+
+  const { menu, element: objectMenu } = useObjectMenu(work, {
+    onOpen: open,
+    onSelect: (id) => setSelected((held) => new Set([...held, id])),
+  });
+
+  const dropping = useDrop(onFilesDropped, (paths) => {
+    const bring = async (): Promise<void> => {
+      const into =
+        place === "files"
+          ? folder.join("/")
+          : await ask.folder({ title: t("Bring them into…"), action: t("Copy here") });
+      if (into === undefined) return;
+      if (await bringFiles(work, paths, into)) {
+        setFolder(into === "" ? [] : into.split("/"));
+        go("files");
+      }
     };
-    // Generation too: an edit changes the object on screen without changing
-    // which object it is, and the page has to show the new value.
-  }, [chosen, generation]);
+    void bring();
+  });
 
-  useEffect(() => {
-    let current = true;
-    setProblem(undefined);
+  useKeys({
+    onSearch: () => search.current?.focus(),
+    onPalette: () => setPalette(true),
+    onEscape: () => {
+      if (chosen !== undefined) setChosen(undefined);
+      else setSelected((held) => (held.size === 0 ? held : new Set()));
+    },
+  });
 
-    // The old context stays up while the new one is read. Clearing it would
-    // unmount the views, and a person who just added one file three folders
-    // down would find the browser back at the root.
-    gather(api)
-      .then((next) => {
-        if (current) setContext(next);
-      })
-      .catch((error: unknown) => {
-        if (current) setProblem(describe(error));
-      });
-
-    return () => {
-      current = false;
-    };
-  }, [generation]);
-
-  // Once: where the library is, and how large the person likes the cards.
+  // Once: where the library is, and how the person likes it drawn.
   useEffect(() => {
     app
       .libraryInfo()
       .then((info) => setRoot(info.root))
       .catch(() => undefined);
     api
-      .settingGet(CARD_SIZE)
-      .then((stored) => setSize(sizeFrom(stored)))
+      .settingGet(LAYOUT)
+      .then((stored) => setLayout(layoutFrom(stored)))
       .catch(() => undefined);
   }, []);
 
@@ -246,55 +251,10 @@ export function App({ onTheme }: AppProps = {}): React.JSX.Element {
     return () => clearTimeout(timer);
   }, [typed]);
 
-  // Once the library is open, and again whenever something may have brought
-  // in work for them: a scan, an import, an added object, a switch turned on.
-  // A run asked for while one is going is folded into one more after it.
-  useEffect(() => {
-    const held = contextRef.current;
-    if (!ready || !held) return;
-    if (autoBusy.current) {
-      autoAgain.current = true;
-      return;
-    }
-    autoBusy.current = true;
-    runSwitchedOn(api, app, held.plugins, held.loaded, setRunning)
-      .then((outcome) => {
-        if (!outcome.changed) return;
-        setReport({ tone: "success", title: "Done automatically", detail: outcome.said.join(" · ") });
-        setGeneration((n) => n + 1);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        autoBusy.current = false;
-        if (autoAgain.current) {
-          autoAgain.current = false;
-          setAutoTick((n) => n + 1);
-        }
-      });
-  }, [ready, autoTick]);
-
-  // "/" finds the search box from anywhere that is not itself a text field.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === "/" && !typing(event.target) && !event.metaKey && !event.ctrlKey) {
-        event.preventDefault();
-        search.current?.focus();
-      }
-      // Escape lets go of a selection, unless a dialog or a field has it.
-      if (event.key === "Escape" && !typing(event.target) && !document.querySelector("[role=dialog]")) {
-        setSelected((held) => (held.size === 0 ? held : new Set()));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  // An object opens at its top; closing it puts the view back where it was.
+  // An object opens at its top; closing it puts the place back where it was.
   useLayoutEffect(() => {
-    const scroller = main.current;
-    if (!scroller) return;
-    scroller.scrollTop = chosen ? 0 : (scrolls.current.get(view) ?? 0);
-    // Only on opening and closing an object, not on every view change.
+    if (main.current) main.current.scrollTop = chosen === undefined ? (scrolls.current.get(place) ?? 0) : 0;
+    // Only on opening and closing an object, not on every change of place.
   }, [chosen]);
 
   if (problem) {
@@ -305,324 +265,196 @@ export function App({ onTheme }: AppProps = {}): React.JSX.Element {
       </Stack>
     );
   }
-
   if (!context) {
     return (
-      <div className="yk-app" style={{ placeItems: "center" }}>
-        <Spinner aria-label="Opening the library" />
+      <div className="yk-opening">
+        <Spinner aria-label={t("Opening the library")} />
       </div>
     );
   }
 
-  const refresh = (): void => setGeneration((n) => n + 1);
-
-  // The library took in something new; switched-on actions may have work.
-  const kick = (): void => setAutoTick((n) => n + 1);
-
-  // The library changed under the page: an object was added or forgotten, or
-  // a scan ran. Re-read everything; an object that was forgotten closes.
-  const changed = (): void => {
-    setChosen(undefined);
-    refresh();
-  };
-
-  /** Show an object over the current view. */
-  const open = (id: ObjectId): void => {
-    if (main.current && !chosen) scrolls.current.set(view, main.current.scrollTop);
-    setChosen(id);
-    setLast(id);
-  };
-
-  const close = (): void => setChosen(undefined);
-
-  const go = (next: View): void => {
-    setChosen(undefined);
-    setView(next);
-  };
-
-  const narrow = (next: Narrowing): void => {
-    setNarrowing(next);
-    setTyped(next.text);
-    setChosen(undefined);
-    setView("library");
-  };
-
+  const views = viewsOf(plugins, loaded);
+  const view = views.find((candidate) => placeOf(candidate) === place);
+  const places = placesWith(views);
   // What a card says under its name: whatever the plugins filter by.
-  const detail = facetsOf(context.plugins);
+  const detail = facetsOf(plugins);
 
-  const chooseSize = (next: CardSize): void => {
-    setSize(next);
-    app.settingSet(CARD_SIZE, next).catch(() => undefined);
-  };
+  /** The files of everything selected, for work on the disk. */
+  const selectedPaths = async (): Promise<string[]> =>
+    (await api.pathList()).filter((known) => selected.has(known.object)).map((known) => known.path);
+  const onSelection = (run: typeof moveFiles): void =>
+    void selectedPaths()
+      .then((paths) => (paths.length > 0 ? run(work, paths) : false))
+      .then((done) => {
+        if (done) setSelected(new Set());
+      })
+      .catch((error: unknown) => setReport({ tone: "critical", title: t("Nothing was changed"), detail: describe(error) }));
+
+  const paletteCommands: Command[] = [
+    ...[...places, settingsPlace()].map((row) => ({
+      key: `go:${row.place}`,
+      group: "go",
+      label: row.label,
+      icon: row.icon,
+      run: () => go(row.place),
+    })),
+    ...libraryWork.commands,
+  ];
 
   return (
     <div className="yk-app">
-      <header className="yk-header">
-        <LibrarySwitcher app={app} dialogs={dialogs} root={root} />
-
-        <div className="yk-search">
-          <TextInput
-            ref={search}
-            block
-            leadingVisual={SearchIcon}
-            placeholder="Search the library  ( / )"
-            aria-label="Search the library"
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value);
-              // Searching is looking at the grid, wherever the person was.
-              setChosen(undefined);
-              setView("library");
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setTyped("");
-                (event.target as HTMLInputElement).blur();
-              }
-            }}
-            {...(typed !== ""
-              ? {
-                  trailingAction: (
-                    <TextInput.Action aria-label="Clear the search" icon={XCircleFillIcon} onClick={() => setTyped("")} />
-                  ),
-                }
-              : {})}
+      <Sidebar
+        brand={<LibrarySwitcher app={app} dialogs={dialogs} root={root} />}
+        places={places}
+        settings={settingsPlace()}
+        current={place}
+        counts={{ library: context.total, review: context.pending }}
+        onGo={(next) => {
+          // Library from Library is the way home: back to the top of the tree.
+          if (next === "library" && place === "library" && chosen === undefined) setTrail([]);
+          go(next);
+        }}
+      >
+        {place === "library" && (
+          <FilterSidebar
+            api={api}
+            plugins={plugins}
+            narrowing={narrowing}
+            onNarrow={narrow}
+            onLabels={setLabels}
+            generation={generation}
           />
-        </div>
-
-        <div className="yk-header-end">
-          {running && (
-            <span className="yk-auto" role="status">
-              <Spinner size="small" />
-              {running.action}
-              {running.total > 0 && ` ${running.done}/${running.total}`}
-            </span>
-          )}
-          {context.pending > 0 && (
-            <Button
-              leadingVisual={CheckCircleIcon}
-              count={context.pending}
-              onClick={() => go("review")}
-            >
-              Review
-            </Button>
-          )}
-          <LibraryMenu
+        )}
+        {place === "names" && (
+          <TermList
             api={api}
             app={app}
-            dialogs={dialogs}
-            plugins={context.plugins}
-            loaded={context.loaded}
-            onReport={setReport}
-            onChanged={() => {
-              refresh();
-              kick();
+            declared={vocabulariesOf(plugins)}
+            generation={generation}
+            selected={term}
+            onSelect={showTerm}
+            onChanged={refresh}
+          />
+        )}
+        {place === "review" && (
+          <ReviewList
+            api={api}
+            generation={generation}
+            selected={reviewing}
+            onSelect={(set) => {
+              setChosen(undefined);
+              setReviewing(set);
             }}
           />
-          <IconButton
-            icon={GearIcon}
-            aria-label="Settings"
-            variant={view === "settings" ? "primary" : "default"}
-            onClick={() => go(view === "settings" ? "library" : "settings")}
-          />
-        </div>
-      </header>
+        )}
+        {place === "settings" && (
+          <NavList aria-label={t("Settings sections")}>
+            {SETTINGS_SECTIONS.map((offered) => (
+              <NavList.Item
+                key={offered.id}
+                href="#"
+                aria-current={section === offered.id ? "page" : false}
+                onClick={(event: React.MouseEvent) => {
+                  event.preventDefault();
+                  setChosen(undefined);
+                  setSection(offered.id);
+                }}
+              >
+                {t(offered.label)}
+              </NavList.Item>
+            ))}
+          </NavList>
+        )}
+      </Sidebar>
 
       <div className="yk-body">
-        <nav className="yk-sidebar" aria-label="Library">
-          <NavList aria-label="Views">
-            <NavList.Item
-              href="#"
-              aria-current={view === "library" ? "page" : false}
-              onClick={(event: React.MouseEvent) => {
-                event.preventDefault();
-                // Library from Library is the way home: out of the object,
-                // back to the top of the tree.
-                if (view === "library" && !chosen) setTrail([]);
-                go("library");
-              }}
-            >
-              <NavList.LeadingVisual>
-                <ImageIcon />
-              </NavList.LeadingVisual>
-              Library
-              <NavList.TrailingVisual>
-                <CounterLabel>{context.total}</CounterLabel>
-              </NavList.TrailingVisual>
-            </NavList.Item>
-            <NavList.Item
-              href="#"
-              aria-current={view === "disk" ? "page" : false}
-              onClick={(event: React.MouseEvent) => {
-                event.preventDefault();
-                go("disk");
-              }}
-            >
-              <NavList.LeadingVisual>
-                <FileDirectoryIcon />
-              </NavList.LeadingVisual>
-              Disk
-            </NavList.Item>
-            <NavList.Item
-              href="#"
-              aria-current={view === "terms" ? "page" : false}
-              onClick={(event: React.MouseEvent) => {
-                event.preventDefault();
-                go("terms");
-              }}
-            >
-              <NavList.LeadingVisual>
-                <TagIcon />
-              </NavList.LeadingVisual>
-              Terms
-            </NavList.Item>
-            <NavList.Item
-              href="#"
-              aria-current={view === "review" ? "page" : false}
-              onClick={(event: React.MouseEvent) => {
-                event.preventDefault();
-                go("review");
-              }}
-            >
-              <NavList.LeadingVisual>
-                <CheckCircleIcon />
-              </NavList.LeadingVisual>
-              Review
-              {context.pending > 0 && (
-                <NavList.TrailingVisual>
-                  <CounterLabel scheme="primary">{context.pending}</CounterLabel>
-                </NavList.TrailingVisual>
-              )}
-            </NavList.Item>
-          </NavList>
-
-          <hr className="yk-sidebar-divider" />
-
-          {view === "library" && (
-            <FilterSidebar
-              api={api}
-              plugins={context.plugins}
-              narrowing={narrowing}
-              onNarrow={narrow}
-              onLabels={setLabels}
-              generation={generation}
-            />
-          )}
-          {view === "terms" && (
-            <TermList
-              api={api}
-              generation={generation}
-              selected={term}
-              onSelect={(next) => {
-                setChosen(undefined);
-                setTerm(next);
-              }}
-            />
-          )}
-          {view === "review" && (
-            <ReviewList
-              api={api}
-              generation={generation}
-              selected={reviewing}
-              onSelect={(set) => {
-                setChosen(undefined);
-                setReviewing(set);
-              }}
-            />
-          )}
-          {view === "disk" && (
-            <p className="yk-muted yk-facet-note">
-              What is on disk, against what the library recorded. Choose something new to add it.
-            </p>
-          )}
-        </nav>
+        <TopBar
+          search={search}
+          typed={typed}
+          onTyped={type}
+          onPalette={() => setPalette(true)}
+          running={libraryWork.running ?? automatic.running}
+          pending={context.pending}
+          onReview={() => go("review")}
+          commands={libraryWork.commands}
+        />
 
         <main className="yk-main" ref={main}>
           <div className="yk-main-inner">
-            {report && (
-              <div className="yk-banners">
-                <Banner
-                  title={report.title}
-                  description={report.detail}
-                  variant={report.tone === "info" ? "info" : report.tone}
-                  onDismiss={() => setReport(undefined)}
-                />
-              </div>
+            {chosen !== undefined && (
+              <OpenObject
+                object={shown}
+                work={work}
+                onBack={() => setChosen(undefined)}
+                onTerm={(vocab, id) => only(onlyTerm(vocab, id))}
+                onField={(field, value) => only(onlyField(field, value))}
+              />
             )}
-
-            {shown && (
-              <div>
-                <div className="yk-page-bar">
-                  <Button leadingVisual={ArrowLeftIcon} onClick={close}>
-                    Back
-                  </Button>
-                  <ForgetButton
-                    key={shown.id}
-                    app={app}
-                    object={shown.id}
-                    name={shown.shared["title"]?.[0]?.value ?? fallbackTitle(shown) ?? "this object"}
-                    onForgotten={changed}
-                  />
-                </div>
-                <ObjectPage
-                  api={api}
-                  app={app}
-                  object={shown}
-                  plugins={context.plugins}
-                  loaded={context.loaded}
-                  mounts={context.mounts}
-                  onChanged={refresh}
-                  onTerm={(vocab, id) => {
-                    setTrail([]);
-                    narrow(onlyTerm(vocab, id));
-                  }}
-                  onField={(field, value) => {
-                    setTrail([]);
-                    narrow(onlyField(field, value));
-                  }}
-                />
-              </div>
-            )}
-            {chosen && !shown && <Spinner aria-label="Opening the object" />}
 
             <div hidden={chosen !== undefined}>
-              {view === "library" && (
-                <ObjectGrid
-                  api={api}
-                  narrowing={narrowing}
-                  onNarrow={narrow}
-                  trail={trail}
-                  onTrail={setTrail}
-                  sort={sort}
-                  onSort={setSort}
-                  size={size}
-                  onSize={chooseSize}
-                  labels={labels}
-                  onChoose={open}
-                  current={last}
-                  generation={generation}
-                  detail={detail}
-                  selected={selected}
-                  onSelected={setSelected}
-                />
+              {place === "library" && (
+                <>
+                  <ObjectGrid
+                    api={api}
+                    narrowing={narrowing}
+                    onNarrow={narrow}
+                    trail={trail}
+                    onTrail={setTrail}
+                    sort={sort}
+                    onSort={setSort}
+                    size={layout}
+                    onSize={(next) => {
+                      setLayout(next);
+                      app.settingSet(LAYOUT, next).catch((error: unknown) =>
+                        setReport({ tone: "warning", title: t("The layout was not remembered"), detail: describe(error) }),
+                      );
+                    }}
+                    labels={labels}
+                    onChoose={open}
+                    current={last}
+                    generation={generation}
+                    detail={detail}
+                    columns={columnsOf(plugins)}
+                    selected={selected}
+                    onSelected={setSelected}
+                    onMenu={menu}
+                  />
+                  {selected.size > 0 && (
+                    <SelectionBar
+                      api={api}
+                      app={app}
+                      selected={selected}
+                      detail={detail}
+                      plugins={plugins}
+                      commands={[
+                        {
+                          key: "move",
+                          group: "change",
+                          label: t("Move to…"),
+                          icon: FileSymlinkFileIcon,
+                          run: () => onSelection(moveFiles),
+                        },
+                        {
+                          key: "recycle",
+                          group: "remove",
+                          label: t("Move to recycle bin…"),
+                          icon: TrashIcon,
+                          danger: true,
+                          run: () => onSelection(recycleFiles),
+                        },
+                      ]}
+                      onClear={() => setSelected(new Set())}
+                      onDone={(done) => {
+                        setReport(done);
+                        setSelected(new Set());
+                        refresh();
+                      }}
+                    />
+                  )}
+                </>
               )}
 
-              {view === "library" && selected.size > 0 && (
-                <SelectionBar
-                  api={api}
-                  app={app}
-                  selected={selected}
-                  detail={detail}
-                  onClear={() => setSelected(new Set())}
-                  onDone={(done) => {
-                    setReport(done);
-                    setSelected(new Set());
-                    refresh();
-                  }}
-                />
-              )}
-
-              {view === "disk" &&
+              {place === "files" &&
                 (adding ? (
                   <AddObject
                     // Keyed on the path so picking a different row starts
@@ -631,43 +463,53 @@ export function App({ onTheme }: AppProps = {}): React.JSX.Element {
                     api={api}
                     app={app}
                     at={adding}
-                    plugins={context.plugins}
-                    loaded={context.loaded}
+                    plugins={plugins}
+                    loaded={loaded}
                     mounts={context.mounts}
                     onAdded={(id) => {
                       setAdding(undefined);
-                      refresh();
-                      kick();
+                      tookIn();
                       open(id);
                     }}
                     onCancel={() => setAdding(undefined)}
                   />
                 ) : (
-                  <DiskBrowser api={api} generation={generation} onSelect={open} onAdd={setAdding} />
+                  <Files
+                    api={api}
+                    work={work}
+                    dialogs={dialogs}
+                    generation={generation}
+                    trail={folder}
+                    onTrail={setFolder}
+                    onSelect={open}
+                    onAdd={setAdding}
+                  />
                 ))}
 
-              {view === "terms" &&
+              {place === "names" &&
                 (term ? (
                   <TermPage
                     key={`${term.vocab}:${term.id}`}
                     api={api}
+                    app={app}
+                    ask={ask}
                     term={term}
                     generation={generation}
+                    fields={detail.fields}
                     onSelect={open}
-                    detail={detail}
-                    onShowInGrid={(shown) => {
-                      setTrail([]);
-                      narrow(onlyTerm(shown.vocab, shown.id));
-                    }}
+                    onShowInGrid={(next) => only(onlyTerm(next.vocab, next.id))}
+                    onTerm={setTerm}
+                    onChanged={refresh}
+                    onReport={setReport}
                   />
                 ) : (
                   <Placeholder
-                    heading="Choose a term"
-                    description="Pick one from the list to see everything in the library that points at it."
+                    heading={t("Choose a name")}
+                    description={t("Pick one from the list to see everything that points at it, or type a new one to make it.")}
                   />
                 ))}
 
-              {view === "review" &&
+              {place === "review" &&
                 (reviewing !== undefined ? (
                   <ReviewPage
                     key={reviewing}
@@ -675,40 +517,123 @@ export function App({ onTheme }: AppProps = {}): React.JSX.Element {
                     app={app}
                     set={reviewing}
                     onApplied={() => {
-                      // What was accepted is in the library now. Re-read it,
-                      // and let the list show what is still waiting.
                       setReviewing(undefined);
                       refresh();
                     }}
                   />
+                ) : context.pending > 0 ? (
+                  <Placeholder
+                    heading={t("Choose a set of changes")}
+                    description={t("Each is a batch of proposed changes. Pick one to decide what it may write.")}
+                  />
                 ) : (
                   <Placeholder
-                    heading={context.pending > 0 ? "Choose a change set" : "Nothing to review"}
-                    description={
-                      context.pending > 0
-                        ? "Each set is a batch of proposed changes. Pick one to decide what it may write."
-                        : "When an import would overwrite something a person chose, it waits here."
-                    }
+                    heading={t("Nothing to review")}
+                    description={t("When an import would overwrite something a person chose, it waits here.")}
                   />
                 ))}
 
-              {view === "settings" && (
+              {place === "tidy" && <Tidy work={work} commands={libraryWork.commands} />}
+
+              {place === "settings" && (
                 <Settings
                   api={api}
                   app={app}
+                  ask={ask}
+                  dialogs={dialogs}
+                  section={section}
                   generation={generation}
+                  plugins={plugins}
                   onTheme={(preference) => onTheme?.(preference)}
-                  onChanged={() => {
-                    refresh();
-                    kick();
-                  }}
-                  plugins={context.plugins}
+                  onLanguage={(language) => onLanguage?.(language)}
+                  onChanged={tookIn}
                 />
               )}
+
+              {view &&
+                (view.component ? (
+                  <view.component
+                    api={api}
+                    press={pressFor(api, app, view.plugin.contributes ?? {})}
+                    generation={generation}
+                    onOpen={open}
+                    onShow={(what) => only(showing(what))}
+                    onChanged={refresh}
+                  />
+                ) : (
+                  <Placeholder
+                    heading={t("This page did not load")}
+                    description={t("The plugin that draws it could not be read. Its other parts may still work.")}
+                  />
+                ))}
             </div>
           </div>
         </main>
       </div>
+
+      {report && <Toast report={report} onClose={() => setReport(undefined)} />}
+      {palette && (
+        <Palette
+          api={api}
+          commands={paletteCommands}
+          onObject={open}
+          onTerm={showTerm}
+          onSearch={(text) => only({ ...NOTHING, text })}
+          onClose={() => setPalette(false)}
+        />
+      )}
+      {libraryWork.element}
+      {objectMenu}
+      {question}
+      {dropping}
+    </div>
+  );
+}
+
+/** An object's page with the way back, and everything that can be done to it. */
+function OpenObject({
+  object,
+  work,
+  onBack,
+  onTerm,
+  onField,
+}: {
+  readonly object: FlatObject | undefined;
+  readonly work: ObjectWork;
+  readonly onBack: () => void;
+  readonly onTerm: (vocab: string, term: string) => void;
+  readonly onField: (field: string, value: string) => void;
+}): React.JSX.Element {
+  const name = object ? (object.shared["title"]?.[0]?.value ?? fallbackTitle(object) ?? t("Untitled")) : "";
+  const commands = object ? fileCommands(object, name, work) : [];
+  return (
+    <div>
+      <div className="yk-page-bar">
+        <Button leadingVisual={ArrowLeftIcon} onClick={onBack}>
+          {t("Back")}
+        </Button>
+        {object && (
+          <CommandMenu commands={commands} icon={KebabHorizontalIcon}>
+            {t("What to do with {name}", { name })}
+          </CommandMenu>
+        )}
+      </div>
+      {object ? (
+        <ObjectPage
+          api={work.api}
+          app={work.app}
+          object={object}
+          plugins={work.plugins}
+          loaded={work.loaded}
+          mounts={work.mounts}
+          commands={commands.filter((command) => command.group === "open")}
+          onChanged={work.onChanged}
+          onTerm={onTerm}
+          onField={onField}
+        />
+      ) : (
+        <Spinner aria-label={t("Opening the object")} />
+      )}
     </div>
   );
 }
@@ -723,84 +648,4 @@ function Placeholder({ heading, description }: { readonly heading: string; reado
       </Blankslate>
     </div>
   );
-}
-
-/**
- * Every module the built-in plugins can contribute.
- *
- * A glob rather than a bare `import(specifier)`: the specifier is data from a
- * manifest, and a bundler cannot follow a string it does not see at build
- * time. Vite turns this into a map of loaders it can, which is also what makes
- * a production build include the plugins at all.
- *
- * Test files are excluded. Without that they are bundled and shipped, which
- * puts vitest and every fixture into the application a user runs.
- *
- * Third-party plugins loaded from disk at runtime will need a different path —
- * they are not in the bundle by definition. That is a later problem, and the
- * injected resolver is what keeps it from being this file's problem twice.
- */
-const BUILT_IN = import.meta.glob(["../../plugins/*/*.{ts,tsx}", "!**/*.test.*"]);
-
-/**
- * Resolve a manifest's specifier against the plugin's own directory.
- *
- * `./panel` in `plugins/archive/manifest.json` means `plugins/archive/panel`.
- * Importing `"./panel"` from here would ask for `src/ui/panel`, which is the
- * 404 this exists to avoid — a failure that reads as a missing plugin rather
- * than a wrong base path.
- */
-export async function resolvePluginModule(
-  plugins: readonly Manifest[],
-  id: string,
-  specifier: string,
-): Promise<unknown> {
-  const directory = plugins.find((plugin) => plugin.id === id)?.directory;
-  if (!directory) {
-    throw new Error(`${id} did not say which directory it came from`);
-  }
-
-  const base = `../../plugins/${directory}/${specifier.replace(/^\.\//, "")}`;
-
-  // The extension is the resolver's business, which is why the manifest does
-  // not name one. Trying both is what makes that true here.
-  for (const candidate of [`${base}.tsx`, `${base}.ts`]) {
-    const load = BUILT_IN[candidate];
-    if (load) return load();
-  }
-
-  throw new Error(`${specifier} is not a module in plugins/${directory}`);
-}
-
-/**
- * Everything the page needs, fetched once.
- *
- * Exported so it can be tested against a fake api: what is worth checking here
- * is that a plugin whose module will not load does not stop the rest, and that
- * is a property of this function rather than of any component.
- */
-export async function gather(api: Api): Promise<Context> {
-  const plugins = await api.pluginList();
-
-  // `loadAll` takes a resolver rather than calling import() itself, so this is
-  // the call site that decides how a specifier becomes a module. A plugin
-  // module that will not load is reported in `failures` and the rest proceed;
-  // the object page names the missing one.
-  const loaded = await loadAll(plugins, (specifier, id) =>
-    resolvePluginModule(plugins, id, specifier),
-  );
-
-  const mounts = await api.mountOrder();
-  // One id, for the total that comes with it: every object, wherever it sits
-  // in the tree. The grid fetches its own pages.
-  const page = await api.objectQuery({}, "oldest", 0, 1);
-  const pending = await api.changesPending();
-
-  return {
-    plugins,
-    loaded,
-    mounts,
-    total: page.total,
-    pending: pending.length,
-  };
 }

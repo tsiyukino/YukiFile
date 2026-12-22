@@ -98,7 +98,7 @@ describe("choosing what a thing is", () => {
   test("a dotted property reads as its last segment, within the rest", () => {
     show([plugin("vrchat.booth")]);
 
-    expect(screen.getByLabelText("booth")).toBeDefined();
+    expect(screen.getByLabelText("Booth")).toBeDefined();
     expect(screen.getByText("within vrchat")).toBeDefined();
   });
 });
@@ -107,17 +107,17 @@ describe("the forms", () => {
   test("choosing a property brings its form up next", async () => {
     show([plugin("paper")]);
 
-    fireEvent.click(screen.getByLabelText("paper"));
+    fireEvent.click(screen.getByLabelText("Paper"));
     press("Next");
 
     expect(await screen.findByText("form for paper")).toBeDefined();
-    expect(screen.getByText("paper · step 1 of 1")).toBeDefined();
+    expect(screen.getByText("Paper · step 1 of 1")).toBeDefined();
   });
 
   test("what a form returns lands under its property", async () => {
     const { objectCreate } = show([plugin("paper")]);
 
-    fireEvent.click(screen.getByLabelText("paper"));
+    fireEvent.click(screen.getByLabelText("Paper"));
     press("Next");
     await screen.findByText("form for paper");
     press("Done paper");
@@ -133,14 +133,14 @@ describe("the forms", () => {
   test("two chosen properties get two forms, and both answers are kept", async () => {
     const { objectCreate } = show([plugin("paper"), plugin("dataset")]);
 
-    fireEvent.click(screen.getByLabelText("paper"));
-    fireEvent.click(screen.getByLabelText("dataset"));
+    fireEvent.click(screen.getByLabelText("Paper"));
+    fireEvent.click(screen.getByLabelText("Dataset"));
     press("Next");
 
     // Neither is mounted, so they come in the order chosen.
-    await screen.findByText("paper · step 1 of 2");
+    await screen.findByText("Paper · step 1 of 2");
     press("Done paper");
-    await screen.findByText("dataset · step 2 of 2");
+    await screen.findByText("Dataset · step 2 of 2");
     press("Done dataset");
 
     await waitFor(() => expect(objectCreate).toHaveBeenCalled());
@@ -155,8 +155,8 @@ describe("the forms", () => {
     // back to tick a second box is how people learn to cancel instead.
     show([plugin("paper"), plugin("dataset")]);
 
-    fireEvent.click(screen.getByLabelText("paper"));
-    fireEvent.click(screen.getByLabelText("dataset"));
+    fireEvent.click(screen.getByLabelText("Paper"));
+    fireEvent.click(screen.getByLabelText("Dataset"));
     press("Next");
     await screen.findByText("form for paper");
     press("Done paper");
@@ -170,7 +170,7 @@ describe("the forms", () => {
   test("a form that refuses stops the step rather than vanishing", async () => {
     const { objectCreate } = show([plugin("paper")]);
 
-    fireEvent.click(screen.getByLabelText("paper"));
+    fireEvent.click(screen.getByLabelText("Paper"));
     press("Next");
     await screen.findByText("form for paper");
     press("Refuse paper");
@@ -184,7 +184,7 @@ describe("the forms", () => {
     // `store::carried` keeps it with no values; the page says what is missing.
     const { objectCreate } = show([plugin("paper", 42)]);
 
-    fireEvent.click(screen.getByLabelText("paper"));
+    fireEvent.click(screen.getByLabelText("Paper"));
     press("Next");
 
     expect(await screen.findByText(/test\.paper's form did not load/)).toBeDefined();
@@ -208,7 +208,7 @@ describe("when the core refuses", () => {
     press("Add");
 
     expect(
-      await screen.findByText("another object already sits at Papers/solubility.pdf"),
+      await screen.findByText("Another object already sits at Papers/solubility.pdf"),
     ).toBeDefined();
     // Still here, so the person can cancel or try again.
     expect(screen.getByRole("button", { name: "Add" })).toBeDefined();
@@ -230,7 +230,7 @@ describe("cancelling", () => {
     const onCancel = vi.fn();
     const { objectCreate } = show([plugin("paper")], { onCancel });
 
-    fireEvent.click(screen.getByLabelText("paper"));
+    fireEvent.click(screen.getByLabelText("Paper"));
     press("Next");
     await screen.findByText("form for paper");
     press("Cancel");

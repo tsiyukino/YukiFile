@@ -16,16 +16,17 @@
 
 import { Button, Dialog, IconButton, Label, Text } from "@primer/react";
 import { InlineMessage } from "@primer/react/experimental";
-import { FileDirectoryIcon, FileDirectoryOpenFillIcon, XIcon } from "@primer/octicons-react";
+import { ChevronDownIcon, FileDirectoryIcon, FileDirectoryOpenFillIcon, XIcon } from "@primer/octicons-react";
 import { useEffect, useState } from "react";
 
+import { t } from "../i18n/index.js";
 import type { AppApi, RecentLibrary } from "../plugin-host/commands.js";
 import { describe } from "./problem.js";
-import type { Dialogs } from "./Transfer.js";
+import type { Dialogs } from "./desktop.js";
 
 export interface LibrarySwitcherProps {
   readonly app: AppApi;
-  readonly dialogs: Dialogs;
+  readonly dialogs: Pick<Dialogs, "pickLibrary">;
   /** Where the open library is, as the core reported it. */
   readonly root: string | undefined;
 }
@@ -46,7 +47,7 @@ export function LibrarySwitcher({ app, dialogs, root }: LibrarySwitcherProps): R
   }, [app, open]);
 
   const current = recent.find((row) => row.current);
-  const name = current?.name ?? (root ? nameOf(root) : "Library");
+  const name = current?.name ?? (root ? nameOf(root) : t("Library"));
 
   const go = (path: string): void => {
     setSwitching(path);
@@ -69,7 +70,7 @@ export function LibrarySwitcher({ app, dialogs, root }: LibrarySwitcherProps): R
 
   const choose = (): void => {
     dialogs
-      .pickLibrary?.()
+      .pickLibrary()
       .then((picked) => {
         if (picked) go(picked);
       })
@@ -81,27 +82,29 @@ export function LibrarySwitcher({ app, dialogs, root }: LibrarySwitcherProps): R
       <button
         type="button"
         className="yk-brand"
-        aria-label={`Library: ${name}. Switch library`}
+        aria-label={t("Library: {name}. Switch library", { name })}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <span className="yk-brand-name">Yukifile</span>
-        <span className="yk-brand-root" title={root}>
-          {name} ▾
+        <img className="yk-brand-mark" src="/favicon.png" alt="" />
+        <span className="yk-brand-text">
+          <span className="yk-brand-name">Yukifile</span>
+          <span className="yk-brand-root" title={root}>
+            {name}
+          </span>
         </span>
+        <ChevronDownIcon />
       </button>
 
       {open && (
         <Dialog
-          title="Libraries"
-          subtitle="Each is a folder; what Yukifile records about it lives in .yukifile inside it."
+          title={t("Libraries")}
+          subtitle={t("Each is a folder; what Yukifile records about it lives in .yukifile inside it.")}
           width="large"
           onClose={() => setOpen(false)}
-          footerButtons={
-            dialogs.pickLibrary
-              ? [{ buttonType: "primary", content: "Open another library…", onClick: choose, disabled: switching !== undefined }]
-              : []
-          }
+          footerButtons={[
+            { buttonType: "primary", content: t("Open another library…"), onClick: choose, disabled: switching !== undefined },
+          ]}
         >
           <ul className="yk-libraries">
             {recent.map((row) => (
@@ -112,33 +115,34 @@ export function LibrarySwitcher({ app, dialogs, root }: LibrarySwitcherProps): R
                   <span className="yk-mono yk-muted">{row.path}</span>
                 </div>
                 {row.current ? (
-                  <Label variant="accent">Open now</Label>
+                  <Label variant="accent">{t("Open now")}</Label>
                 ) : row.exists ? (
                   <Button size="small" disabled={switching !== undefined} onClick={() => go(row.path)}>
-                    Open {row.name}
+                    {t("Open {name}", { name: row.name })}
                   </Button>
                 ) : (
-                  <Label variant="secondary">Not found</Label>
+                  <Label variant="secondary">{t("Not found")}</Label>
                 )}
                 {!row.current && (
                   <IconButton
                     icon={XIcon}
                     size="small"
                     variant="invisible"
-                    aria-label={`Forget ${row.name} from this list`}
+                    aria-label={t("Forget {name} from this list", { name: row.name })}
                     onClick={() => forget(row)}
                   />
                 )}
               </li>
             ))}
           </ul>
-          {switching && !problem && <Text size="small">Restarting into {switching}…</Text>}
+          {switching && !problem && <Text size="small">{t("Restarting into {name}…", { name: switching })}</Text>}
           {problem && (
-            <InlineMessage variant="critical">That library could not be opened: {problem}</InlineMessage>
+            <InlineMessage variant="critical">{t("That library could not be opened: {problem}", { problem })}</InlineMessage>
           )}
           <Text size="small" className="yk-muted">
-            Choosing a folder that has never been a library makes it one. Forgetting one takes it off this list
-            and leaves the folder alone.
+            {t(
+              "Choosing a folder that has never been a library makes it one. Forgetting one takes it off this list and leaves the folder alone.",
+            )}
           </Text>
         </Dialog>
       )}

@@ -51,6 +51,9 @@ export function useColorMode(): ColorMode {
   return mode;
 }
 
+/** The library setting the choice is kept under. */
+export const THEME = "theme";
+
 /** What a person may choose. */
 export type ThemePreference = "system" | "light" | "dark";
 

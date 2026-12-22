@@ -50,7 +50,7 @@ export interface Contribution {
   readonly instance: number;
   /**
    * What was offered: a module specifier for panels and viewers, an action
-   * id for actions, a column id for columns.
+   * id for actions.
    */
   readonly value: string;
 }
@@ -169,7 +169,7 @@ function collect(
 const one = (offered: unknown): readonly string[] =>
   typeof offered === "string" ? [offered] : [];
 
-/** A slot offering a list per property: actions, columns. */
+/** A slot offering a list per property: actions. */
 const many = (offered: unknown): readonly string[] =>
   Array.isArray(offered) ? offered.filter((entry) => typeof entry === "string") : [];
 
@@ -213,29 +213,13 @@ export function actionsFor(
 }
 
 /**
- * Columns offered across a set of objects.
+ * The fields worth a column in the library's list, each once.
  *
- * A grid header is drawn once for many objects, so `carried` here is the union
- * of what those objects carry. Duplicates are collapsed, because two objects
- * both carrying `booth#1` offer Booth's price column once and not twice.
+ * Not `collect`: a list's header is drawn before its rows are known, so there
+ * is no set of carried properties to match. A field no row shows is a column
+ * the list leaves out once it has the rows.
  */
-export function columnsFor(
-  plugins: readonly Manifest[],
-  carried: readonly PropertyInstance[],
-  order: readonly Mount[],
-): Contribution[] {
-  const seen = new Set<string>();
-  return collect(plugins, carried, order, (m) => m.contributes?.columns, many).filter(
-    (contribution) => {
-      const key = [
-        contribution.plugin,
-        contribution.property,
-        contribution.instance,
-        contribution.value,
-      ].join(" ");
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    },
-  );
+export function columnsOf(plugins: readonly Manifest[]): string[] {
+  const fields = plugins.flatMap((plugin) => Object.values(plugin.contributes?.columns ?? {}).flat());
+  return [...new Set(fields)];
 }

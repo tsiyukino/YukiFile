@@ -133,6 +133,6 @@ describe("choosing one", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Choose cover" }));
 
-    expect(await screen.findByText(/holds a picture the core can read/)).toBeDefined();
+    expect(await screen.findByText(/holds a picture Yukifile can read/)).toBeDefined();
   });
 });

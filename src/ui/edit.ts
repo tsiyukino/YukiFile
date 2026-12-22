@@ -7,7 +7,7 @@
  * without a DOM, and each is wrong in a quiet way when it drifts.
  */
 
-import type { Edge, FlatObject, Region, Summary, Term } from "../plugin-host/commands.js";
+import type { Edge, FlatObject, Region } from "../plugin-host/commands.js";
 import { choosable } from "../plugin-host/picker.js";
 import { bareName, type Manifest } from "../plugin-host/types.js";
 
@@ -60,41 +60,6 @@ export function vocabulariesOf(plugins: readonly Manifest[]): string[] {
     for (const vocab of plugin.contributes?.vocabularies ?? []) found.add(vocab);
   }
   return [...found].sort();
-}
-
-/**
- * Edge kinds the architecture names, offered as suggestions.
- *
- * Suggestions, not a list: `kind` is free text in the schema so a plugin can
- * add `cites` without a change here, and the box accepts anything.
- */
-export const EDGE_KINDS: readonly string[] = [
-  "contains",
-  "supports",
-  "owned",
-  "requires",
-  "supersedes",
-  "patches",
-];
-
-/**
- * What an edge points at, in words.
- *
- * An object by its name when one is known, a term by its label when one is
- * known, and the raw id otherwise — a target nobody can name is still a
- * target, and hiding it would hide the edge.
- */
-export function targetWording(
-  edge: Edge,
-  names: readonly Summary[],
-  terms: readonly Term[],
-): string {
-  if (edge.target === "object") {
-    const named = names.find((summary) => summary.id === edge.id)?.name;
-    return named ?? `object ${edge.id}`;
-  }
-  const labelled = terms.find((term) => term.vocab === edge.vocab && term.id === edge.term)?.label;
-  return `${edge.vocab}: ${labelled ?? edge.term}`;
 }
 
 /** The objects a list of edges points at, each once. */

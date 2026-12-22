@@ -9,16 +9,19 @@
  * says most, and each is one command here (`bridge::bulk`), all or nothing.
  */
 
-import { ActionList, Button, Dialog, FormControl, Stack, Text, TextInput } from "@primer/react";
-import { PlusIcon, SearchIcon, TagIcon, XIcon } from "@primer/octicons-react";
+import { ActionList, Button, Dialog, FormControl, Select, Stack, Text, TextInput } from "@primer/react";
+import { PlusIcon, XIcon } from "@primer/octicons-react";
 import { InlineMessage } from "@primer/react/experimental";
 import { useEffect, useState } from "react";
 
-import type { Api, AppApi, Bulk, ObjectId, Term } from "../plugin-host/commands.js";
-import { EDGE_KINDS } from "./edit.js";
-import { headingFor } from "./filters.js";
-import type { Report } from "./LibraryMenu.js";
+import { label, t, tn, word } from "../i18n/index.js";
+import type { Api, AppApi, Bulk, ObjectId } from "../plugin-host/commands.js";
+import type { Manifest } from "../plugin-host/types.js";
+import type { Command, Report } from "./command.js";
+import { kindsFor } from "./links.js";
+import { CommandMenu } from "./Menu.js";
 import { describe } from "./problem.js";
+import { TermPicker } from "./TermPicker.js";
 
 /** What the bar asks about. */
 type Asking =
@@ -31,26 +34,39 @@ export interface SelectionBarProps {
   readonly selected: ReadonlySet<ObjectId>;
   /** Fields and vocabularies the plugins offer. */
   readonly detail: { readonly fields: readonly string[]; readonly vocabularies: readonly string[] };
+  /** Where the kinds of link into each vocabulary come from. */
+  readonly plugins: readonly Manifest[];
+  /** What else can be done to the lot: moving their files, letting go of them. */
+  readonly commands?: readonly Command[];
   readonly onClear: () => void;
   /** A change was made: report it, re-read, and let go of the selection. */
   readonly onDone: (report: Report) => void;
 }
 
-export function SelectionBar({ api, app, selected, detail, onClear, onDone }: SelectionBarProps): React.JSX.Element {
+export function SelectionBar({
+  api,
+  app,
+  selected,
+  detail,
+  plugins,
+  commands = [],
+  onClear,
+  onDone,
+}: SelectionBarProps): React.JSX.Element {
   const [asking, setAsking] = useState<Asking | undefined>(undefined);
   const ids = [...selected];
   const count = selected.size;
 
   return (
     <>
-      <div className="yk-selection-bar" role="toolbar" aria-label="Change what is selected">
+      <div className="yk-selection-bar" role="toolbar" aria-label={t("Change what is selected")}>
         <Text weight="semibold">
-          {count} selected
+          {t("{n} selected", { n: count })}
         </Text>
         <div className="yk-selection-actions">
           {detail.fields.map((field) => (
             <Button key={field} size="small" onClick={() => setAsking({ kind: "field", field })}>
-              Set {headingFor(field).toLowerCase()}…
+              {t("Set {what}…", { what: word(field) })}
             </Button>
           ))}
           {detail.vocabularies.map((vocab) => (
@@ -60,7 +76,7 @@ export function SelectionBar({ api, app, selected, detail, onClear, onDone }: Se
               leadingVisual={PlusIcon}
               onClick={() => setAsking({ kind: "term", vocab, removing: false })}
             >
-              Add {vocab}…
+              {t("Add {what}…", { what: word(vocab) })}
             </Button>
           ))}
           {detail.vocabularies.map((vocab) => (
@@ -70,12 +86,13 @@ export function SelectionBar({ api, app, selected, detail, onClear, onDone }: Se
               variant="invisible"
               onClick={() => setAsking({ kind: "term", vocab, removing: true })}
             >
-              Remove {vocab}…
+              {t("Remove {what}…", { what: word(vocab) })}
             </Button>
           ))}
+          {commands.length > 0 && <CommandMenu commands={commands}>{t("Files")}</CommandMenu>}
         </div>
         <Button size="small" variant="invisible" leadingVisual={XIcon} onClick={onClear}>
-          Clear selection
+          {t("Clear selection")}
         </Button>
       </div>
 
@@ -98,6 +115,7 @@ export function SelectionBar({ api, app, selected, detail, onClear, onDone }: Se
           app={app}
           ids={ids}
           vocab={asking.vocab}
+          kinds={kindsFor(plugins, asking.vocab)}
           removing={asking.removing}
           onClose={() => setAsking(undefined)}
           onDone={(report) => {
@@ -112,12 +130,9 @@ export function SelectionBar({ api, app, selected, detail, onClear, onDone }: Se
 
 /** How a bulk change reads in a banner. */
 export function saidOf(what: string, bulk: Bulk): string {
-  if (bulk.changed === 0) {
-    return `Nothing to change: all ${bulk.unchanged} ${bulk.unchanged === 1 ? "was" : "were"} already so`;
-  }
-  const parts = [`${what} on ${bulk.changed} ${bulk.changed === 1 ? "object" : "objects"}`];
-  if (bulk.unchanged > 0) parts.push(`${bulk.unchanged} already so`);
-  return parts.join(", ");
+  if (bulk.changed === 0) return t("Nothing to change: all {n} were already so", { n: bulk.unchanged });
+  const said = tn(bulk.changed, "{what} on 1 object", "{what} on {n} objects", { what });
+  return bulk.unchanged > 0 ? `${said}${t(", ")}${t("{n} already so", { n: bulk.unchanged })}` : said;
 }
 
 interface DialogProps {
@@ -134,7 +149,7 @@ function FieldDialog({ api, app, ids, field, onClose, onDone }: DialogProps & { 
   const [known, setKnown] = useState<string[]>([]);
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
-  const heading = headingFor(field);
+  const what = word(field);
 
   useEffect(() => {
     api
@@ -153,7 +168,13 @@ function FieldDialog({ api, app, ids, field, onClose, onDone }: DialogProps & { 
     app
       .objectsFieldSet(ids, field, next)
       .then((bulk) =>
-        onDone({ tone: "success", title: saidOf(next === "" ? `${heading} cleared` : `${heading} set to ${next}`, bulk) }),
+        onDone({
+          tone: "success",
+          title: saidOf(
+            next === "" ? t("{field} cleared", { field: label(field) }) : t("{field} set to {value}", { field: label(field), value: next }),
+            bulk,
+          ),
+        }),
       )
       .catch((error: unknown) => {
         setProblem(describe(error));
@@ -166,31 +187,31 @@ function FieldDialog({ api, app, ids, field, onClose, onDone }: DialogProps & { 
 
   return (
     <Dialog
-      title={`Set ${heading.toLowerCase()} on ${ids.length}`}
+      title={t("Set {what} on {n} selected", { what, n: ids.length })}
       onClose={onClose}
       width="medium"
       footerButtons={[
-        { buttonType: "danger", content: `Clear ${heading.toLowerCase()}`, onClick: () => write(""), disabled: working },
-        { buttonType: "default", content: "Cancel", onClick: onClose },
-        { buttonType: "primary", content: "Set", onClick: () => write(value.trim()), disabled: working || value.trim() === "" },
+        { buttonType: "danger", content: t("Clear {what}", { what }), onClick: () => write(""), disabled: working },
+        { buttonType: "default", content: t("Cancel"), onClick: onClose },
+        { buttonType: "primary", content: t("Set"), onClick: () => write(value.trim()), disabled: working || value.trim() === "" },
       ]}
     >
       <Stack gap="condensed">
         <FormControl>
-          <FormControl.Label>{heading}</FormControl.Label>
+          <FormControl.Label>{label(field)}</FormControl.Label>
           <TextInput
             block
             autoFocus
             value={value}
-            placeholder="A value in use, or a new one"
+            placeholder={t("A value in use, or a new one")}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && value.trim() !== "") write(value.trim());
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && value.trim() !== "") write(value.trim());
             }}
           />
         </FormControl>
         {offered.length > 0 && (
-          <ActionList aria-label="Values in use" variant="inset">
+          <ActionList aria-label={t("Values in use")} variant="inset">
             {offered.map((entry) => (
               <ActionList.Item key={entry} onSelect={() => setValue(entry)} active={entry === value}>
                 {entry}
@@ -210,35 +231,31 @@ function TermDialog({
   app,
   ids,
   vocab,
+  kinds,
   removing,
   onClose,
   onDone,
-}: DialogProps & { readonly vocab: string; readonly removing: boolean }): React.JSX.Element {
-  const [terms, setTerms] = useState<Term[]>([]);
-  const [typed, setTyped] = useState("");
-  const [chosen, setChosen] = useState<Term | undefined>(undefined);
-  const [kind, setKind] = useState("supports");
+}: DialogProps & {
+  readonly vocab: string;
+  /** What the link may be, the usual one first. */
+  readonly kinds: readonly string[];
+  readonly removing: boolean;
+}): React.JSX.Element {
+  const [chosen, setChosen] = useState<{ readonly id: string; readonly label: string } | undefined>(undefined);
+  const [kind, setKind] = useState(kinds[0] ?? "");
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    api
-      .termList(vocab)
-      .then(setTerms)
-      .catch((error: unknown) => setProblem(describe(error)));
-  }, [api, vocab]);
+  const what = word(vocab);
 
   const apply = (): void => {
     if (!chosen) return;
     setWorking(true);
     setProblem(undefined);
     const target = { target: "term", vocab, term: chosen.id } as const;
+    const link = `${label(`${kind} ${vocab}`)}: ${chosen.label}`;
     (removing ? app.objectsEdgeRemove(ids, kind, target) : app.objectsEdgeAdd(ids, kind, target))
       .then((bulk) =>
-        onDone({
-          tone: "success",
-          title: saidOf(removing ? `${kind} ${chosen.label} removed` : `${kind} ${chosen.label} added`, bulk),
-        }),
+        onDone({ tone: "success", title: saidOf(removing ? t("{link} removed", { link }) : t("{link} added", { link }), bulk) }),
       )
       .catch((error: unknown) => {
         setProblem(describe(error));
@@ -246,62 +263,40 @@ function TermDialog({
       });
   };
 
-  const needle = typed.trim().toLowerCase();
-  const shown = terms
-    .filter((term) => needle === "" || term.label.toLowerCase().includes(needle) || term.id.includes(needle))
-    .slice(0, 40);
-
+  const verb = removing ? t("Remove") : t("Add");
   return (
     <Dialog
-      title={`${removing ? "Remove" : "Add"} ${vocab} ${removing ? "from" : "to"} ${ids.length}`}
+      title={
+        removing
+          ? t("Remove {what} from {n} selected", { what, n: ids.length })
+          : t("Add {what} to {n} selected", { what, n: ids.length })
+      }
       onClose={onClose}
       width="medium"
       footerButtons={[
-        { buttonType: "default", content: "Cancel", onClick: onClose },
+        { buttonType: "default", content: t("Cancel"), onClick: onClose },
         {
           buttonType: removing ? "danger" : "primary",
-          content: chosen ? `${removing ? "Remove" : "Add"} ${chosen.label}` : removing ? "Remove" : "Add",
+          content: chosen ? `${verb} ${chosen.label}` : verb,
           onClick: apply,
           disabled: working || !chosen,
         },
       ]}
     >
       <Stack gap="condensed">
-        <TextInput
-          block
-          autoFocus
-          leadingVisual={SearchIcon}
-          aria-label={`Find ${vocab}`}
-          placeholder={`Find ${vocab}`}
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-        />
-        <div className="yk-term-pick">
-          <ActionList selectionVariant="single" role="listbox" aria-label={vocab} variant="inset">
-            {shown.map((term) => (
-              <ActionList.Item key={term.id} selected={chosen?.id === term.id} onSelect={() => setChosen(term)}>
-                <ActionList.LeadingVisual>
-                  <TagIcon />
-                </ActionList.LeadingVisual>
-                {term.label}
-                {term.label !== term.id && <ActionList.Description>{term.id}</ActionList.Description>}
-              </ActionList.Item>
-            ))}
-          </ActionList>
-          {shown.length === 0 && <Text size="small" className="yk-muted">No {vocab} matches.</Text>}
-        </div>
-        <FormControl>
-          <FormControl.Label>Kind of link</FormControl.Label>
-          <TextInput list="bulk-edge-kinds" value={kind} onChange={(event) => setKind(event.target.value)} />
-          <datalist id="bulk-edge-kinds">
-            {EDGE_KINDS.map((suggestion) => (
-              <option key={suggestion} value={suggestion} />
-            ))}
-          </datalist>
-          <FormControl.Caption>
-            {removing ? "Only links of this kind are taken away." : "supports: it fits. owned: it is that one's own."}
-          </FormControl.Caption>
-        </FormControl>
+        <TermPicker api={api} app={app} vocab={vocab} chosen={chosen?.id} creates={!removing} onPick={setChosen} />
+        {kinds.length > 1 && (
+          <FormControl>
+            <FormControl.Label>{t("Kind of link")}</FormControl.Label>
+            <Select value={kind} onChange={(event) => setKind(event.target.value)}>
+              {kinds.map((option) => (
+                <Select.Option key={option} value={option}>
+                  {label(`${option} ${vocab}`)}
+                </Select.Option>
+              ))}
+            </Select>
+          </FormControl>
+        )}
         {problem && <InlineMessage variant="critical">{problem}</InlineMessage>}
       </Stack>
     </Dialog>

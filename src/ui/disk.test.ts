@@ -124,8 +124,8 @@ describe("a name that starts like another", () => {
 
 describe("what to look at", () => {
   const rows = [
-    { name: "a", path: "a", kind: "file" as const, size: 1, known: true },
-    { name: "b", path: "b", kind: "file" as const, size: 1, known: false },
+    { name: "a", path: "a", kind: "file" as const, size: 1, mtime: null, known: true },
+    { name: "b", path: "b", kind: "file" as const, size: 1, mtime: null, known: false },
   ];
 
   test("everything, by default", () => {

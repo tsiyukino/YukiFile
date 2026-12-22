@@ -28,6 +28,18 @@ export interface Manifest {
    * against the importer is a 404 for a file that exists.
    */
   readonly directory?: string;
+
+  /** Whether it is compiled in or was installed by the person. */
+  readonly origin?: "built_in" | "installed";
+  /** What a person calls it. The id stands in when it is missing. */
+  readonly name?: string;
+  readonly version?: string;
+  readonly description?: string;
+  /**
+   * What its words read as in other languages: language, then the word as the
+   * manifest or the plugin's code spells it.
+   */
+  readonly labels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly contributes?: Contributes;
   readonly requires?: Requires;
 }
@@ -45,6 +57,12 @@ export interface Contributes {
 
   /** Controlled name lists: `avatar`, `author`. */
   readonly vocabularies?: readonly string[];
+
+  /**
+   * Vocabulary to the kinds of link an object may have to its terms, the
+   * usual one first: `avatar` to `supports` and `owned`.
+   */
+  readonly links?: Readonly<Record<string, readonly string[]>>;
 
   /** Extension to the factual properties it brings, without the dot. */
   readonly file_types?: Readonly<Record<string, readonly string[]>>;
@@ -76,7 +94,19 @@ export interface Contributes {
   /** Property to the full-screen viewer module. */
   readonly viewers?: Readonly<Record<string, string>>;
 
-  /** Property to the list columns it offers. */
+  /** Pages of the plugin's own, by title, listed in the sidebar. */
+  readonly views?: Readonly<Record<string, string>>;
+
+  /** What a person may decide about the plugin, drawn on the settings page. */
+  readonly settings?: readonly Setting[];
+
+  /**
+   * Extensions of files this plugin may open with the system's own program,
+   * inside a press. The counterpart of `hosts` for the disk.
+   */
+  readonly opens?: readonly string[];
+
+  /** Property to the fields worth a column in the list. */
   readonly columns?: Readonly<Record<string, readonly string[]>>;
 
   /**
@@ -110,6 +140,23 @@ export interface Contributes {
    * them on in the library's settings. Each is also in `library_actions`.
    */
   readonly automatic_actions?: readonly string[];
+}
+
+/** One thing about a plugin a person decides. Stored at {@link settingKey}. */
+export interface Setting {
+  readonly key: string;
+  readonly label: string;
+  readonly kind: "text" | "number" | "toggle" | "choice";
+  /** What the plugin assumes when nothing is stored. */
+  readonly default?: string;
+  readonly help?: string;
+  /** The choices, when `kind` is `choice`. */
+  readonly options?: readonly string[];
+}
+
+/** Where the library keeps a plugin's setting. */
+export function settingKey(plugin: string, key: string): string {
+  return `${plugin}/${key}`;
 }
 
 /**

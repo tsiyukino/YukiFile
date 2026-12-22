@@ -12,9 +12,9 @@ function world() {
       fields: [{ field: "category", values: [{ value: "Clothing", count: 2 }, { value: "Hair", count: 1 }, { value: null, count: 4 }] }],
       vocabularies: [],
     })),
-    termList: vi.fn(async () => [
-      { vocab: "avatar", id: "manuka", label: "Manuka" },
-      { vocab: "avatar", id: "airi", label: "Airi" },
+    termDetails: vi.fn(async () => [
+      { id: "mirelle", label: "Mirelle", aliases: ["ミレル"], uses: 3 },
+      { id: "toffee", label: "Toffee", aliases: [], uses: 1 },
     ]),
   };
   const app = {
@@ -30,6 +30,7 @@ function world() {
       app={app as unknown as AppApi}
       selected={new Set(["1", "2", "3"])}
       detail={{ fields: ["category"], vocabularies: ["avatar"] }}
+      plugins={[{ id: "x.vrc", contributes: { vocabularies: ["avatar"], links: { avatar: ["supports", "owned"] } } }]}
       onClear={onClear}
       onDone={onDone}
     />,
@@ -64,19 +65,28 @@ describe("changing what is selected", () => {
   test("adds a term to all of them", async () => {
     const { app, onDone } = world();
     fireEvent.click(screen.getByRole("button", { name: "Add avatar…" }));
-    fireEvent.click(await screen.findByText("Manuka"));
-    fireEvent.click(screen.getByRole("button", { name: "Add Manuka" }));
+    fireEvent.click(await screen.findByText("Mirelle"));
+    fireEvent.click(screen.getByRole("button", { name: "Add Mirelle" }));
     await waitFor(() =>
-      expect(app.objectsEdgeAdd).toHaveBeenCalledWith(["1", "2", "3"], "supports", { target: "term", vocab: "avatar", term: "manuka" }),
+      expect(app.objectsEdgeAdd).toHaveBeenCalledWith(["1", "2", "3"], "supports", { target: "term", vocab: "avatar", term: "mirelle" }),
     );
     expect(onDone).toHaveBeenCalled();
+  });
+
+  test("the link is the usual kind unless another declared one is picked", async () => {
+    const { app } = world();
+    fireEvent.click(screen.getByRole("button", { name: "Add avatar…" }));
+    fireEvent.click(await screen.findByText("Mirelle"));
+    fireEvent.change(screen.getByLabelText("Kind of link"), { target: { value: "owned" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Mirelle" }));
+    await waitFor(() => expect(app.objectsEdgeAdd).toHaveBeenCalledWith(["1", "2", "3"], "owned", expect.anything()));
   });
 
   test("removes a term from all of them", async () => {
     const { app } = world();
     fireEvent.click(screen.getByRole("button", { name: "Remove avatar…" }));
-    fireEvent.click(await screen.findByText("Airi"));
-    fireEvent.click(screen.getByRole("button", { name: "Remove Airi" }));
+    fireEvent.click(await screen.findByText("Toffee"));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Toffee" }));
     await waitFor(() => expect(app.objectsEdgeRemove).toHaveBeenCalled());
   });
 
@@ -88,6 +98,6 @@ describe("changing what is selected", () => {
 
   test("a change reads as one line", () => {
     expect(saidOf("Category set to Hair", { changed: 1, unchanged: 0 })).toBe("Category set to Hair on 1 object");
-    expect(saidOf("supports Manuka added", { changed: 0, unchanged: 3 })).toBe("Nothing to change: all 3 were already so");
+    expect(saidOf("supports Mirelle added", { changed: 0, unchanged: 3 })).toBe("Nothing to change: all 3 were already so");
   });
 });

@@ -103,7 +103,7 @@ describe("more than one way of looking", () => {
       />,
     );
 
-    expect(screen.queryByText("pdf")).toBeNull();
+    expect(screen.queryByText("Pdf")).toBeNull();
   });
 
   test("two viewers are both offered", () => {
@@ -130,8 +130,8 @@ describe("more than one way of looking", () => {
       />,
     );
 
-    expect(screen.getByText("pdf")).toBeDefined();
-    expect(screen.getByText("booth")).toBeDefined();
+    expect(screen.getByText("Pdf")).toBeDefined();
+    expect(screen.getByText("Booth")).toBeDefined();
   });
 });
 
