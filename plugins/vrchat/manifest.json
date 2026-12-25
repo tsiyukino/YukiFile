@@ -33,7 +33,8 @@
     },
     "views": {
       "wardrobe": "./wardrobe-view",
-      "projects": "./projects-view"
+      "projects": "./projects-view",
+      "spending": "./spending-view"
     },
     "settings": [
       {
@@ -56,6 +57,7 @@
   },
   "labels": {
     "en": {
+      "spending": "Spending",
       "worn look": "Looks",
       "look": "Looks",
       "projects": "Unity projects",
@@ -70,6 +72,25 @@
       "FaceTracking": "Face tracking"
     },
     "zh-CN": {
+      "spending": "花费",
+      "Adding it up": "正在统计",
+      "At the price each listing shows, or the one you typed over it.": "按商品页上的价格计算；自己填过价格的，以填写的为准。",
+      "In all": "合计",
+      "Every product has a price.": "所有商品都有价格。",
+      "{n} products have no price and are not in this.": "{n} 个商品没有价格，未计入。",
+      "Show them": "查看",
+      "Products": "商品",
+      "{n} of them free": "其中 {n} 个免费",
+      "Shops": "店铺",
+      "A product, on average": "平均每个商品",
+      "By shop": "按店铺",
+      "By category": "按分类",
+      "By avatar": "按模型",
+      "What fits several avatars is counted for each of them.": "适配多个模型的商品，每个模型都会计入。",
+      "What cost most": "最贵的商品",
+      "{n} products": "{n} 个商品",
+      "No prices yet": "还没有价格",
+      "Prices come with the Booth listings: run Fetch Booth listings from the library's menu, or type one on a product's page.": "价格随 Booth 商品信息一起获取：从资料库菜单运行“获取全部 Booth 商品信息”，或在商品页面自己填写。",
       "look": "搭配",
       "worn look": "搭配",
       "A new look": "新搭配",

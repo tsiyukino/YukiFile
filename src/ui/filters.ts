@@ -108,7 +108,7 @@ export function onlyField(field: string, value: string | null): Narrowing {
 
 /** What a plugin's page asked the grid to show. */
 export function showing(what: Shown): Narrowing {
-  return { ...NOTHING, fields: what.fields ?? [], terms: what.terms ?? [] };
+  return { ...NOTHING, properties: what.properties ?? [], fields: what.fields ?? [], terms: what.terms ?? [] };
 }
 
 /** What the sidebar offers: every plugin's facets and vocabularies, once each. */

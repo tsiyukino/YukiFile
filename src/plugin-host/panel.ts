@@ -113,6 +113,7 @@ export function previewComponent(module: unknown): Preview | undefined {
 
 /** What to show in the grid: everything matching all of it. */
 export interface Shown {
+  readonly properties?: readonly string[];
   readonly fields?: readonly { readonly field: string; readonly value: string | null }[];
   readonly terms?: readonly { readonly vocab: string; readonly term: string }[];
 }

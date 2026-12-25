@@ -50,10 +50,11 @@ export interface Stocked {
   readonly packages: readonly PackageAt[];
 }
 
-async function productsOf(api: Api): Promise<Set<ObjectId>> {
+/** Everything with any of these properties. */
+export async function productsOf(api: Api, properties: readonly string[] = ["vrchat"]): Promise<Set<ObjectId>> {
   const ids = new Set<ObjectId>();
   for (let offset = 0; ; offset += PAGE) {
-    const page = await api.objectQuery({ properties: ["vrchat"] }, "name", offset, PAGE);
+    const page = await api.objectQuery({ properties }, "name", offset, PAGE);
     for (const id of page.ids) ids.add(id);
     if (page.ids.length === 0 || ids.size >= page.total) return ids;
   }

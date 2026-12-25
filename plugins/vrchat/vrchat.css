@@ -314,3 +314,115 @@
 .vrc-package-list > li > svg.vrc-done {
   color: var(--fgColor-success);
 }
+
+/* --- spending ------------------------------------------------------------- */
+
+.vrc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--base-size-16);
+  margin: 0 0 var(--base-size-24);
+}
+
+.vrc-tiles > div,
+.vrc-chart {
+  padding: var(--base-size-16);
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-default);
+}
+
+.vrc-tiles dt {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.vrc-tiles dd {
+  margin: 0;
+}
+
+.vrc-tiles dt + dd {
+  font-family: var(--yk-font-display);
+  font-size: 28px;
+  font-weight: var(--base-text-weight-semibold);
+  line-height: 1.3;
+}
+
+.vrc-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: var(--base-size-16);
+}
+
+.vrc-chart > h3 {
+  margin: 0;
+  font-size: var(--text-title-size-small);
+}
+
+.vrc-chart > p {
+  margin: 0;
+}
+
+.vrc-chart > table {
+  width: 100%;
+  margin-top: var(--base-size-8);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.vrc-chart th {
+  width: 36%;
+  padding: 0;
+  font-weight: var(--base-text-weight-normal);
+  text-align: start;
+}
+
+.vrc-chart th > button {
+  display: block;
+  max-width: 100%;
+  padding: 6px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vrc-chart td {
+  padding: 0 0 0 var(--base-size-12);
+}
+
+.vrc-chart td + td {
+  width: 88px;
+  text-align: end;
+}
+
+.vrc-chart tr:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+/* The bar, then its figure at the tip. The figure's room is kept clear of
+   the longest bar, so no row has to choose between them. */
+.vrc-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  font-size: var(--text-body-size-small);
+  white-space: nowrap;
+}
+
+.vrc-bar::before {
+  flex-shrink: 0;
+  width: calc((100% - 76px) * var(--share));
+  height: 14px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: var(--bgColor-accent-emphasis);
+  content: "";
+}
+
+@media (forced-colors: active) {
+  .vrc-bar::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
