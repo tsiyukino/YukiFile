@@ -18,6 +18,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# PowerShell takes the first `--` of a command for itself.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     runs-on: windows-latest
