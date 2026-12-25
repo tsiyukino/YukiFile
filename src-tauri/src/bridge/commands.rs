@@ -880,14 +880,7 @@ pub fn unitypackage_list_in(
     path: String,
     member: Option<String>,
 ) -> Result<Vec<UnityAssetView>, BridgeError> {
-    let resolved = library.resolve(&path)?;
-    let package = match member.as_deref().filter(|m| !m.is_empty()) {
-        Some(member) => crate::commands::unitypackage::list_within(&resolved, member),
-        None => crate::commands::unitypackage::list(&resolved),
-    }
-    .map_err(|error| BridgeError::from_unity(error, &path))?;
-
-    Ok(package
+    Ok(crate::bridge::unity::package_in(library, &path, member.as_deref())?
         .assets
         .into_iter()
         .map(|asset| UnityAssetView {

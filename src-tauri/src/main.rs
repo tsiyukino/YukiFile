@@ -23,6 +23,7 @@ use tauri::http::{header, Response, StatusCode};
 use yukifile::bridge::backups::Recovered;
 use yukifile::bridge::files::opened_dir;
 use yukifile::bridge::plugins::{LeftOut, PluginsDir};
+use yukifile::bridge::unity::Projects;
 use yukifile::bridge::Library;
 use yukifile::libraries;
 use yukifile::plugin::{discover, enabled, registry::Registry, serve};
@@ -100,6 +101,7 @@ fn start() -> Result<(), String> {
         })
         .manage(library)
         .manage(recovered)
+        .manage(Projects::default())
         .manage(registry)
         .manage(PluginsDir(installed.clone()))
         .manage(yukifile::bridge::libraries::ConfigDir(config));

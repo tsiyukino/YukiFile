@@ -41,6 +41,7 @@ pub mod query;
 pub mod rescan;
 pub mod settings;
 pub mod tidy;
+pub mod unity;
 pub mod unpack;
 pub mod terms;
 pub mod transfer;
@@ -91,6 +92,8 @@ macro_rules! register_commands {
             $crate::bridge::commands::fs_walk,
             $crate::bridge::commands::path_list,
             $crate::bridge::commands::file_url,
+            $crate::bridge::unity::unity_projects,
+            $crate::bridge::unity::unity_imported,
             $crate::bridge::look::archive_member_url,
             $crate::bridge::look::unitypackage_previews,
             $crate::bridge::objects::object_create,

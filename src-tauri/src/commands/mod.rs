@@ -14,3 +14,4 @@ pub mod hash;
 pub mod http;
 pub mod scan;
 pub mod unitypackage;
+pub mod unityproject;

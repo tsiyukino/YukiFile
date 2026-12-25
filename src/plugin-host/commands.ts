@@ -553,6 +553,18 @@ export interface Api {
    */
   unitypackageList(path: string, member?: string | null): Promise<UnityAsset[]>;
   /**
+   * The Unity projects on this computer: those Unity Hub lists, and those in
+   * the folder a setting names. `setting` is the whole key of one a manifest
+   * declares with kind `folder`.
+   */
+  unityProjects(setting?: string | null): Promise<UnityProject[]>;
+  /**
+   * How much of each package a project has, by the GUIDs both carry. `null`
+   * for a package that cannot be read; `null` altogether when only what is
+   * `known` was asked for and nobody has looked at the project yet.
+   */
+  unityImported(project: string, packages: readonly PackageAt[], look: Look): Promise<(Imported | null)[] | null>;
+  /**
    * What is on disk, as facts.
    *
    * Paths come back relative to `under`: walking `Clothing` reports
@@ -657,6 +669,35 @@ export interface NewObject {
   readonly values?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly shared?: Readonly<Record<string, string>>;
 }
+
+/** A Unity project on this computer. Where it is, is not said. */
+export interface UnityProject {
+  /** What to ask about it by. */
+  readonly key: string;
+  readonly name: string;
+  /** The editor it was last opened with: `2022.3.22f1`. */
+  readonly version: string | null;
+  /** When it was last worked in, in milliseconds since the Unix epoch. */
+  readonly at: number | null;
+}
+
+/** A package to ask about: a file, or a member of an archive. */
+export interface PackageAt {
+  readonly path: string;
+  readonly member?: string | null | undefined;
+}
+
+/** How many of a package's files a project has. */
+export interface Imported {
+  readonly present: number;
+  readonly total: number;
+}
+
+/**
+ * How hard to look at a project: say what is `known` from last time, read it
+ * if it `changed` since, or read it `again` whatever it says.
+ */
+export type Look = "known" | "changed" | "again";
 
 /** Something in the folder downloads land in. */
 export interface Download {
@@ -1051,6 +1092,8 @@ export function apiFor(invoke: Invoke): Api {
     termObjects: (vocab, term) => call("term.objects", { vocab, term }),
     archiveList: (path) => call("archive.list", { path }),
     unitypackageList: (path, member = null) => call("unitypackage.list", { path, member }),
+    unityProjects: (setting = null) => call("unity.projects", { setting }),
+    unityImported: (project, packages, look) => call("unity.imported", { project, packages, look }),
     fsWalk: (under, depth = null) => call("fs.walk", { under, depth }),
     pathList: () => call("path.list", {}),
     fileUrl: (path) => call("file.url", { path }),

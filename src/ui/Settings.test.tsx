@@ -53,7 +53,7 @@ function world(section: SettingsSection, over: { ask?: Partial<Ask>; pick?: stri
       api={api as unknown as Api}
       app={app as unknown as AppApi}
       ask={(over.ask ?? {}) as Ask}
-      dialogs={{ pickPluginArchive: async () => over.pick ?? null, pickPluginFolder: async () => null }}
+      dialogs={{ pickFolder: async () => over.pick ?? null, pickPluginArchive: async () => over.pick ?? null, pickPluginFolder: async () => null }}
       section={section}
       onLanguage={onLanguage}
       generation={0}

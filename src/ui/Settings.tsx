@@ -41,7 +41,7 @@ export interface SettingsProps {
   readonly api: Api;
   readonly app: AppApi;
   readonly ask: Ask;
-  readonly dialogs: Pick<Dialogs, "pickPluginArchive" | "pickPluginFolder">;
+  readonly dialogs: Pick<Dialogs, "pickFolder" | "pickPluginArchive" | "pickPluginFolder">;
   readonly section: SettingsSection;
   /** Changes when the library does, so the order of sources is re-read. */
   readonly generation: number;

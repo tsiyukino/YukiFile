@@ -11,6 +11,7 @@ import { label, pluginName, t, translated } from "../../i18n/index.js";
 import type { AppApi, PluginRow } from "../../plugin-host/commands.js";
 import { settingKey, type Manifest, type Setting } from "../../plugin-host/types.js";
 import { automaticActionsOf, switchKey } from "../automatic.js";
+import type { Dialogs } from "../desktop.js";
 import { valueOf, type Stored } from "../Settings.js";
 
 export interface PluginCardProps {
@@ -19,6 +20,7 @@ export interface PluginCardProps {
   /** Its declaration, when it is running. */
   readonly manifest: Manifest | undefined;
   readonly stored: Stored;
+  readonly dialogs: Pick<Dialogs, "pickFolder">;
   readonly onToggle: () => void;
   readonly onRemove: (name: string) => void;
   readonly onChanged: () => void;
@@ -27,7 +29,7 @@ export interface PluginCardProps {
 /** A name for `aria-labelledby`, which reads a list and so allows no spaces. */
 const idOf = (key: string): string => `yk-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
-export function PluginCard({ app, row, manifest, stored, onToggle, onRemove, onChanged }: PluginCardProps): React.JSX.Element {
+export function PluginCard({ app, row, manifest, stored, dialogs, onToggle, onRemove, onChanged }: PluginCardProps): React.JSX.Element {
   const { working } = stored;
   const name = pluginName(row);
   const contributes = manifest?.contributes ?? {};
@@ -92,6 +94,7 @@ export function PluginCard({ app, row, manifest, stored, onToggle, onRemove, onC
                 setting={setting}
                 value={valueOf(stored.settings, key) ?? setting.default ?? ""}
                 disabled={working}
+                onPick={() => dialogs.pickFolder(label(setting.label))}
                 onSet={(value) => stored.run(() => app.settingSet(key, value === setting.default ? "" : value), onChanged)}
               />
             );
@@ -164,12 +167,14 @@ function Field({
   setting,
   value,
   disabled,
+  onPick,
   onSet,
 }: {
   readonly id: string;
   readonly setting: Setting;
   readonly value: string;
   readonly disabled: boolean;
+  readonly onPick: () => Promise<string | null>;
   readonly onSet: (value: string) => void;
 }): React.JSX.Element {
   const [typed, setTyped] = useState(value);
@@ -179,6 +184,28 @@ function Field({
   if (setting.kind === "toggle") {
     const on = value === "on";
     return <Switch id={id} name={name} help={help} on={on} disabled={disabled} onToggle={() => onSet(on ? "off" : "on")} />;
+  }
+  if (setting.kind === "folder") {
+    const pick = (): void => void onPick().then((folder) => (folder === null ? undefined : onSet(folder)));
+    return (
+      <div className="yk-switch-row" role="group" aria-label={name}>
+        <div>
+          <Text weight="semibold">{name}</Text>
+          {value !== "" && <div className="yk-mono">{value}</div>}
+          {help && <div className="yk-muted yk-switch-caption">{help}</div>}
+        </div>
+        <span className="yk-files-chosen">
+          {value !== "" && (
+            <Button size="small" variant="invisible" disabled={disabled} onClick={() => onSet("")}>
+              {t("Clear")}
+            </Button>
+          )}
+          <Button size="small" disabled={disabled} onClick={pick}>
+            {t("Choose…")}
+          </Button>
+        </span>
+      </div>
+    );
   }
   const commit = (): void => {
     if (typed.trim() !== value) onSet(typed.trim());

@@ -49,7 +49,7 @@ function world({ how, scans = 1, items = DOWNLOADS }: { how?: string; scans?: nu
     onChanged: vi.fn(),
   };
   const offers = Array.from({ length: scans }, (_, n) => ({ key: `scan${n}`, label: `Scan ${n}`, run }) as unknown as Command);
-  render(<Inbox work={work as unknown as ObjectWork} dialogs={{ pickInbox: async () => "/elsewhere" }} generation={0} scans={offers} />);
+  render(<Inbox work={work as unknown as ObjectWork} dialogs={{ pickFolder: async () => "/elsewhere" }} generation={0} scans={offers} />);
   return { app, work, run };
 }
 

@@ -28,7 +28,7 @@ import { sizeInWords } from "./words.js";
 
 export interface InboxProps {
   readonly work: ObjectWork;
-  readonly dialogs: Pick<Dialogs, "pickInbox">;
+  readonly dialogs: Pick<Dialogs, "pickFolder">;
   /** Changes when the library does. */
   readonly generation: number;
   /** What the plugins do with a library that took something in. */
@@ -151,7 +151,7 @@ export function Inbox({ work, dialogs, generation, scans }: InboxProps): React.J
   };
 
   const move = async (): Promise<void> => {
-    const folder = await dialogs.pickInbox();
+    const folder = await dialogs.pickFolder(t("Where do downloads land?"));
     if (folder === null) return;
     try {
       await app.settingSet(INBOX, folder);

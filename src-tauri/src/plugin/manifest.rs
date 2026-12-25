@@ -122,6 +122,10 @@ pub enum SettingKind {
     /// `on`, or nothing.
     Toggle,
     Choice,
+    /// A folder on this computer, chosen in the system's own dialog. Naming
+    /// one lets the core look there on the plugin's behalf; the plugin still
+    /// reads nothing in it.
+    Folder,
 }
 
 /// What a plugin adds.

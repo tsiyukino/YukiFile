@@ -142,6 +142,18 @@ pub const ALLOWED: &[Command] = &[
                  products with no network, and a plugin never holds the bytes",
     },
     Command {
+        name: "unity.projects",
+        effect: Effect::Read,
+        reason: "what a package is for is a project; a plugin is told their \
+                 names and never where they are",
+    },
+    Command {
+        name: "unity.imported",
+        effect: Effect::Read,
+        reason: "whether a package was imported yet is what a person asks \
+                 before importing it again",
+    },
+    Command {
         name: "archive.member.url",
         effect: Effect::Read,
         reason: "a readme or a picture is looked at without unpacking what it \

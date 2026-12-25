@@ -161,7 +161,11 @@ export interface Contributes {
 export interface Setting {
   readonly key: string;
   readonly label: string;
-  readonly kind: "text" | "number" | "toggle" | "choice";
+  /**
+   * `folder` is one on this computer, chosen in the system's own dialog. The
+   * plugin cannot read what is in it; a command may look there for it.
+   */
+  readonly kind: "text" | "number" | "toggle" | "choice" | "folder";
   /** What the plugin assumes when nothing is stored. */
   readonly default?: string;
   readonly help?: string;

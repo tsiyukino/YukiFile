@@ -587,6 +587,8 @@ const PREFERENCES: Words = {
   "Delete the copy from {when}": "删除 {when} 的备份",
   "The library was damaged and is back from a copy": "资料库数据库损坏，已从备份恢复",
   "The copy is from {when}. The damaged file was kept beside it.": "这份备份来自 {when}。损坏的文件仍保留在旁边。",
+  Clear: "清除",
+  "Choose…": "选择…",
 };
 
 const DEEDS: Words = {
