@@ -89,7 +89,8 @@ export default function Projects({ api, generation, onOpen }: ViewProps): React.
   if (!projects) return <Spinner aria-label={t("Looking for Unity projects")} />;
   if (projects.length === 0) return <NoProjects />;
 
-  const current = chosen ?? projects[0]?.key ?? NONE;
+  // An empty project is a poor page to open on when another has something.
+  const current = chosen ?? (projects.find(({ key }) => has.get(key)?.size) ?? projects[0])?.key ?? NONE;
   const project = projects.find(({ key }) => key === current);
   const used = new Set([...has.values()].flatMap((shares) => [...shares.keys()]));
   const unused = stock.filter(({ id }) => !used.has(id)).map(({ id }) => id);
