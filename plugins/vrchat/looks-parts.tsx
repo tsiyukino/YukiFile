@@ -121,6 +121,9 @@ export function Looks({ looks, ...rest }: LooksProps): React.JSX.Element {
   );
 }
 
+/** The project last worked in, for the next look opened while the window is. */
+let working: string | undefined;
+
 interface Part {
   readonly row: Summary;
   /** What to import for this avatar. Nothing for a texture, or a zip that will not open. */
@@ -139,7 +142,7 @@ function LookSheet({
   readonly look: Look;
   readonly rows: ReadonlyMap<ObjectId, Summary>;
 }): React.JSX.Element {
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
+  const [chosen, setChosen] = useState(working);
   const [has, setHas] = useState<readonly (Imported | null)[] | undefined>(undefined);
   const [visit, setVisit] = useState(0);
   const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -158,7 +161,7 @@ function LookSheet({
       ),
     [api, look, rows],
   );
-  const project = chosen ?? projects?.[0]?.key;
+  const project = projects?.some(({ key }) => key === chosen) ? chosen : projects?.[0]?.key;
 
   useEffect(() => {
     const back = (): void => setVisit((n) => n + 1);
@@ -199,7 +202,8 @@ function LookSheet({
               value={project}
               onChange={(event) => {
                 setHas(undefined);
-                setChosen(event.target.value);
+                working = event.target.value;
+                setChosen(working);
               }}
             >
               {projects.map(({ key, name }) => (
