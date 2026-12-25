@@ -78,6 +78,7 @@ export async function forgetObject(work: ObjectWork, id: ObjectId, name: string)
   if (!sure) return;
   try {
     await work.app.objectForget(id);
+    work.onReport({ tone: "success", title: t("Forgot {name}", { name }), undo: "object.forget" });
     work.onGone(id);
   } catch (error: unknown) {
     work.onReport({ tone: "critical", title: t("{name} was not forgotten", { name }), detail: describe(error) });
@@ -156,7 +157,7 @@ export function pluginCommands(object: FlatObject, work: ObjectWork): Command[] 
       act
         .run()
         .then((outcome) => {
-          work.onReport({ tone: "success", title: t("{what} finished", { what: label(act.action) }), detail: outcome.summary });
+          work.onReport({ tone: "success", title: t("{what} finished", { what: label(act.action) }), detail: outcome.summary, undo: outcome.changed ? "import.propose" : undefined });
           if (outcome.changed) work.onChanged();
         })
         .catch((error: unknown) =>

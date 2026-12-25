@@ -237,7 +237,7 @@ export function TermPage(props: TermPageProps): React.JSX.Element {
     void work()
       .then((said) => {
         if (said === undefined) return;
-        onReport({ tone: "success", title: said });
+        onReport({ tone: "success", title: said, undo: "term." });
         onChanged();
       })
       .catch((error: unknown) => onReport({ tone: "critical", title: t("Nothing was changed"), detail: describe(error) }));

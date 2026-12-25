@@ -803,3 +803,77 @@ body {
 .yk-offer-name {
   font-weight: 600;
 }
+
+/* --- what was done lately -------------------------------------------------- */
+
+.yk-deeds {
+  margin-bottom: var(--base-size-24);
+}
+
+.yk-deeds-day {
+  margin: 0 0 var(--base-size-8);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.yk-deeds ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  list-style: none;
+}
+
+.yk-deed {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  min-height: 48px;
+  padding: var(--base-size-8) var(--base-size-16);
+}
+
+.yk-deed + .yk-deed {
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.yk-deed > svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.yk-deed-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yk-deed-text > .yk-muted {
+  font-size: var(--text-body-size-small);
+}
+
+.yk-deed-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fgColor-default);
+  font: inherit;
+  text-align: start;
+}
+
+button.yk-deed-title:hover {
+  color: var(--fgColor-accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.yk-deed[data-undone] .yk-deed-title {
+  color: var(--fgColor-muted);
+  text-decoration: line-through;
+}
+
+.yk-deed-kept {
+  font-size: var(--text-body-size-small);
+}

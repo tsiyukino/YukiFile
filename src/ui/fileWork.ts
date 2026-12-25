@@ -22,17 +22,26 @@ export interface FileWork {
   readonly onChanged: () => void;
 }
 
-/** Run it, report what it says, and re-read. A `undefined` did nothing. */
-async function attempt(work: FileWork, failed: string, run: () => Promise<string | undefined>): Promise<boolean> {
+/**
+ * Run it, report what it says, and re-read. An `undefined` did nothing.
+ *
+ * `deed` is the command it runs, so that the report can offer to undo it.
+ */
+async function attempt(
+  work: FileWork,
+  deed: string,
+  failed: string,
+  run: () => Promise<string | undefined>,
+): Promise<boolean> {
   try {
     const title = await run();
     if (title === undefined) return false;
-    work.onReport({ tone: "success", title });
+    work.onReport({ tone: "success", title, undo: deed });
     work.onChanged();
     return true;
   } catch (error: unknown) {
     work.onReport({ tone: "critical", title: failed, detail: describe(error) });
-    // Part of a batch may have gone through before the one that did not.
+    // Files brought in before the one that failed are in.
     work.onChanged();
     return false;
   }
@@ -58,7 +67,7 @@ export function revealFile(work: FileWork, path: string): Promise<void> {
 
 export function renameFile(work: FileWork, path: string): Promise<boolean> {
   const old = nameOf(path);
-  return attempt(work, t("{name} was not renamed", { name: old }), async () => {
+  return attempt(work, "file.rename", t("{name} was not renamed", { name: old }), async () => {
     const name = await work.ask.text({
       title: t("Rename {name}", { name: old }),
       label: t("New name"),
@@ -73,7 +82,7 @@ export function renameFile(work: FileWork, path: string): Promise<boolean> {
 }
 
 export function moveFiles(work: FileWork, paths: readonly string[]): Promise<boolean> {
-  return attempt(work, t("Not everything was moved"), async () => {
+  return attempt(work, "file.move", t("Not everything was moved"), async () => {
     const into = await work.ask.folder({
       title: tn(paths.length, "Move 1 item to…", "Move {n} items to…"),
       action: t("Move here"),
@@ -85,7 +94,7 @@ export function moveFiles(work: FileWork, paths: readonly string[]): Promise<boo
 }
 
 export function newFolder(work: FileWork, under: string): Promise<boolean> {
-  return attempt(work, t("The folder was not made"), async () => {
+  return attempt(work, "folder.create", t("The folder was not made"), async () => {
     const name = await work.ask.text({ title: t("New folder"), label: t("Name"), action: t("Create") });
     if (name === undefined) return undefined;
     await work.app.folderCreate(under, name);
@@ -94,7 +103,7 @@ export function newFolder(work: FileWork, under: string): Promise<boolean> {
 }
 
 export function recycleFiles(work: FileWork, paths: readonly string[]): Promise<boolean> {
-  return attempt(work, t("Not everything reached the recycle bin"), async () => {
+  return attempt(work, "file.recycle", t("Not everything reached the recycle bin"), async () => {
     const [only] = paths;
     const sure = await work.ask.confirm({
       title:
@@ -115,7 +124,7 @@ export function recycleFiles(work: FileWork, paths: readonly string[]): Promise<
 
 /** Bring files in from outside, by copying them. */
 export function bringFiles(work: FileWork, from: readonly string[], into: string): Promise<boolean> {
-  return attempt(work, t("Not everything was brought in"), async () => {
+  return attempt(work, "file.bring", t("Not everything was brought in"), async () => {
     if (from.length === 0) return undefined;
     const landed = await work.app.fileBring(from, into, "copy");
     return tn(landed.length, "1 item copied into {folder}", "{n} items copied into {folder}", {

@@ -35,6 +35,7 @@ const REFUSALS: Readonly<Record<string, (detail: string) => string>> = {
   outside_library: (detail) => t("{detail} is outside the library", { detail }),
   not_an_archive: (detail) => t("That is not an archive Yukifile can read: {detail}", { detail }),
   no_such_object: () => t("The library no longer holds that object"),
+  changed_since: () => t("Something changed what it touched since, and undoing it would lose that"),
   already_applied: () => t("This set was already applied; its entries are the record of what was decided"),
   storage: (detail) => t("The library's own file could not be read: {detail}", { detail }),
   bad_request: (detail) => detail,

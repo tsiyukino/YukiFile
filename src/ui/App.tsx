@@ -15,7 +15,7 @@
  */
 
 import { Button, Heading, NavList, Spinner, Stack } from "@primer/react";
-import { ArrowLeftIcon, FileSymlinkFileIcon, KebabHorizontalIcon, TrashIcon } from "@primer/octicons-react";
+import { ArrowLeftIcon, FileSymlinkFileIcon, KebabHorizontalIcon, RedoIcon, TrashIcon, UndoIcon } from "@primer/octicons-react";
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -32,6 +32,7 @@ import {
 } from "../plugin-host/commands.js";
 import { pressFor } from "../plugin-host/press.js";
 import { columnsOf } from "../plugin-host/slots.js";
+import { Activity } from "./Activity.js";
 import { AddObject } from "./AddObject.js";
 import { useAsk } from "./ask.js";
 import { SelectionBar } from "./Bulk.js";
@@ -61,6 +62,7 @@ import { Tidy } from "./Tidy.js";
 import { Toast } from "./Toast.js";
 import { TopBar } from "./TopBar.js";
 import { useAutomatic } from "./useAutomatic.js";
+import { useDeeds } from "./useDeeds.js";
 import { useDrop } from "./useDrop.js";
 import { allIds } from "./useObjects.js";
 import { useKeys } from "./useKeys.js";
@@ -110,7 +112,17 @@ function useObject(id: ObjectId | undefined, generation: number, onFailed: (erro
 export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   const { context, problem, generation, refresh } = useLibrary(api, pluginUrl);
   const [root, setRoot] = useState<string | undefined>(undefined);
-  const [report, setReport] = useState<Report | undefined>(undefined);
+  const [report, setReportOnly] = useState<Report | undefined>(undefined);
+  const deeds = useDeeds(app, setReportOnly, refresh);
+  /** Say something, and offer to undo it once it is known which deed it was. */
+  const setReport = (next: Report | undefined): void => {
+    setReportOnly(next);
+    if (next?.undo === undefined) return;
+    deeds
+      .withUndo(next)
+      .then((offered) => setReportOnly((held) => (held === next ? offered : held)))
+      .catch(() => undefined);
+  };
   const [palette, setPalette] = useState(false);
 
   // Where the person is, and the object open over it.
@@ -234,6 +246,8 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
         );
       return true;
     },
+    onUndo: deeds.undo,
+    onRedo: deeds.redo,
     onEscape: () => {
       if (chosen !== undefined) setChosen(undefined);
       else setSelected((held) => (held.size === 0 ? held : new Set()));
@@ -309,6 +323,8 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
       run: () => go(row.place),
     })),
     ...libraryWork.commands,
+    { key: "undo", group: "undo", label: t("Undo the last change"), detail: "Ctrl+Z", icon: UndoIcon, run: deeds.undo },
+    { key: "redo", group: "undo", label: t("Redo what was undone"), detail: "Ctrl+Y", icon: RedoIcon, run: deeds.redo },
   ];
 
   return (
@@ -543,6 +559,8 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                     description={t("When an import would overwrite something a person chose, it waits here.")}
                   />
                 ))}
+
+              {place === "activity" && <Activity app={app} generation={generation} onFlip={deeds.flip} onOpen={open} />}
 
               {place === "tidy" && <Tidy work={work} commands={libraryWork.commands} />}
 

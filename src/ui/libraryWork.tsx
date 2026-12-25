@@ -120,6 +120,7 @@ export function useLibraryWork(props: LibraryWorkProps): LibraryWork {
         title: t("{what} finished", { what: name }),
         detail: covers > 0 ? `${outcome.summary}, ${tn(covers, "{n} cover found", "{n} covers found")}` : outcome.summary,
         changed: outcome.changed,
+        undo: outcome.changed ? "import.propose" : undefined,
       };
     });
   };
@@ -127,7 +128,12 @@ export function useLibraryWork(props: LibraryWorkProps): LibraryWork {
   const transfer = (name: string, run: () => Promise<Transferred | undefined>): void =>
     work(name, async () => {
       const done = await run();
-      return done && { tone: "success", title: done.line, changed: done.changed };
+      return done && {
+        tone: "success",
+        title: done.line,
+        changed: done.changed,
+        undo: done.changed ? "library.import.file" : undefined,
+      };
     });
 
   const busy = running !== undefined;

@@ -24,8 +24,9 @@ use serde_json::{Map, Value};
 
 use crate::bridge::{BridgeError, Library};
 use crate::files::steps::{self, Step};
+use crate::store::edges::Target;
 use crate::store::deeds::{self, About, Deed, DeedError};
-use crate::store::{schema, values};
+use crate::store::{schema, values, vocab};
 
 /// What a command says about itself while it runs.
 pub struct Note<'a> {
@@ -50,6 +51,15 @@ impl Note<'_> {
         }
         // An id is 62 bits and the page's numbers hold 53.
         Ok(self.say("object", object.to_string()))
+    }
+
+    /// The kind of link it made or took away, and what to.
+    pub fn link(&mut self, connection: &Connection, kind: &str, target: &Target) -> Result<&mut Self, BridgeError> {
+        if let Target::Term { vocab, .. } = target {
+            self.say("vocab", vocab.as_str());
+        }
+        let name = target_name(connection, target)?;
+        Ok(self.say("kind", kind).say("target", name))
     }
 
     /// Change the disk, to be walked back if a later part refuses.
@@ -115,8 +125,18 @@ impl Library {
     }
 }
 
+/// What a person calls what a link points at: a term's label, an object's name.
+fn target_name(connection: &Connection, target: &Target) -> Result<String, BridgeError> {
+    Ok(match target {
+        Target::Object(id) => name_of(connection, *id)?.unwrap_or_default(),
+        Target::Term { vocab, id } => {
+            vocab::term(connection, vocab, id)?.map_or_else(|| id.clone(), |term| term.label)
+        }
+    })
+}
+
 /// What a person calls an object: its title, else the file's name.
-pub(crate) fn name_of(connection: &Connection, object: i64) -> Result<Option<String>, BridgeError> {
+fn name_of(connection: &Connection, object: i64) -> Result<Option<String>, BridgeError> {
     let store = values::Values::new();
     let rows = store.rows(connection, object).map_err(|error| BridgeError::Storage(error.to_string()))?;
     let order: Vec<String> =

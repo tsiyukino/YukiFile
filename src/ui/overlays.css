@@ -145,6 +145,10 @@
   font-size: var(--text-body-size-small);
 }
 
+.yk-toast > button:not(:last-child) {
+  flex-shrink: 0;
+}
+
 @keyframes yk-rise {
   from {
     opacity: 0;

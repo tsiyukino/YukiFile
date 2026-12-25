@@ -642,6 +642,36 @@ export interface NewObject {
   readonly shared?: Readonly<Record<string, string>>;
 }
 
+/** One thing somebody did to the library, as the journal kept it. */
+export interface Deed {
+  readonly id: number;
+  /** Milliseconds since the Unix epoch. */
+  readonly at: number;
+  /** The command that did it: `file.move`. */
+  readonly kind: string;
+  /** What the command said about itself: a name, a count. */
+  readonly detail: Readonly<Record<string, unknown>>;
+  /** When it was undone, if it is. */
+  readonly undone: number | null;
+  /** False when it changed too much to be kept. */
+  readonly reversible: boolean;
+}
+
+/** One thing and the path it is to have. */
+export interface Relocation {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** What arranging did. */
+export interface Arranged {
+  /** Where each thing is now, in the order asked for. */
+  readonly paths: readonly string[];
+  readonly moved: number;
+  /** Folders left empty and taken away. */
+  readonly cleared: number;
+}
+
 /**
  * What only the application may ask for.
  *
@@ -757,10 +787,23 @@ export interface AppApi {
   fileOpen(path: string, member?: string | null): Promise<void>;
   /** Show where something is in the system's file manager. `""` is the root. */
   fileReveal(path: string): Promise<void>;
+  /** What was done to the library, newest first, starting below `before`. */
+  deedList(before: number | null, limit: number): Promise<Deed[]>;
+  /**
+   * Undo a deed, on the disk as in the library, or do again one that was
+   * undone. Refused with `kind: "changed_since"` when something it touched
+   * was changed after it; the detail is the later deed's id, if it was one.
+   */
+  deedFlip(id: number): Promise<Deed>;
   /** Give a file or folder another name on disk. Returns its new path. */
   fileRename(path: string, name: string): Promise<string>;
   /** Put files and folders into another folder. Returns their new paths. */
   fileMove(paths: readonly string[], into: string): Promise<string[]>;
+  /**
+   * Give many things new paths at once, or none of them. Folders on the way
+   * are made; with `prune`, folders left empty go.
+   */
+  fileArrange(moves: readonly Relocation[], prune: boolean): Promise<Arranged>;
   /** Make an empty folder. Returns its path. */
   folderCreate(under: string, name: string): Promise<string>;
   /** Bring files in from outside the library. Returns where they landed. */
@@ -845,8 +888,11 @@ export function appApiFor(invoke: Invoke): AppApi {
       invoke(handlerName("changes.apply"), { set }) as Promise<Applied>,
     fileOpen: (path, member = null) => invoke(handlerName("file.open"), { path, member }) as Promise<void>,
     fileReveal: (path) => invoke(handlerName("file.reveal"), { path }) as Promise<void>,
+    deedList: (before, limit) => invoke(handlerName("deed.list"), { before, limit }) as Promise<Deed[]>,
+    deedFlip: (id) => invoke(handlerName("deed.flip"), { id }) as Promise<Deed>,
     fileRename: (path, name) => invoke(handlerName("file.rename"), { path, name }) as Promise<string>,
     fileMove: (paths, into) => invoke(handlerName("file.move"), { paths, into }) as Promise<string[]>,
+    fileArrange: (moves, prune) => invoke(handlerName("file.arrange"), { moves, prune }) as Promise<Arranged>,
     folderCreate: (under, name) => invoke(handlerName("folder.create"), { under, name }) as Promise<string>,
     fileBring: (from, into, take) => invoke(handlerName("file.bring"), { from, into, take }) as Promise<string[]>,
     fileRecycle: (paths, forget) => invoke(handlerName("file.recycle"), { paths, forget }) as Promise<Recycled>,

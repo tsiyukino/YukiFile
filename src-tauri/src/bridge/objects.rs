@@ -303,7 +303,7 @@ pub fn object_edge_add_in(
     library.act("object.edge.add", |transaction, note| {
         require_object(transaction, id)?;
         let target = resolve_target(transaction, &target)?;
-        note.about(transaction, id)?.say("kind", kind).say("target", target_name(transaction, &target)?);
+        note.about(transaction, id)?.link(transaction, kind, &target)?;
         edges::add(transaction, id, kind, &target)?;
         Ok(())
     })
@@ -322,7 +322,7 @@ pub fn object_edge_remove_in(
             TargetAt::Object { id } => Target::Object(crate::bridge::commands::parse_id(&id)?),
             TargetAt::Term { vocab, term } => Target::Term { vocab, id: term },
         };
-        note.about(transaction, id)?.say("kind", kind).say("target", target_name(transaction, &target)?);
+        note.about(transaction, id)?.link(transaction, kind, &target)?;
         edges::remove(transaction, id, kind, &target)?;
         Ok(())
     })
@@ -417,16 +417,6 @@ pub(crate) fn resolve_target(connection: &rusqlite::Connection, target: &TargetA
             Ok(Target::Term { vocab: vocab.clone(), id: term.clone() })
         }
     }
-}
-
-/// What a person calls an edge's target: a term's label, an object's name.
-pub(crate) fn target_name(connection: &rusqlite::Connection, target: &Target) -> Result<String, BridgeError> {
-    Ok(match target {
-        Target::Object(id) => crate::bridge::deeds::name_of(connection, *id)?.unwrap_or_default(),
-        Target::Term { vocab, id } => {
-            vocab::term(connection, vocab, id)?.map_or_else(|| id.clone(), |term| term.label)
-        }
-    })
 }
 
 /// `NoSuchObject` for an id with no row, so every edit says the same thing

@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   FileDirectoryIcon,
   GearIcon,
+  HistoryIcon,
   ImageIcon,
   TagIcon,
   ToolsIcon,
@@ -19,7 +20,7 @@ import {
 import { label, t } from "../i18n/index.js";
 import type { PluginView } from "./plugins.js";
 
-export type Place = "library" | "files" | "names" | "review" | "tidy" | "settings" | `view:${string}`;
+export type Place = "library" | "files" | "names" | "review" | "activity" | "tidy" | "settings" | `view:${string}`;
 
 export interface PlaceRow {
   readonly place: Place;
@@ -40,6 +41,7 @@ export function placesWith(views: readonly PluginView[]): PlaceRow[] {
     { place: "files", label: t("Files"), icon: FileDirectoryIcon },
     { place: "names", label: t("Tags and names"), icon: TagIcon },
     { place: "review", label: t("Review"), icon: CheckCircleIcon },
+    { place: "activity", label: t("Recent changes"), icon: HistoryIcon },
     { place: "tidy", label: t("Tidy up"), icon: ToolsIcon },
   ];
 }

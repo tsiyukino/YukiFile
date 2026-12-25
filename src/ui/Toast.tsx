@@ -5,7 +5,7 @@
  * dismissed, because a person looking elsewhere has to find it.
  */
 
-import { IconButton } from "@primer/react";
+import { Button, IconButton } from "@primer/react";
 import { AlertIcon, CheckCircleFillIcon, InfoIcon, StopIcon, XIcon, type Icon } from "@primer/octicons-react";
 import { useEffect } from "react";
 
@@ -22,7 +22,7 @@ const ICONS: Readonly<Record<Report["tone"], Icon>> = {
 /** How long good news stays, in milliseconds: longer when there is more to read. */
 function stay(report: Report): number | undefined {
   if (report.tone === "warning" || report.tone === "critical") return undefined;
-  return report.detail ? 9000 : 5000;
+  return report.detail || report.action ? 9000 : 5000;
 }
 
 export function Toast({ report, onClose }: { readonly report: Report; readonly onClose: () => void }): React.JSX.Element {
@@ -42,6 +42,17 @@ export function Toast({ report, onClose }: { readonly report: Report; readonly o
         <strong>{report.title}</strong>
         {report.detail && <span>{report.detail}</span>}
       </div>
+      {report.action && (
+        <Button
+          size="small"
+          onClick={() => {
+            onClose();
+            report.action?.run();
+          }}
+        >
+          {report.action.label}
+        </Button>
+      )}
       <IconButton icon={XIcon} size="small" variant="invisible" aria-label={t("Dismiss")} onClick={onClose} />
     </div>
   );

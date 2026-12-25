@@ -10,7 +10,7 @@
 //! All three are the application's own: a plugin proposes through
 //! `import.propose`, and a bulk write is a person's decision.
 
-use crate::bridge::objects::{require_object, resolve_target, target_name, write_error, TargetAt};
+use crate::bridge::objects::{require_object, resolve_target, write_error, TargetAt};
 use crate::bridge::{BridgeError, Library};
 use crate::plugin::registry::Registry;
 use crate::store::flatten::StoredValue;
@@ -116,7 +116,7 @@ pub fn objects_edge_add_in(library: &Library, ids: &[i64], kind: &str, target: T
                 view.changed += 1;
             }
         }
-        note.say("count", view.changed).say("kind", kind).say("target", target_name(transaction, &target)?);
+        note.say("count", view.changed).link(transaction, kind, &target)?;
         Ok(view)
     })
 }
@@ -139,7 +139,7 @@ pub fn objects_edge_remove_in(library: &Library, ids: &[i64], kind: &str, target
                 view.unchanged += 1;
             }
         }
-        note.say("count", view.changed).say("kind", kind).say("target", target_name(transaction, &target)?);
+        note.say("count", view.changed).link(transaction, kind, &target)?;
         Ok(view)
     })
 }
