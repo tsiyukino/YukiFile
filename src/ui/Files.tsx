@@ -31,6 +31,7 @@ import { useEffect, useState } from "react";
 
 import { dateOf, t, tn } from "../i18n/index.js";
 import type { Api, ObjectId, PathAt } from "../plugin-host/commands.js";
+import type { ArrangeMode } from "./Arrange.js";
 import { menuAt, type Command, type Point } from "./command.js";
 import type { Dialogs } from "./desktop.js";
 import { pathOf, rowsFor, showing, type DiskRow } from "./disk.js";
@@ -54,6 +55,8 @@ export interface FilesProps {
   readonly onSelect: (id: ObjectId) => void;
   /** Make an object of a row nothing recorded. */
   readonly onAdd: (at: PathAt) => void;
+  /** Give several of them new names, or new places, at once. */
+  readonly onArrange: (mode: ArrangeMode, paths: readonly string[]) => void;
 }
 
 interface Listing {
@@ -91,7 +94,7 @@ function useListing(api: Api, folder: string, generation: number): { listing: Li
   return { listing: listing?.folder === folder ? listing : undefined, problem };
 }
 
-export function Files({ api, work, dialogs, generation, trail, onTrail, onSelect, onAdd }: FilesProps): React.JSX.Element {
+export function Files({ api, work, dialogs, generation, trail, onTrail, onSelect, onAdd, onArrange }: FilesProps): React.JSX.Element {
   const folder = pathOf(trail);
   const { listing, problem } = useListing(api, folder, generation);
   const [hideKnown, setHideKnown] = useState(false);
@@ -169,6 +172,9 @@ export function Files({ api, work, dialogs, generation, trail, onTrail, onSelect
             <Text size="small">{t("{n} selected", { n: chosen.length })}</Text>
             <Button size="small" leadingVisual={FileSymlinkFileIcon} onClick={() => void moveFiles(work, chosen)}>
               {t("Move to…")}
+            </Button>
+            <Button size="small" leadingVisual={PencilIcon} onClick={() => onArrange("rename", chosen)}>
+              {t("Rename on disk…")}
             </Button>
             <Button size="small" variant="danger" leadingVisual={TrashIcon} onClick={() => void recycleFiles(work, chosen)}>
               {t("Move to recycle bin…")}

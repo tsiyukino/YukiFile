@@ -15,7 +15,16 @@
  */
 
 import { Button, Heading, NavList, Spinner, Stack } from "@primer/react";
-import { ArrowLeftIcon, FileSymlinkFileIcon, KebabHorizontalIcon, RedoIcon, TrashIcon, UndoIcon } from "@primer/octicons-react";
+import {
+  ArrowLeftIcon,
+  FileDirectoryIcon,
+  FileSymlinkFileIcon,
+  KebabHorizontalIcon,
+  PencilIcon,
+  RedoIcon,
+  TrashIcon,
+  UndoIcon,
+} from "@primer/octicons-react";
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -34,6 +43,7 @@ import { pressFor } from "../plugin-host/press.js";
 import { columnsOf } from "../plugin-host/slots.js";
 import { Activity } from "./Activity.js";
 import { AddObject } from "./AddObject.js";
+import { ArrangeDialog, type Among, type ArrangeMode } from "./Arrange.js";
 import { useAsk } from "./ask.js";
 import { SelectionBar } from "./Bulk.js";
 import type { Command, Report } from "./command.js";
@@ -140,6 +150,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   const [labels, setLabels] = useState<ReadonlyMap<string, string>>(new Map());
   const [selected, setSelected] = useState<ReadonlySet<ObjectId>>(new Set());
   const [folder, setFolder] = useState<readonly string[]>([]);
+  const [arranging, setArranging] = useState<{ readonly mode: ArrangeMode; readonly among: Among } | undefined>(undefined);
   const [adding, setAdding] = useState<PathAt | undefined>(undefined);
   const [reviewing, setReviewing] = useState<number | undefined>(undefined);
   const [term, setTerm] = useState<TermRef | undefined>(undefined);
@@ -323,6 +334,13 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
       run: () => go(row.place),
     })),
     ...libraryWork.commands,
+    {
+      key: "arrange",
+      group: "library",
+      label: t("Arrange files by a pattern"),
+      icon: FileDirectoryIcon,
+      run: () => setArranging({ mode: "arrange", among: { objects: "all" } }),
+    },
     { key: "undo", group: "undo", label: t("Undo the last change"), detail: "Ctrl+Z", icon: UndoIcon, run: deeds.undo },
     { key: "redo", group: "undo", label: t("Redo what was undone"), detail: "Ctrl+Y", icon: RedoIcon, run: deeds.redo },
   ];
@@ -462,6 +480,20 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                           run: () => onSelection(moveFiles),
                         },
                         {
+                          key: "arrange",
+                          group: "change",
+                          label: t("Arrange by a pattern…"),
+                          icon: FileDirectoryIcon,
+                          run: () => setArranging({ mode: "arrange", among: { objects: selected } }),
+                        },
+                        {
+                          key: "rename",
+                          group: "change",
+                          label: t("Rename on disk…"),
+                          icon: PencilIcon,
+                          run: () => setArranging({ mode: "rename", among: { objects: selected } }),
+                        },
+                        {
                           key: "recycle",
                           group: "remove",
                           label: t("Move to recycle bin…"),
@@ -510,6 +542,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                     onTrail={setFolder}
                     onSelect={open}
                     onAdd={setAdding}
+                    onArrange={(mode, paths) => setArranging({ mode, among: { paths } })}
                   />
                 ))}
 
@@ -562,7 +595,13 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
 
               {place === "activity" && <Activity app={app} generation={generation} onFlip={deeds.flip} onOpen={open} />}
 
-              {place === "tidy" && <Tidy work={work} commands={libraryWork.commands} />}
+              {place === "tidy" && (
+                <Tidy
+                  work={work}
+                  commands={libraryWork.commands}
+                  onArrange={() => setArranging({ mode: "arrange", among: { objects: "all" } })}
+                />
+              )}
 
               {place === "settings" && (
                 <Settings
@@ -609,6 +648,22 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
           onTerm={showTerm}
           onSearch={(text) => only({ ...NOTHING, text })}
           onClose={() => setPalette(false)}
+        />
+      )}
+      {arranging && (
+        <ArrangeDialog
+          api={api}
+          app={app}
+          mode={arranging.mode}
+          among={arranging.among}
+          detail={detail}
+          onClose={() => setArranging(undefined)}
+          onDone={(done) => {
+            setArranging(undefined);
+            setSelected(new Set());
+            setReport(done);
+            refresh();
+          }}
         />
       )}
       {libraryWork.element}

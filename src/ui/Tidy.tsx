@@ -4,6 +4,7 @@
  */
 
 import { Button } from "@primer/react";
+import { FileDirectoryIcon } from "@primer/octicons-react";
 
 import { t } from "../i18n/index.js";
 import type { Command } from "./command.js";
@@ -17,12 +18,14 @@ export interface TidyProps {
   readonly work: FileWork;
   /** The library-wide actions, for the scans and the cover hunt. */
   readonly commands: readonly Command[];
+  /** Work out folders for the whole library from what is known. */
+  readonly onArrange: () => void;
 }
 
 /** The groups of library commands that keep a library tidy. */
 const TIDYING = ["plugins", "covers"];
 
-export function Tidy({ work, commands }: TidyProps): React.JSX.Element {
+export function Tidy({ work, commands, onArrange }: TidyProps): React.JSX.Element {
   return (
     <div>
       <PageHead title={t("Tidy up")} detail={t("Bring the library back in line with the disk, and find what is spare.")} />
@@ -45,6 +48,15 @@ export function Tidy({ work, commands }: TidyProps): React.JSX.Element {
               </div>
             ))}
         </Section>
+        <Section
+          title={t("Arrange files by a pattern")}
+          detail={t("Folders made from what the library knows, such as category, then shop, then title. You see every move before it is made.")}
+          end={
+            <Button leadingVisual={FileDirectoryIcon} onClick={onArrange}>
+              {t("Arrange…")}
+            </Button>
+          }
+        />
         <Section title={t("Duplicate files")}>
           <Duplicates app={work.app} work={work} />
         </Section>

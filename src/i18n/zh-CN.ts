@@ -574,6 +574,49 @@ const DEEDS: Words = {
   "“{what}” came after it. Undo that first.": "在它之后还有“{what}”，请先撤销那一项。",
 };
 
+const ARRANGE: Words = {
+  Several: "多个",
+  number: "序号",
+  "file name": "文件名",
+  "Rename several": "批量重命名",
+  "Arrange files by a pattern": "按规则整理文件",
+  "New names for {n} items, where they are. What the library knows about them is kept.":
+    "为 {n} 项改名，位置不变。资料库里关于它们的记录会保留。",
+  "What the library knows about a thing says which folder it goes in. Nothing is overwritten, and one undo puts it all back.":
+    "根据资料库的记录决定每样东西放进哪个文件夹。不会覆盖任何文件，撤销一次即可全部复原。",
+  "Renamed {n} items": "重命名了 {n} 项",
+  "Moved {n} items into place": "整理了 {n} 项",
+  "Rename {n} items": "重命名 {n} 项",
+  "Move {n} items": "移动 {n} 项",
+  "How to rename": "重命名方式",
+  "Find and replace": "查找替换",
+  "By a pattern": "按规则",
+  Pattern: "规则",
+  "The extension is kept. {example} counts 001, 002, 003.": "扩展名会保留。{example} 会依次写成 001、002、003。",
+  "A slash starts a folder. End with one to keep each file's own name.": "斜杠表示下一层文件夹。以斜杠结尾则保留原来的文件名。",
+  "Put into the pattern": "插入到规则中",
+  "Nothing here is called {what}": "没有名为 {what} 的内容",
+  Find: "查找",
+  "Replace with": "替换为",
+  "Regular expression": "正则表达式",
+  "Skip a folder level when nothing is known for it": "某一层没有记录时跳过该层",
+  "Clear away folders left empty": "清理留下的空文件夹",
+  "{n} change": "{n} 项会改变",
+  "{n} keep their name": "{n} 项名称不变",
+  "{n} already in place": "{n} 项已在正确位置",
+  "What will change": "将要发生的改变",
+  Now: "现在",
+  Then: "之后",
+  "and {n} more": "还有 {n} 项",
+  "{n} folders stay, holding other things": "{n} 个文件夹里有其他条目，保持不动",
+  "{n} stay, left without a name": "{n} 项改名后没有名称，保持不动",
+  "{n} stay, with no {what}": "{n} 项没有{what}，保持不动",
+  "Arrange by a pattern…": "按规则整理…",
+  "Arrange…": "整理…",
+  "Folders made from what the library knows, such as category, then shop, then title. You see every move before it is made.":
+    "根据资料库的记录建立文件夹，例如先按分类，再按店铺，最后按标题。移动之前可以看到每一项的去向。",
+};
+
 export const zhCN: Words = {
   ...MODEL,
   ...SHELL,
@@ -589,6 +632,7 @@ export const zhCN: Words = {
   ...LIBRARIES,
   ...PROBLEMS,
   ...PREFERENCES,
+  ...ARRANGE,
   ...DEEDS,
 };
 

@@ -877,3 +877,37 @@ button.yk-deed-title:hover {
 .yk-deed-kept {
   font-size: var(--text-body-size-small);
 }
+
+/* --- moving many files at once -------------------------------------------- */
+
+.yk-pattern input {
+  font-family: var(--fontStack-monospace);
+}
+
+.yk-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-size-4);
+}
+
+.yk-moves {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+}
+
+.yk-moves .yk-table {
+  table-layout: fixed;
+}
+
+.yk-moves th {
+  position: sticky;
+  top: 0;
+  background: var(--bgColor-default);
+}
+
+.yk-path {
+  display: block;
+  overflow-wrap: anywhere;
+}
