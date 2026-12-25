@@ -67,6 +67,21 @@ pub fn nearest(name: &str) -> String {
     if check(kept).is_err() { format!("_{kept}") } else { kept.to_string() }
 }
 
+/// A name in a folder, spelled the way the disk spells it.
+///
+/// Windows opens `dress` where the folder is called `Dress`, and the library
+/// knows it by the second only. Asked for a name nothing has, says it back.
+pub fn as_spelled(folder: &Path, name: &str) -> String {
+    let there: Vec<String> = std::fs::read_dir(folder)
+        .map(|entries| entries.flatten().filter_map(|entry| entry.file_name().into_string().ok()).collect())
+        .unwrap_or_default();
+    if there.iter().any(|one| one == name) {
+        return name.to_string();
+    }
+    let wanted = name.to_lowercase();
+    there.into_iter().find(|one| one.to_lowercase() == wanted).unwrap_or_else(|| name.to_string())
+}
+
 /// A name nothing in the folder has, by counting up from the one asked for.
 ///
 /// `pack.zip` becomes `pack (2).zip`, the way the file manager people already
@@ -112,6 +127,17 @@ mod tests {
             assert!(check(&nearest(from)).is_ok());
         }
         assert!(check(&nearest(&"x".repeat(400))).is_ok());
+    }
+
+    #[test]
+    fn a_name_is_said_the_way_the_disk_spells_it() {
+        let dir = std::env::temp_dir().join(format!("yukifile-spelled-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Dress")).expect("mkdir");
+        assert_eq!(as_spelled(&dir, "Dress"), "Dress");
+        assert_eq!(as_spelled(&dir, "dress"), "Dress");
+        assert_eq!(as_spelled(&dir, "hat"), "hat");
+        assert_eq!(as_spelled(&dir.join("nowhere"), "hat"), "hat");
+        std::fs::remove_dir_all(&dir).expect("clean");
     }
 
     #[test]

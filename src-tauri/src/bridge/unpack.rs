@@ -145,6 +145,10 @@ pub fn archive_unpacked_in(library: &Library, archives: &[String]) -> Result<Vec
                 && library.resolve(candidate).is_ok_and(|folder| folder.is_dir() && holds_all(&folder, &listing, top.as_deref()))
         });
         if let Some(folder) = folder {
+            // The disk may answer to another spelling than its own; the entry
+            // of the folder is only found by the right one.
+            let (above, name) = folder.rsplit_once('/').unwrap_or(("", &folder));
+            let folder = child(above, &names::as_spelled(&library.root().join(above), name));
             let folder_object = library.with_connection(|connection| Ok(paths::object_at(connection, &folder)?))?;
             found.push(UnpackedView {
                 archive: path.clone(),
