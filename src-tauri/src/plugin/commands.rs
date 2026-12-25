@@ -264,6 +264,41 @@ pub const APP_ONLY: &[Command] = &[
         reason: "and moves it, keeping what was written about it",
     },
     Command {
+        name: "archive.unpack",
+        effect: Effect::Write,
+        reason: "a person unpacks an archive beside itself, as one more place of the same thing",
+    },
+    Command {
+        name: "archive.unpacked",
+        effect: Effect::Read,
+        reason: "archives whose whole content already lies unpacked are spare",
+    },
+    Command {
+        name: "folder.empty",
+        effect: Effect::Read,
+        reason: "folders with nothing in them, for a person to clear away",
+    },
+    Command {
+        name: "folder.clear",
+        effect: Effect::Write,
+        reason: "and clearing them away",
+    },
+    Command {
+        name: "object.placeless",
+        effect: Effect::Read,
+        reason: "entries whose files are gone, for a person to decide about",
+    },
+    Command {
+        name: "objects.forget",
+        effect: Effect::Write,
+        reason: "letting go of many entries at once",
+    },
+    Command {
+        name: "objects.merge",
+        effect: Effect::Write,
+        reason: "two entries turn out to be one thing",
+    },
+    Command {
         name: "file.arrange",
         effect: Effect::Write,
         reason: "many files go where a pattern puts them, all of them or none",

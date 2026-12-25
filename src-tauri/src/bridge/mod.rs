@@ -37,6 +37,8 @@ pub mod plugins;
 pub mod query;
 pub mod rescan;
 pub mod settings;
+pub mod tidy;
+pub mod unpack;
 pub mod terms;
 pub mod transfer;
 pub mod error;
@@ -107,6 +109,13 @@ macro_rules! register_commands {
             $crate::bridge::files::file_bring,
             $crate::bridge::files::file_recycle,
             $crate::bridge::files::file_duplicates,
+            $crate::bridge::unpack::archive_unpack,
+            $crate::bridge::unpack::archive_unpacked,
+            $crate::bridge::tidy::folder_empty,
+            $crate::bridge::tidy::folder_clear,
+            $crate::bridge::tidy::object_placeless,
+            $crate::bridge::tidy::objects_forget,
+            $crate::bridge::tidy::objects_merge,
             $crate::bridge::terms::term_details,
             $crate::bridge::terms::term_create,
             $crate::bridge::terms::term_rename,

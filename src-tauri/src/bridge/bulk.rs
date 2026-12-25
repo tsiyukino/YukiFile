@@ -144,7 +144,7 @@ pub fn objects_edge_remove_in(library: &Library, ids: &[i64], kind: &str, target
     })
 }
 
-fn parse_ids(ids: &[String]) -> Result<Vec<i64>, BridgeError> {
+pub(crate) fn parse_ids(ids: &[String]) -> Result<Vec<i64>, BridgeError> {
     ids.iter().map(|id| crate::bridge::commands::parse_id(id)).collect()
 }
 

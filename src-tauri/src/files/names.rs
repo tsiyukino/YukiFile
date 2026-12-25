@@ -40,6 +40,33 @@ pub fn check(name: &str) -> Result<(), FileError> {
     Ok(())
 }
 
+/// The nearest name the disk will take, for one that came from elsewhere.
+///
+/// What Windows refuses becomes the wide character that looks the same, so a
+/// shop's `A/B: v2?` still reads as it was written. The page does the same
+/// when it makes a name out of a title (`arrange.ts`).
+pub fn nearest(name: &str) -> String {
+    let wide = |c: char| match c {
+        '<' => '＜',
+        '>' => '＞',
+        ':' => '：',
+        '"' => '＂',
+        '/' => '／',
+        '\\' => '＼',
+        '|' => '｜',
+        '?' => '？',
+        '*' => '＊',
+        c if c.is_control() => '_',
+        c => c,
+    };
+    let kept: String = name.chars().map(wide).take(LONGEST).collect();
+    let kept = kept.trim_start_matches(' ').trim_end_matches(['.', ' ']);
+    if kept.is_empty() {
+        return "_".to_string();
+    }
+    if check(kept).is_err() { format!("_{kept}") } else { kept.to_string() }
+}
+
 /// A name nothing in the folder has, by counting up from the one asked for.
 ///
 /// `pack.zip` becomes `pack (2).zip`, the way the file manager people already
@@ -76,6 +103,15 @@ mod tests {
             assert!(matches!(check(name), Err(FileError::BadName { .. })), "{name:?}");
         }
         assert!(check(&"x".repeat(300)).is_err());
+    }
+
+    #[test]
+    fn a_name_from_elsewhere_becomes_one_the_disk_takes() {
+        for (from, to) in [("a:b?", "a：b？"), ("con.txt", "_con.txt"), (" x. ", "x"), ("...", "_"), ("ドレス", "ドレス")] {
+            assert_eq!(nearest(from), to);
+            assert!(check(&nearest(from)).is_ok());
+        }
+        assert!(check(&nearest(&"x".repeat(400))).is_ok());
     }
 
     #[test]

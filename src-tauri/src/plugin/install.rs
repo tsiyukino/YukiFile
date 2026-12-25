@@ -78,7 +78,7 @@ pub fn install(
     let source = if from.is_dir() {
         from.to_path_buf()
     } else {
-        archive::extract_all(from, &unpacked, LIMIT).map_err(InstallError::Archive)?;
+        archive::extract_all(from, &unpacked, Some(LIMIT)).map_err(InstallError::Archive)?;
         unpacked
     };
 
