@@ -22,6 +22,9 @@ export interface Narrowing {
 
 export const NOTHING: Narrowing = { text: "", properties: [], fields: [], terms: [] };
 
+/** The field a person's favourites are marked under (`favourite.ts`). */
+export const FAVOURITE = "favourite";
+
 /** True when the narrowing narrows something. */
 export function isNarrowed(narrowing: Narrowing): boolean {
   return (
@@ -158,7 +161,8 @@ export function chipsOf(narrowing: Narrowing, labels: ReadonlyMap<string, string
   for (const { field, value } of narrowing.fields) {
     chips.push({
       key: `field:${field}:${value ?? "\u0000"}`,
-      label: `${label(field)}: ${valueLabel(value)}`,
+      // A mark rather than a value: "Favourite: yes" says it twice.
+      label: field === FAVOURITE ? label(field) : `${label(field)}: ${valueLabel(value)}`,
       remove: (n) => toggleField(n, field, value),
     });
   }

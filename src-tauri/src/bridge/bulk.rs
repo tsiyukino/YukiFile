@@ -94,6 +94,9 @@ pub fn objects_field_set_in(
             view.changed += 1;
         }
         note.say("count", view.changed).say("field", field).say("value", value);
+        if let [only] = ids {
+            note.about(transaction, *only)?;
+        }
         Ok(view)
     })
 }

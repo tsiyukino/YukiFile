@@ -7,12 +7,13 @@
  * one of avatars each get their own table out of the same component.
  */
 
-import { StackIcon } from "@primer/octicons-react";
+import { HeartFillIcon, StackIcon } from "@primer/octicons-react";
 
 import { label, t, word } from "../i18n/index.js";
 import type { Api, ObjectId, Summary } from "../plugin-host/commands.js";
 import { ICONS, termsLine, useCoverUrl } from "./Card.js";
 import { menuAt, type Point } from "./command.js";
+import { isFavourite } from "./favourite.js";
 import { placeholderFor, titleOf } from "./grid.js";
 import type { Detail } from "./useObjects.js";
 
@@ -82,6 +83,7 @@ export function ListView(props: ListViewProps): React.JSX.Element {
                   <button type="button" className="yk-table-title">
                     {titleOf(row)}
                   </button>
+                  {isFavourite(row) && <HeartFillIcon size={12} className="yk-heart" aria-label={t("Favourite")} />}
                   {onOpen && (row.children ?? 0) > 0 && (
                     <button
                       type="button"

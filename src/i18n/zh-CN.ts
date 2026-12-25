@@ -20,6 +20,7 @@ const MODEL: Words = {
   description: "简介",
   author: "作者",
   user: "你自己",
+  favourite: "收藏",
   contains: "包含",
   requires: "需要",
   supersedes: "取代",
@@ -671,6 +672,28 @@ const UNPACKING: Words = {
   "Forget {n} entries?": "遗忘 {n} 个条目？",
 };
 
+const VIEWS: Words = {
+  Views: "视图",
+  Favourites: "收藏",
+  Favourite: "收藏",
+  "Favourite {name}": "收藏 {name}",
+  "Add to favourites": "加入收藏",
+  "Take out of favourites": "移出收藏",
+  "Added {n} to favourites": "已将 {n} 个加入收藏",
+  "Took {n} out of favourites": "已将 {n} 个移出收藏",
+  "Added {name} to favourites": "收藏了 {name}",
+  "Took {name} out of favourites": "取消收藏了 {name}",
+  "Save this view": "保存为视图",
+  "It shows in the sidebar, with how many it holds.": "它会出现在侧栏，并显示其中有多少条目。",
+  Save: "保存",
+  "The view was not saved": "视图没有保存",
+  "Saved the view {name}": "已保存视图 {name}",
+  "Removed the view {name}": "已移除视图 {name}",
+  "Rename…": "重命名…",
+  "Make it what is chosen now": "更新为当前的筛选",
+  "Remove this view": "移除此视图",
+};
+
 export const zhCN: Words = {
   ...MODEL,
   ...SHELL,
@@ -686,6 +709,7 @@ export const zhCN: Words = {
   ...LIBRARIES,
   ...PROBLEMS,
   ...PREFERENCES,
+  ...VIEWS,
   ...UNPACKING,
   ...ARRANGE,
   ...DEEDS,

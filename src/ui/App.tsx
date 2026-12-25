@@ -17,10 +17,13 @@
 import { Button, Heading, NavList, Spinner, Stack } from "@primer/react";
 import {
   ArrowLeftIcon,
+  BookmarkIcon,
   FileDirectoryIcon,
   FileSymlinkFileIcon,
   FileZipIcon,
   GitMergeIcon,
+  HeartFillIcon,
+  HeartIcon,
   KebabHorizontalIcon,
   PencilIcon,
   RedoIcon,
@@ -51,6 +54,7 @@ import { useAsk } from "./ask.js";
 import { SelectionBar } from "./Bulk.js";
 import type { Command, Report } from "./command.js";
 import { vocabulariesOf } from "./edit.js";
+import { setFavourite } from "./favourite.js";
 import { Files } from "./Files.js";
 import { bringFiles, isArchive, moveFiles, recycleFiles, unpackFiles } from "./fileWork.js";
 import { FilterSidebar } from "./FilterSidebar.js";
@@ -68,6 +72,7 @@ import { placeOf, placesWith, settingsPlace, type Place } from "./places.js";
 import { archivesOf, viewsOf } from "./plugins.js";
 import { describe } from "./problem.js";
 import { ReviewList, ReviewPage } from "./Review.js";
+import { SavedViews, useViews } from "./SavedViews.js";
 import { Settings, SETTINGS_SECTIONS, type SettingsSection } from "./Settings.js";
 import { Sidebar } from "./Sidebar.js";
 import { TermList, TermPage, type TermRef } from "./Terms.js";
@@ -177,6 +182,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   };
 
   const { ask, element: question } = useAsk(api);
+  const views = useViews(app, ask, setReport);
   const plugins = context?.plugins ?? [];
   const loaded = context?.loaded ?? [];
   const work: ObjectWork = {
@@ -314,9 +320,9 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
     );
   }
 
-  const views = viewsOf(plugins, loaded);
-  const view = views.find((candidate) => placeOf(candidate) === place);
-  const places = placesWith(views);
+  const pages = viewsOf(plugins, loaded);
+  const page = pages.find((candidate) => placeOf(candidate) === place);
+  const places = placesWith(pages);
   // What a card says under its name: whatever the plugins filter by.
   const detail = facetsOf(plugins);
 
@@ -338,6 +344,16 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
       label: row.label,
       icon: row.icon,
       run: () => go(row.place),
+    })),
+    ...views.views.map((view) => ({
+      key: `view:${view.id}`,
+      group: "views",
+      label: view.name,
+      icon: BookmarkIcon,
+      run: () => {
+        only(view.narrowing);
+        setSort(view.sort);
+      },
     })),
     ...libraryWork.commands,
     {
@@ -366,14 +382,27 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
         }}
       >
         {place === "library" && (
-          <FilterSidebar
-            api={api}
-            plugins={plugins}
-            narrowing={narrowing}
-            onNarrow={narrow}
-            onLabels={setLabels}
-            generation={generation}
-          />
+          <>
+            <SavedViews
+              api={api}
+              held={views}
+              narrowing={narrowing}
+              sort={sort}
+              onShow={(next, by) => {
+                only(next);
+                if (by) setSort(by);
+              }}
+              generation={generation}
+            />
+            <FilterSidebar
+              api={api}
+              plugins={plugins}
+              narrowing={narrowing}
+              onNarrow={narrow}
+              onLabels={setLabels}
+              generation={generation}
+            />
+          </>
         )}
         {place === "names" && (
           <TermList
@@ -468,6 +497,8 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                     selected={selected}
                     onSelected={setSelected}
                     onMenu={menu}
+                    onFavourite={(summary, on) => void setFavourite(work, [summary.id], on)}
+                    onSave={() => void views.save(narrowing, sort)}
                     offers={libraryWork.offers}
                   />
                   {selected.size > 0 && (
@@ -478,6 +509,20 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                       detail={detail}
                       plugins={plugins}
                       commands={[
+                        {
+                          key: "favourite",
+                          group: "mark",
+                          label: t("Add to favourites"),
+                          icon: HeartIcon,
+                          run: () => void setFavourite(work, [...selected], true),
+                        },
+                        {
+                          key: "unfavourite",
+                          group: "mark",
+                          label: t("Take out of favourites"),
+                          icon: HeartFillIcon,
+                          run: () => void setFavourite(work, [...selected], false),
+                        },
                         {
                           key: "move",
                           group: "change",
@@ -651,11 +696,11 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                 />
               )}
 
-              {view &&
-                (view.component ? (
-                  <view.component
+              {page &&
+                (page.component ? (
+                  <page.component
                     api={api}
-                    press={pressFor(api, app, view.plugin.contributes ?? {})}
+                    press={pressFor(api, app, page.plugin.contributes ?? {})}
                     generation={generation}
                     onOpen={open}
                     onShow={(what) => only(showing(what))}
@@ -759,6 +804,7 @@ function OpenObject({
           mounts={work.mounts}
           commands={commands.filter((command) => command.group === "open")}
           onChanged={work.onChanged}
+          onFavourite={(on) => void setFavourite(work, [object.id], on)}
           onTerm={onTerm}
           onField={onField}
         />

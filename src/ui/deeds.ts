@@ -14,6 +14,8 @@ import {
   FileMovedIcon,
   FileZipIcon,
   GitMergeIcon,
+  HeartFillIcon,
+  HeartIcon,
   ImageIcon,
   LinkIcon,
   PencilIcon,
@@ -27,6 +29,7 @@ import {
 
 import { label, t, tn, word } from "../i18n/index.js";
 import type { Deed, ObjectId } from "../plugin-host/commands.js";
+import { FAVOURITE } from "./filters.js";
 
 export interface Told {
   readonly icon: Icon;
@@ -89,16 +92,19 @@ const TOLD: Readonly<Record<string, (facts: Facts) => Told>> = {
     detail: `${f.text("path")} → ${f.text("to")}`,
   }),
   "object.path.remove": (f) => ({ icon: UnlinkIcon, title: t("Took a location from {name}", { name: f.name }), detail: f.text("path") }),
-  "objects.field.set": (f) => ({
-    icon: PencilIcon,
-    title:
-      f.text("value") === ""
-        ? tn(f.count("count"), "Cleared {field} on 1 object", "Cleared {field} on {n} objects", { field: f.field })
-        : tn(f.count("count"), "Set {field} to {value} on 1 object", "Set {field} to {value} on {n} objects", {
-            field: f.field,
-            value: f.text("value"),
-          }),
-  }),
+  "objects.field.set": (f) =>
+    f.text("field") === FAVOURITE
+      ? marked(f)
+      : {
+          icon: PencilIcon,
+          title:
+            f.text("value") === ""
+              ? tn(f.count("count"), "Cleared {field} on 1 object", "Cleared {field} on {n} objects", { field: f.field })
+              : tn(f.count("count"), "Set {field} to {value} on 1 object", "Set {field} to {value} on {n} objects", {
+                  field: f.field,
+                  value: f.text("value"),
+                }),
+        },
   "objects.edge.add": (f) => ({ icon: LinkIcon, title: tn(f.count("count"), "Linked 1 object", "Linked {n} objects"), detail: f.link }),
   "objects.edge.remove": (f) => ({
     icon: UnlinkIcon,
@@ -191,6 +197,19 @@ const TOLD: Readonly<Record<string, (facts: Facts) => Told>> = {
     ),
   }),
 };
+
+/** Marking a favourite is a field written, and does not read like one. */
+function marked(f: Facts): Told {
+  const on = f.text("value") !== "";
+  return {
+    icon: on ? HeartFillIcon : HeartIcon,
+    title: named(
+      f,
+      (name) => (on ? t("Added {name} to favourites", { name }) : t("Took {name} out of favourites", { name })),
+      (n) => (on ? tn(n, "Added to favourites", "Added {n} to favourites") : tn(n, "Taken out of favourites", "Took {n} out of favourites")),
+    ),
+  };
+}
 
 /** What an import took in. */
 function taken(f: Facts): string {

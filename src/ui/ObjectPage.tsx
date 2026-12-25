@@ -31,7 +31,7 @@
 
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { Button, Heading, IconButton, Label, Spinner, Stack, Text } from "@primer/react";
-import { ChevronDownIcon, ChevronRightIcon, PencilIcon } from "@primer/octicons-react";
+import { ChevronDownIcon, ChevronRightIcon, HeartFillIcon, HeartIcon, PencilIcon } from "@primer/octicons-react";
 import { useState } from "react";
 
 import { label, pluginName, t, word } from "../i18n/index.js";
@@ -43,8 +43,9 @@ import type { Manifest } from "../plugin-host/types.js";
 import type { Command } from "./command.js";
 import { Cover } from "./Cover.js";
 import { fieldPath, isFieldName } from "./edit.js";
+import { isFavouriteObject } from "./favourite.js";
 import { FieldEditor, NewField } from "./FieldEditor.js";
-import { facetsOf } from "./filters.js";
+import { FAVOURITE, facetsOf } from "./filters.js";
 import { ObjectEditor } from "./ObjectEditor.js";
 import { actsOn, type ObjectAct } from "./objectWork.js";
 import { describe } from "./problem.js";
@@ -76,6 +77,8 @@ export interface ObjectPageProps {
   readonly app?: AppApi;
   /** The object changed; whoever owns it should re-read it. */
   readonly onChanged?: () => void;
+  /** Its heart was pressed. */
+  readonly onFavourite?: (on: boolean) => void;
   /** A term was followed: show everything pointing at it. */
   readonly onTerm?: (vocab: string, term: string) => void;
   /** A facet value was followed: show everything showing it. */
@@ -92,6 +95,7 @@ export function ObjectPage({
   mounts,
   app,
   onChanged,
+  onFavourite,
   onTerm,
   onField,
   commands = [],
@@ -106,6 +110,7 @@ export function ObjectPage({
   }
 
   const writable = app !== undefined && onChanged !== undefined;
+  const liked = isFavouriteObject(object);
 
   // What the object carries, not what has fields: a plugin's panel belongs on
   // an object the moment it carries the property, not once the plugin has
@@ -124,7 +129,7 @@ export function ObjectPage({
 
   const headline = object.shared[HEADLINE];
   // `cover` is drawn as a picture by `Cover`, not as a path in a row.
-  const otherFields = Object.entries(object.shared).filter(([name]) => name !== HEADLINE && name !== "cover");
+  const otherFields = Object.entries(object.shared).filter(([name]) => name !== HEADLINE && name !== "cover" && name !== FAVOURITE);
 
   // A pin is a value under the reserved `@pin` namespace, written like any
   // other edit; the page only has to say which source it names.
@@ -240,6 +245,16 @@ export function ObjectPage({
                   size="small"
                   variant="invisible"
                   onClick={() => setEditingTitle(true)}
+                />
+              )}
+              {onFavourite && (
+                <IconButton
+                  icon={liked ? HeartFillIcon : HeartIcon}
+                  aria-label={liked ? t("Take out of favourites") : t("Add to favourites")}
+                  size="small"
+                  variant="invisible"
+                  className={liked ? "yk-heart" : undefined}
+                  onClick={() => onFavourite(!liked)}
                 />
               )}
             </div>

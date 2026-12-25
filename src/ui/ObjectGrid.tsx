@@ -20,7 +20,7 @@
  */
 
 import { ActionList, ActionMenu, Button, IconButton, SegmentedControl, Spinner, Text, Token } from "@primer/react";
-import { InfoIcon, ListUnorderedIcon, SortAscIcon } from "@primer/octicons-react";
+import { BookmarkIcon, InfoIcon, ListUnorderedIcon, SortAscIcon } from "@primer/octicons-react";
 import { Blankslate } from "@primer/react/experimental";
 import { useEffect, useRef, useState } from "react";
 
@@ -28,7 +28,7 @@ import { t, tn } from "../i18n/index.js";
 import type { Api, ObjectId, Sort, Summary } from "../plugin-host/commands.js";
 import { CardGrid, type CardSize } from "./Card.js";
 import type { Command, Point } from "./command.js";
-import { chipsOf, filterFor, isNarrowed, NOTHING, type Narrowing } from "./filters.js";
+import { chipsOf, FAVOURITE, filterFor, isNarrowed, NOTHING, type Narrowing } from "./filters.js";
 import { titleOf } from "./grid.js";
 import { ListView } from "./ListView.js";
 import { describe } from "./problem.js";
@@ -96,6 +96,10 @@ export interface ObjectGridProps {
   readonly offers?: readonly Command[];
   /** An object was right-clicked. */
   readonly onMenu?: ((summary: Summary, at: Point) => void) | undefined;
+  /** An object's heart was pressed. Absent, no hearts are drawn. */
+  readonly onFavourite?: ((summary: Summary, on: boolean) => void) | undefined;
+  /** Keep what is chosen as a view. */
+  readonly onSave?: (() => void) | undefined;
 }
 
 const NO_DETAIL: Detail = { fields: [], vocabularies: [] };
@@ -109,7 +113,8 @@ export function ObjectGrid(props: ObjectGridProps): React.JSX.Element {
   const filter = filterFor(narrowing, narrowed ? null : (here?.id ?? null));
   const list = size === "list";
   const wanted = list ? { ...detail, fields: [...new Set([...detail.fields, ...columns])] } : detail;
-  const { rows, total, loading, problem, more } = useObjects(api, filter, sort, wanted, generation);
+  const read = props.onFavourite ? { ...wanted, fields: [...wanted.fields, FAVOURITE] } : wanted;
+  const { rows, total, loading, problem, more } = useObjects(api, filter, sort, read, generation);
 
   // Reaching the bottom asks for the next page, as the button would. Not
   // every environment has the observer; the button is always there.
@@ -218,7 +223,7 @@ export function ObjectGrid(props: ObjectGridProps): React.JSX.Element {
         </SegmentedControl>
       </div>
 
-      <Chips narrowing={narrowing} labels={labels} onNarrow={onNarrow} />
+      <Chips narrowing={narrowing} labels={labels} onNarrow={onNarrow} onSave={props.onSave} />
 
       {problem ? (
         <Text>{problem}</Text>
@@ -227,7 +232,7 @@ export function ObjectGrid(props: ObjectGridProps): React.JSX.Element {
       ) : size === "list" ? (
         <ListView {...drawn} detail={wanted} />
       ) : (
-        <CardGrid {...drawn} size={size} />
+        <CardGrid {...drawn} size={size} onFavourite={props.onFavourite} />
       )}
 
       <div ref={sentinel} />
@@ -303,7 +308,8 @@ function Chips({
   narrowing,
   labels,
   onNarrow,
-}: Pick<ObjectGridProps, "narrowing" | "labels" | "onNarrow">): React.JSX.Element | null {
+  onSave,
+}: Pick<ObjectGridProps, "narrowing" | "labels" | "onNarrow" | "onSave">): React.JSX.Element | null {
   const chips = chipsOf(narrowing, labels);
   if (chips.length === 0) return null;
   return (
@@ -314,6 +320,11 @@ function Chips({
       <Button size="small" variant="invisible" onClick={() => onNarrow(NOTHING)}>
         {t("Clear all")}
       </Button>
+      {onSave && (
+        <Button size="small" variant="invisible" leadingVisual={BookmarkIcon} onClick={onSave}>
+          {t("Save this view")}
+        </Button>
+      )}
     </div>
   );
 }

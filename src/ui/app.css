@@ -270,6 +270,61 @@ body {
   flex-shrink: 0;
 }
 
+.yk-views {
+  margin: 0 0 var(--base-size-8);
+  padding: 0;
+  list-style: none;
+}
+
+.yk-view {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.yk-view-name {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--base-size-8);
+  min-width: 0;
+  min-height: var(--base-size-32);
+  padding: var(--base-size-4) var(--base-size-8);
+  border: 0;
+  border-radius: var(--borderRadius-medium);
+  background: none;
+  color: var(--fgColor-default);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.yk-view-name svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.yk-view-name > span:nth-of-type(1) {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-view-name:hover {
+  background: var(--bgColor-neutral-muted);
+}
+
+.yk-view-name[aria-current="true"] {
+  background: var(--bgColor-neutral-muted);
+  font-weight: 600;
+}
+
+.yk-view-name:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
 .yk-facet-search {
   padding: var(--base-size-4) var(--base-size-8);
 }
