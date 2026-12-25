@@ -958,7 +958,7 @@ button.yk-deed-title:hover {
 }
 
 /* Where a thing goes is the whole point, so a long path wraps. */
-.yk-moves td {
+.yk-moves .yk-table td {
   overflow: visible;
   white-space: normal;
 }
