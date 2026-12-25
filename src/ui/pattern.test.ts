@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { arrange, asName, rename, searchFor, split, unknownIn, type Disk, type Thing } from "./arrange.js";
+import { arrange, asName, rename, searchFor, split, unknownIn, type Disk, type Thing } from "./pattern.js";
 
 const zip = (path: string, facts: Record<string, string> = {}): Thing => ({ path, kind: "file", facts });
 const folder = (path: string, facts: Record<string, string> = {}): Thing => ({ path, kind: "folder", facts });

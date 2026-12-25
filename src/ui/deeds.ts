@@ -12,6 +12,8 @@ import {
   DownloadIcon,
   FileDirectoryFillIcon,
   FileMovedIcon,
+  FileZipIcon,
+  GitMergeIcon,
   ImageIcon,
   LinkIcon,
   PencilIcon,
@@ -142,6 +144,34 @@ const TOLD: Readonly<Record<string, (facts: Facts) => Told>> = {
       f.count("cleared") > 0
         ? tn(f.count("cleared"), "1 empty folder cleared away", "{n} empty folders cleared away")
         : undefined,
+  }),
+  "folder.clear": (f) => ({
+    icon: TrashIcon,
+    title: named(
+      f,
+      (name) => t("Cleared away the empty folder {name}", { name }),
+      (n) => tn(n, "Cleared away 1 empty folder", "Cleared away {n} empty folders"),
+    ),
+  }),
+  "archive.unpack": (f) => ({
+    icon: FileZipIcon,
+    title: named(
+      f,
+      (name) => t("Unpacked {name}", { name }),
+      (n) => tn(n, "Unpacked 1 archive", "Unpacked {n} archives"),
+    ),
+  }),
+  "objects.forget": (f) => ({
+    icon: UnlinkIcon,
+    title: named(
+      f,
+      (name) => t("Forgot {name}", { name }),
+      (n) => tn(n, "Forgot 1 entry", "Forgot {n} entries"),
+    ),
+  }),
+  "objects.merge": (f) => ({
+    icon: GitMergeIcon,
+    title: tn(f.count("count"), "Made 1 more entry part of {name}", "Made {n} more entries part of {name}", { name: f.name }),
   }),
   "folder.create": (f) => ({ icon: FileDirectoryFillIcon, title: t("Made the folder {name}", { name: f.text("path") || f.name }) }),
   "file.bring": (f) => ({

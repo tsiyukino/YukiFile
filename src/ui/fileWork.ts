@@ -7,11 +7,13 @@
  * starts one has anywhere better to put it.
  */
 
+import { FileZipIcon } from "@primer/octicons-react";
+
 import { t, tn } from "../i18n/index.js";
 import type { AppApi } from "../plugin-host/commands.js";
 import { nameOf } from "./add.js";
 import type { Ask } from "./ask.js";
-import type { Report } from "./command.js";
+import type { Command, Report } from "./command.js";
 import { describe } from "./problem.js";
 
 export interface FileWork {
@@ -20,6 +22,14 @@ export interface FileWork {
   readonly onReport: (report: Report) => void;
   /** Files changed, and maybe what the library knows of them. */
   readonly onChanged: () => void;
+  /** Extensions that are archives, by the plugins' word. */
+  readonly archives: readonly string[];
+}
+
+/** Whether a file is an archive something here can unpack. */
+export function isArchive(work: Pick<FileWork, "archives">, path: string): boolean {
+  const dot = path.lastIndexOf(".");
+  return dot > path.lastIndexOf("/") && work.archives.includes(path.slice(dot + 1).toLowerCase());
 }
 
 /**
@@ -102,7 +112,14 @@ export function newFolder(work: FileWork, under: string): Promise<boolean> {
   });
 }
 
-export function recycleFiles(work: FileWork, paths: readonly string[]): Promise<boolean> {
+export interface Recycling {
+  /** What the question says will happen, when it is not the usual. */
+  readonly body?: string;
+  /** Done once the person is sure, before anything goes. */
+  readonly before?: () => Promise<void>;
+}
+
+export function recycleFiles(work: FileWork, paths: readonly string[], { body, before }: Recycling = {}): Promise<boolean> {
   return attempt(work, "file.recycle", t("Not everything reached the recycle bin"), async () => {
     const [only] = paths;
     const sure = await work.ask.confirm({
@@ -110,16 +127,73 @@ export function recycleFiles(work: FileWork, paths: readonly string[]): Promise<
         paths.length === 1 && only !== undefined
           ? t("Move {name} to the recycle bin?", { name: nameOf(only) })
           : t("Move {n} items to the recycle bin?", { n: paths.length }),
-      body: t(
-        "The files leave the library and can be restored from the recycle bin. What the library recorded about them is forgotten.",
-      ),
+      body:
+        body ??
+        t(
+          "The files leave the library and can be restored from the recycle bin. What the library recorded about them is forgotten.",
+        ),
       action: t("Move to recycle bin"),
       danger: true,
     });
     if (!sure) return undefined;
+    await before?.();
     const { recycled } = await work.app.fileRecycle(paths, true);
     return tn(recycled, "1 item moved to the recycle bin", "{n} items moved to the recycle bin");
   });
+}
+
+/** Unpack archives beside themselves, and with `discard` recycle them after. */
+export async function unpackFiles(work: FileWork, paths: readonly string[], discard: boolean): Promise<boolean> {
+  const [only] = paths;
+  if (only === undefined) return false;
+  work.onReport({
+    tone: "info",
+    title: paths.length === 1 ? t("Unpacking {name}…", { name: nameOf(only) }) : t("Unpacking {n} archives…", { n: paths.length }),
+  });
+  try {
+    const { folders, failed } = await work.app.archiveUnpack(paths, discard);
+    const why = failed.map(([path, error]) => `${nameOf(path)}: ${describe(error)}`).join("\n");
+    if (folders.length > 0) work.onChanged();
+    if (folders.length === 0) {
+      work.onReport({ tone: "critical", title: t("Nothing was unpacked"), detail: why });
+      return false;
+    }
+    work.onReport({
+      tone: failed.length > 0 ? "warning" : "success",
+      title:
+        folders.length === 1 && folders[0] !== undefined
+          ? t("Unpacked to {folder}", { folder: folders[0] })
+          : tn(folders.length, "Unpacked 1 archive", "Unpacked {n} archives"),
+      detail: why === "" ? undefined : why,
+      undo: "archive.unpack",
+    });
+    return true;
+  } catch (error: unknown) {
+    work.onReport({ tone: "critical", title: t("Nothing was unpacked"), detail: describe(error) });
+    return false;
+  }
+}
+
+/** Unpacking as commands, for whichever of these are archives. */
+export function unpackCommands(work: FileWork, paths: readonly string[]): Command[] {
+  const archives = paths.filter((path) => isArchive(work, path));
+  if (archives.length === 0) return [];
+  return [
+    {
+      key: "unpack",
+      group: "unpack",
+      label: archives.length === 1 ? t("Unpack here") : t("Unpack {n} archives here", { n: archives.length }),
+      icon: FileZipIcon,
+      run: () => void unpackFiles(work, archives, false),
+    },
+    {
+      key: "unpack-recycle",
+      group: "unpack",
+      label: t("Unpack and recycle the archive"),
+      icon: FileZipIcon,
+      run: () => void unpackFiles(work, archives, true),
+    },
+  ];
 }
 
 /** Bring files in from outside, by copying them. */

@@ -201,3 +201,43 @@
 .yk-duplicate-row .yk-link {
   overflow-wrap: anywhere;
 }
+
+/* --- what tidying up found ------------------------------------------------ */
+
+.yk-findings {
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.yk-finding {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  padding: var(--base-size-8) 0;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.yk-finding input[type="checkbox"] {
+  accent-color: var(--bgColor-accent-emphasis);
+  cursor: pointer;
+}
+
+.yk-finding-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yk-finding-text .yk-link {
+  text-align: start;
+}
+
+.yk-finding-text > .yk-muted {
+  font-size: var(--text-body-size-small);
+}

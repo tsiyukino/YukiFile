@@ -106,6 +106,12 @@ export interface Contributes {
    */
   readonly opens?: readonly string[];
 
+  /**
+   * Extensions of files that are archives. The application offers to unpack
+   * them, and looks for the ones that already lie unpacked.
+   */
+  readonly archives?: readonly string[];
+
   /** Property to the fields worth a column in the list. */
   readonly columns?: Readonly<Record<string, readonly string[]>>;
 

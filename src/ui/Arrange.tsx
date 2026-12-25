@@ -23,7 +23,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { t, tn, word } from "../i18n/index.js";
 import type { Api, AppApi, ObjectId } from "../plugin-host/commands.js";
-import { arrange, COUNTER, FILE, rename, searchFor, split, unknownIn, type Disk, type Plan, type Stays, type Thing } from "./arrange.js";
+import { arrange, COUNTER, FILE, rename, searchFor, split, unknownIn, type Disk, type Plan, type Stays, type Thing } from "./pattern.js";
 import type { Report } from "./command.js";
 import { describe } from "./problem.js";
 

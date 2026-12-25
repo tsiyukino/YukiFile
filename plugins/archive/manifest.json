@@ -8,6 +8,7 @@
     "file_types": {
       "zip": ["archive"]
     },
+    "archives": ["zip"],
     "panels": {
       "archive": "./panel"
     }

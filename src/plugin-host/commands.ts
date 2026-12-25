@@ -657,6 +657,24 @@ export interface Deed {
   readonly reversible: boolean;
 }
 
+/** What unpacking did. */
+export interface Unpacked {
+  /** The folders that came out. */
+  readonly folders: readonly string[];
+  /** What could not be unpacked, with the refusal the bridge gave for it. */
+  readonly failed: readonly (readonly [path: string, why: unknown])[];
+}
+
+/** An archive with everything in it already unpacked beside it. */
+export interface SpareArchive {
+  readonly archive: string;
+  readonly folder: string;
+  readonly size: number;
+  /** The objects at each, when the library knows them. */
+  readonly archive_object: ObjectId | null;
+  readonly folder_object: ObjectId | null;
+}
+
 /** One thing and the path it is to have. */
 export interface Relocation {
   readonly from: string;
@@ -804,6 +822,23 @@ export interface AppApi {
    * are made; with `prune`, folders left empty go.
    */
   fileArrange(moves: readonly Relocation[], prune: boolean): Promise<Arranged>;
+  /**
+   * Unpack archives beside themselves. Each folder becomes one more place of
+   * the archive's object; with `discard` the archive is recycled.
+   */
+  archiveUnpack(paths: readonly string[], discard: boolean): Promise<Unpacked>;
+  /** Which of these archives already lie unpacked, compared byte for byte. */
+  archiveUnpacked(paths: readonly string[]): Promise<SpareArchive[]>;
+  /** Folders with nothing in them, the outermost of each. */
+  folderEmpty(): Promise<string[]>;
+  /** Take empty folders away. Returns how many went. */
+  folderClear(folders: readonly string[]): Promise<number>;
+  /** Objects whose files are all gone and that hold nothing. */
+  objectPlaceless(): Promise<ObjectId[]>;
+  /** Let go of many objects. Files are untouched. */
+  objectsForget(ids: readonly ObjectId[]): Promise<number>;
+  /** Make one object of several: `into`, knowing what the others knew. */
+  objectsMerge(into: ObjectId, from: readonly ObjectId[]): Promise<void>;
   /** Make an empty folder. Returns its path. */
   folderCreate(under: string, name: string): Promise<string>;
   /** Bring files in from outside the library. Returns where they landed. */
@@ -893,6 +928,13 @@ export function appApiFor(invoke: Invoke): AppApi {
     fileRename: (path, name) => invoke(handlerName("file.rename"), { path, name }) as Promise<string>,
     fileMove: (paths, into) => invoke(handlerName("file.move"), { paths, into }) as Promise<string[]>,
     fileArrange: (moves, prune) => invoke(handlerName("file.arrange"), { moves, prune }) as Promise<Arranged>,
+    archiveUnpack: (paths, discard) => invoke(handlerName("archive.unpack"), { paths, discard }) as Promise<Unpacked>,
+    archiveUnpacked: (paths) => invoke(handlerName("archive.unpacked"), { paths }) as Promise<SpareArchive[]>,
+    folderEmpty: () => invoke(handlerName("folder.empty"), {}) as Promise<string[]>,
+    folderClear: (folders) => invoke(handlerName("folder.clear"), { folders }) as Promise<number>,
+    objectPlaceless: () => invoke(handlerName("object.placeless"), {}) as Promise<ObjectId[]>,
+    objectsForget: (ids) => invoke(handlerName("objects.forget"), { ids }) as Promise<number>,
+    objectsMerge: (into, from) => invoke(handlerName("objects.merge"), { into, from }) as Promise<void>,
     folderCreate: (under, name) => invoke(handlerName("folder.create"), { under, name }) as Promise<string>,
     fileBring: (from, into, take) => invoke(handlerName("file.bring"), { from, into, take }) as Promise<string[]>,
     fileRecycle: (paths, forget) => invoke(handlerName("file.recycle"), { paths, forget }) as Promise<Recycled>,

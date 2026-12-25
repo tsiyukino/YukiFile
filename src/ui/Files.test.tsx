@@ -53,7 +53,7 @@ function show(api: Api, over: Over = {}) {
     return (
       <Files
         api={api}
-        work={{ app: (over.app ?? {}) as AppApi, ask: (over.ask ?? {}) as Ask, onChanged, onReport }}
+        work={{ app: (over.app ?? {}) as AppApi, ask: (over.ask ?? {}) as Ask, onChanged, onReport, archives: ["zip"] }}
         dialogs={(over.dialogs ?? {}) as Dialogs}
         generation={0}
         trail={trail}

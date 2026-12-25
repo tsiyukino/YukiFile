@@ -17,6 +17,7 @@ function show() {
     ask: { confirm: async () => true } as unknown as Ask,
     onReport: vi.fn(),
     onChanged: vi.fn(),
+    archives: ["zip"],
   };
   render(<Duplicates app={work.app} work={work} />);
   return app;

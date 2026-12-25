@@ -261,6 +261,11 @@ pub struct Contributes {
     /// another program is as much a way out as the network is.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opens: Vec<String>,
+
+    /// File extensions that are archives the core can unpack. The core reads
+    /// whatever it is handed; which files to hand it is a plugin's knowledge.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub archives: Vec<String>,
 }
 
 /// What a plugin needs from whoever provides it.
@@ -381,7 +386,7 @@ impl Manifest {
                 return Err(ManifestError::Reserved(property.clone()));
             }
         }
-        for extension in self.contributes.file_types.keys().chain(&self.contributes.opens) {
+        for extension in self.contributes.file_types.keys().chain(&self.contributes.opens).chain(&self.contributes.archives) {
             if extension.starts_with('.') {
                 return Err(ManifestError::Malformed(format!(
                     "file type {extension:?} should be an extension without a dot"
@@ -728,5 +733,7 @@ mod tests {
         assert!(of(r#""views":{"wardrobe":"./wardrobe"},"opens":["blend"]"#).is_ok());
         assert!(of(r#""views":{"wardrobe":"./wardrobe.js"}"#).is_err());
         assert!(of(r#""opens":[".blend"]"#).is_err());
+        assert!(of(r#""archives":["zip"]"#).is_ok());
+        assert!(of(r#""archives":[".zip"]"#).is_err());
     }
 }

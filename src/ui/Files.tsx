@@ -35,7 +35,7 @@ import type { ArrangeMode } from "./Arrange.js";
 import { menuAt, type Command, type Point } from "./command.js";
 import type { Dialogs } from "./desktop.js";
 import { pathOf, rowsFor, showing, type DiskRow } from "./disk.js";
-import { bringFiles, moveFiles, newFolder, openFile, recycleFiles, renameFile, revealFile, type FileWork } from "./fileWork.js";
+import { bringFiles, moveFiles, newFolder, openFile, recycleFiles, renameFile, revealFile, unpackCommands, type FileWork } from "./fileWork.js";
 import { CommandMenu, ContextMenu } from "./Menu.js";
 import { PageHead } from "./PageHead.js";
 import { describe } from "./problem.js";
@@ -176,6 +176,13 @@ export function Files({ api, work, dialogs, generation, trail, onTrail, onSelect
             <Button size="small" leadingVisual={PencilIcon} onClick={() => onArrange("rename", chosen)}>
               {t("Rename on disk…")}
             </Button>
+            {unpackCommands(work, chosen)
+              .slice(0, 1)
+              .map((command) => (
+                <Button key={command.key} size="small" leadingVisual={command.icon} onClick={command.run}>
+                  {command.label}
+                </Button>
+              ))}
             <Button size="small" variant="danger" leadingVisual={TrashIcon} onClick={() => void recycleFiles(work, chosen)}>
               {t("Move to recycle bin…")}
             </Button>
@@ -251,6 +258,7 @@ function rowCommands(
       : { key: "add", group: "library", label: t("Add to the library…"), icon: UploadIcon, run: () => onPage(row) },
     { key: "rename", group: "change", label: t("Rename on disk…"), icon: PencilIcon, run: () => void renameFile(work, path) },
     { key: "move", group: "change", label: t("Move to…"), icon: FileSymlinkFileIcon, run: () => void moveFiles(work, [path]) },
+    ...unpackCommands(work, [path]),
     {
       key: "recycle",
       group: "remove",

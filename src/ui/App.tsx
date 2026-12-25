@@ -19,11 +19,14 @@ import {
   ArrowLeftIcon,
   FileDirectoryIcon,
   FileSymlinkFileIcon,
+  FileZipIcon,
+  GitMergeIcon,
   KebabHorizontalIcon,
   PencilIcon,
   RedoIcon,
   TrashIcon,
   UndoIcon,
+  UnlinkIcon,
 } from "@primer/octicons-react";
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -49,19 +52,20 @@ import { SelectionBar } from "./Bulk.js";
 import type { Command, Report } from "./command.js";
 import { vocabulariesOf } from "./edit.js";
 import { Files } from "./Files.js";
-import { bringFiles, moveFiles, recycleFiles } from "./fileWork.js";
+import { bringFiles, isArchive, moveFiles, recycleFiles, unpackFiles } from "./fileWork.js";
 import { FilterSidebar } from "./FilterSidebar.js";
 import { facetsOf, filterFor, NOTHING, onlyField, onlyTerm, showing, withText, type Narrowing } from "./filters.js";
 import { dialogs, invoke, onFilesDropped, pluginUrl } from "./invoke.js";
 import { LibrarySwitcher } from "./LibrarySwitcher.js";
 import { useLibraryWork } from "./libraryWork.js";
 import { CommandMenu } from "./Menu.js";
+import { MergeDialog } from "./Merge.js";
 import { layoutFrom, LAYOUT, ObjectGrid, type Crumb, type Layout } from "./ObjectGrid.js";
 import { ObjectPage } from "./ObjectPage.js";
-import { fileCommands, type ObjectWork } from "./objectWork.js";
+import { fileCommands, forgetObjects, type ObjectWork } from "./objectWork.js";
 import { Palette } from "./Palette.js";
 import { placeOf, placesWith, settingsPlace, type Place } from "./places.js";
-import { viewsOf } from "./plugins.js";
+import { archivesOf, viewsOf } from "./plugins.js";
 import { describe } from "./problem.js";
 import { ReviewList, ReviewPage } from "./Review.js";
 import { Settings, SETTINGS_SECTIONS, type SettingsSection } from "./Settings.js";
@@ -151,6 +155,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   const [selected, setSelected] = useState<ReadonlySet<ObjectId>>(new Set());
   const [folder, setFolder] = useState<readonly string[]>([]);
   const [arranging, setArranging] = useState<{ readonly mode: ArrangeMode; readonly among: Among } | undefined>(undefined);
+  const [merging, setMerging] = useState<readonly ObjectId[] | undefined>(undefined);
   const [adding, setAdding] = useState<PathAt | undefined>(undefined);
   const [reviewing, setReviewing] = useState<number | undefined>(undefined);
   const [term, setTerm] = useState<TermRef | undefined>(undefined);
@@ -178,6 +183,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
     api,
     app,
     ask,
+    archives: archivesOf(plugins),
     plugins,
     loaded,
     mounts: context?.mounts ?? [],
@@ -494,6 +500,32 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                           run: () => setArranging({ mode: "rename", among: { objects: selected } }),
                         },
                         {
+                          key: "unpack",
+                          group: "change",
+                          label: t("Unpack archives"),
+                          icon: FileZipIcon,
+                          run: () => onSelection((held, paths) => unpackFiles(held, paths.filter((path) => isArchive(held, path)), false)),
+                        },
+                        {
+                          key: "merge",
+                          group: "library",
+                          label: t("Make one entry of them…"),
+                          icon: GitMergeIcon,
+                          disabled: selected.size < 2,
+                          run: () => setMerging([...selected]),
+                        },
+                        {
+                          key: "forget",
+                          group: "remove",
+                          label: t("Forget…"),
+                          icon: UnlinkIcon,
+                          danger: true,
+                          run: () =>
+                            void forgetObjects(work, [...selected]).then((gone) => {
+                              if (gone) setSelected(new Set());
+                            }),
+                        },
+                        {
                           key: "recycle",
                           group: "remove",
                           label: t("Move to recycle bin…"),
@@ -600,6 +632,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                   work={work}
                   commands={libraryWork.commands}
                   onArrange={() => setArranging({ mode: "arrange", among: { objects: "all" } })}
+                  onOpen={open}
                 />
               )}
 
@@ -648,6 +681,20 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
           onTerm={showTerm}
           onSearch={(text) => only({ ...NOTHING, text })}
           onClose={() => setPalette(false)}
+        />
+      )}
+      {merging && (
+        <MergeDialog
+          api={api}
+          app={app}
+          ids={merging}
+          onClose={() => setMerging(undefined)}
+          onDone={(done) => {
+            setMerging(undefined);
+            setSelected(new Set());
+            setReport(done);
+            refresh();
+          }}
         />
       )}
       {arranging && (

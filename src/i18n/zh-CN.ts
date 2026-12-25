@@ -402,6 +402,32 @@ const TIDY: Words = {
   "Stopped.": "已停止。",
   "Found covers for {n} of {total}.": "{total} 个条目中有 {n} 个找到了封面。",
   "{n} hold no picture that looks like a cover.": "{n} 个没有像封面的图片。",
+  "Looking…": "正在查找…",
+  "Choose {name}": "选中 {name}",
+  "Archives already unpacked": "已经解压过的压缩包",
+  "Archives with everything in them, byte for byte, already in a folder beside them.": "里面的每个文件都已原样存在于旁边文件夹中的压缩包。",
+  "Empty folders": "空文件夹",
+  "Folders with no file anywhere in them.": "里里外外都没有任何文件的文件夹。",
+  "Entries with no files": "没有文件的条目",
+  "What the library still remembers of things no longer on the disk. Rescan first, so that it knows what is gone.":
+    "文件已不在磁盘上、但资料库仍记着的条目。请先重新扫描，让它知道哪些已经不在。",
+  "Find empty folders": "查找空文件夹",
+  "No folder is empty.": "没有空文件夹。",
+  "Find entries with no files": "查找没有文件的条目",
+  "Every entry has a file or holds something.": "每个条目都有文件，或包含其他条目。",
+  "Find unpacked archives": "查找已解压的压缩包",
+  "No archive lies unpacked beside itself.": "没有旁边已解压好的压缩包。",
+  "{n} archives lie unpacked. Recycling them frees {size}.": "有 {n} 个压缩包已经解压，回收它们可腾出 {size}。",
+  "in {folder}, as an entry of its own": "已解压到 {folder}（另有一个条目）",
+  "in {folder}": "已解压到 {folder}",
+  "The folders stay, and what the library recorded about the archives stays with them.":
+    "文件夹会保留，资料库对这些压缩包的记录也会并入文件夹的条目。",
+  "{n} empty folders": "{n} 个空文件夹",
+  "Clear away {n} folders": "清理 {n} 个文件夹",
+  "Cleared away {n} empty folders": "已清理 {n} 个空文件夹",
+  "{n} entries have no files": "{n} 个条目没有文件",
+  "Forget {n} entries…": "遗忘 {n} 个条目…",
+  "Recycle {n} archives…": "回收 {n} 个压缩包…",
 };
 
 const WORK: Words = {
@@ -572,6 +598,11 @@ const DEEDS: Words = {
   "There is nothing to undo": "没有可以撤销的操作",
   "There is nothing to do again": "没有可以重做的操作",
   "“{what}” came after it. Undo that first.": "在它之后还有“{what}”，请先撤销那一项。",
+  "Cleared away the empty folder {name}": "清理了空文件夹 {name}",
+  "Unpacked {name}": "解压了 {name}",
+  "Unpacked {n} archives": "解压了 {n} 个压缩包",
+  "Forgot {n} entries": "遗忘了 {n} 个条目",
+  "Made {n} more entries part of {name}": "把另外 {n} 个条目并入了 {name}",
 };
 
 const ARRANGE: Words = {
@@ -617,6 +648,29 @@ const ARRANGE: Words = {
     "根据资料库的记录建立文件夹，例如先按分类，再按店铺，最后按标题。移动之前可以看到每一项的去向。",
 };
 
+const UNPACKING: Words = {
+  "Unpack archives": "解压压缩包",
+  "Unpacking {name}…": "正在解压 {name}…",
+  "Unpacking {n} archives…": "正在解压 {n} 个压缩包…",
+  "Nothing was unpacked": "没有解压任何内容",
+  "Unpacked to {folder}": "已解压到 {folder}",
+  "Unpack and recycle the archive": "解压并回收压缩包",
+  "Unpack here": "解压到此处",
+  "Unpack {n} archives here": "把 {n} 个压缩包解压到此处",
+  "{detail} is locked with a password": "{detail} 设有密码",
+  "Make one entry of them…": "合并为一个条目…",
+  "Make one entry of {n}": "把 {n} 个条目合并为一个",
+  "Made one entry: {name}": "已合并为一个条目：{name}",
+  "The one that stays takes on where the others are, what they fit and what it has nothing for. No file is touched.":
+    "保留的条目会接收其他条目的文件位置、适配关系，以及它自己空缺的信息。不会改动任何文件。",
+  "Make one entry": "合并",
+  "Which one stays?": "保留哪一个？",
+  "Loading…": "正在加载…",
+  More: "更多",
+  "The library forgets what it recorded about them. Any files stay where they are.": "资料库会忘掉对它们的记录，文件都留在原处。",
+  "Forget {n} entries?": "遗忘 {n} 个条目？",
+};
+
 export const zhCN: Words = {
   ...MODEL,
   ...SHELL,
@@ -632,6 +686,7 @@ export const zhCN: Words = {
   ...LIBRARIES,
   ...PROBLEMS,
   ...PREFERENCES,
+  ...UNPACKING,
   ...ARRANGE,
   ...DEEDS,
 };

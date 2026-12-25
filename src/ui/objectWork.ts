@@ -16,7 +16,7 @@ import {
   UnlinkIcon,
 } from "@primer/octicons-react";
 
-import { label, pluginName, t } from "../i18n/index.js";
+import { label, pluginName, t, tn } from "../i18n/index.js";
 import type { Api, AppApi, FlatObject, ObjectId } from "../plugin-host/commands.js";
 import type { Loaded } from "../plugin-host/loader.js";
 import { objectAction, type ActionResult } from "../plugin-host/panel.js";
@@ -24,7 +24,7 @@ import { pressedApiFor } from "../plugin-host/press.js";
 import { actionsFor, type Mount } from "../plugin-host/slots.js";
 import type { Manifest } from "../plugin-host/types.js";
 import type { Command } from "./command.js";
-import { moveFiles, openFile, recycleFiles, renameFile, revealFile, type FileWork } from "./fileWork.js";
+import { moveFiles, openFile, recycleFiles, renameFile, revealFile, unpackCommands, type FileWork } from "./fileWork.js";
 import { describe } from "./problem.js";
 
 export interface ObjectWork extends FileWork {
@@ -85,6 +85,26 @@ export async function forgetObject(work: ObjectWork, id: ObjectId, name: string)
   }
 }
 
+/** Let the library forget several objects, once the person is sure. */
+export async function forgetObjects(work: Omit<ObjectWork, "onGone">, ids: readonly ObjectId[]): Promise<boolean> {
+  const sure = await work.ask.confirm({
+    title: tn(ids.length, "Forget 1 entry?", "Forget {n} entries?"),
+    body: t("The library forgets what it recorded about them. Any files stay where they are."),
+    action: t("Forget"),
+    danger: true,
+  });
+  if (!sure) return false;
+  try {
+    const gone = await work.app.objectsForget(ids);
+    work.onReport({ tone: "success", title: tn(gone, "Forgot 1 entry", "Forgot {n} entries"), undo: "objects.forget" });
+    work.onChanged();
+    return true;
+  } catch (error: unknown) {
+    work.onReport({ tone: "critical", title: t("Nothing was changed"), detail: describe(error) });
+    return false;
+  }
+}
+
 /** What the desktop can do with an object's files, and letting go of it. */
 export function fileCommands(object: FlatObject, name: string, work: ObjectWork): Command[] {
   const [first] = object.locations;
@@ -119,6 +139,7 @@ export function fileCommands(object: FlatObject, name: string, work: ObjectWork)
         icon: FileSymlinkFileIcon,
         run: () => void moveFiles(work, [first.path]),
       },
+      ...unpackCommands(work, object.locations.map((location) => location.path)),
       {
         key: "recycle",
         group: "remove",

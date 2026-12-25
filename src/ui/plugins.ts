@@ -97,6 +97,11 @@ export interface PluginView {
   readonly component: View | undefined;
 }
 
+/** Extensions the running plugins say are archives. */
+export function archivesOf(plugins: readonly Manifest[]): string[] {
+  return [...new Set(plugins.flatMap((plugin) => plugin.contributes?.archives ?? []))];
+}
+
 /** Every page the running plugins offer. */
 export function viewsOf(plugins: readonly Manifest[], loaded: readonly Loaded[]): PluginView[] {
   return plugins.flatMap((plugin) => {

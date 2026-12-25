@@ -89,7 +89,7 @@ export function SelectionBar({
               {t("Remove {what}…", { what: word(vocab) })}
             </Button>
           ))}
-          {commands.length > 0 && <CommandMenu commands={commands} size="small">{t("Files")}</CommandMenu>}
+          {commands.length > 0 && <CommandMenu commands={commands} size="small">{t("More")}</CommandMenu>}
         </div>
         <Button size="small" variant="invisible" leadingVisual={XIcon} onClick={onClear}>
           {t("Clear selection")}
