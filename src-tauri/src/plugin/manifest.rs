@@ -264,6 +264,13 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub views: BTreeMap<String, String>,
 
+    /// The picture beside a page's name in the sidebar, by the page's name:
+    /// one of those the window has, listed in `docs/reference/plugin-sdk.md`.
+    /// A name it does not have gets the plain one, so a plugin written for a
+    /// later version still runs on this one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub view_icons: BTreeMap<String, String>,
+
     /// What the person can set about this plugin.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<Setting>,
@@ -489,6 +496,14 @@ impl Manifest {
             }
             if kinds.is_empty() || kinds.iter().any(|kind| kind.is_empty() || kind.contains(' ')) {
                 return Err(ManifestError::Malformed(format!("{vocabulary:?} names no usable link")));
+            }
+        }
+
+        for view in self.contributes.view_icons.keys() {
+            if !self.contributes.views.contains_key(view) {
+                return Err(ManifestError::Malformed(format!(
+                    "a picture for {view:?}, which is not one of this plugin's pages"
+                )));
             }
         }
 
@@ -749,6 +764,8 @@ mod tests {
         let of = |body: &str| Manifest::parse(&format!(r#"{{"id":"a.b","contributes":{{{body}}}}}"#));
         assert!(of(r#""views":{"wardrobe":"./wardrobe"},"opens":["blend"]"#).is_ok());
         assert!(of(r#""views":{"wardrobe":"./wardrobe.js"}"#).is_err());
+        assert!(of(r#""views":{"wardrobe":"./wardrobe"},"view_icons":{"wardrobe":"person"}"#).is_ok());
+        assert!(of(r#""view_icons":{"wardrobe":"person"}"#).is_err());
         assert!(of(r#""opens":[".blend"]"#).is_err());
         assert!(of(r#""archives":["zip"]"#).is_ok());
         assert!(of(r#""archives":[".zip"]"#).is_err());

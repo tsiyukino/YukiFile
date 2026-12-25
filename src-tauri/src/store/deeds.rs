@@ -332,6 +332,36 @@ fn join(connection: &Connection, last: i64, about: About, changes: Vec<Change>, 
     Ok(last)
 }
 
+/// Make everything done after `since` one deed, told as the last of `kind`
+/// tells it. Whether there was anything to make one.
+///
+/// Bringing downloads in is a move, an entry for each and an unpacking, and
+/// each of those is a command that keeps its own deed. To whoever pressed the
+/// button it was one thing, so one undo takes it back. Left as they are when
+/// one of them was undone since, or is too large to be walked back at all.
+pub fn gather(connection: &Connection, since: i64, kind: &str) -> rusqlite::Result<bool> {
+    let mut deeds = list(connection, None, KEPT as u32)?;
+    deeds.retain(|deed| deed.id > since);
+    deeds.reverse();
+    let Some(told) = deeds.iter().rfind(|deed| deed.kind == kind) else { return Ok(false) };
+    if deeds.len() < 2 || deeds.iter().any(|deed| deed.undone.is_some() || !deed.reversible) {
+        return Ok(false);
+    }
+
+    let (mut rows, mut steps) = (Vec::new(), Vec::new());
+    for deed in &deeds {
+        rows.extend(rows_of(connection, deed.id)?.unwrap_or_default());
+        steps.extend(deed.steps.as_array().cloned().unwrap_or_default());
+    }
+    let Some(rows) = kept(&collapsed(rows)) else { return Ok(false) };
+    connection.execute(
+        "UPDATE deeds SET steps = ?2, rows = ?3, joins = NULL WHERE id = ?1",
+        params![told.id, Value::Array(steps).to_string(), rows],
+    )?;
+    connection.execute("DELETE FROM deeds WHERE id > ?1 AND id != ?2", params![since, told.id])?;
+    Ok(true)
+}
+
 /// Two accounts of one kind of deed as one: numbers add up, and the newer word
 /// stands for the rest.
 fn added(mut one: Value, other: Value) -> Value {

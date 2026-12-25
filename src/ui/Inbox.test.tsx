@@ -37,6 +37,8 @@ function world({ how, scans = 1, items = DOWNLOADS }: { how?: string; scans?: nu
     fileBring: vi.fn(async (from: string[], into: string) => from.map((path) => `${into}/${path.split("/").pop()}`)),
     archiveUnpack: vi.fn(async () => ({ folders: [], failed: [] as [string, unknown][] })),
     objectCreate: vi.fn(async () => "9"),
+    deedList: async () => [],
+    deedGather: vi.fn(async () => true),
   };
   const run = vi.fn();
   const work = {
@@ -102,6 +104,7 @@ describe("bringing in", () => {
     await waitFor(() => expect(app.archiveUnpack).toHaveBeenCalledWith(["Clothing/Velvet Overture.zip"], false));
     expect(app.fileBring).toHaveBeenCalledWith(expect.anything(), "Clothing", "copy");
     expect(app.objectCreate).toHaveBeenCalledWith({ paths: [{ path: "Clothing/Velvet Overture.zip", kind: "file" }] });
+    await waitFor(() => expect(app.deedGather).toHaveBeenCalledWith(0, "file.bring"));
   });
 
   test("what cannot be unpacked is said, and no scan pretends all went well", async () => {

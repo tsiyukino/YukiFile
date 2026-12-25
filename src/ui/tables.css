@@ -171,12 +171,13 @@
 .yk-edit-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--base-size-8);
+  padding: var(--base-size-4) 0;
   border-bottom: 1px solid var(--borderColor-muted);
 }
 
 .yk-edit-row-text {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }

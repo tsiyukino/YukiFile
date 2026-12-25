@@ -299,6 +299,11 @@
   background: var(--bgColor-default);
 }
 
+.vrc-sheet .yk-link {
+  color: inherit;
+  font-size: var(--text-body-size-medium);
+}
+
 .vrc-sheet > header {
   display: flex;
   flex-wrap: wrap;
@@ -380,6 +385,8 @@
 
 .vrc-chart th > button {
   display: block;
+  color: inherit;
+  font-size: var(--text-body-size-medium);
   max-width: 100%;
   padding: 6px 0;
   overflow: hidden;

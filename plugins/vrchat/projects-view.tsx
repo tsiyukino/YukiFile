@@ -19,6 +19,7 @@ import { ui } from "../../src/ui/kit.js";
 import { describe as problemIn } from "../../src/ui/problem.js";
 import { Shelf, Shelves, summariesOf, useRead } from "./parts.js";
 import { askProject, projectsOf, type Share, type Stocked, stockOf } from "./projects.js";
+import { money, pricedFrom, total } from "./spending.js";
 
 const { Blankslate, Button, CardGrid, InlineMessage, PageHead, Spinner } = ui;
 
@@ -200,12 +201,24 @@ function Unused({
   /** Every project was looked in. */
   readonly sure: boolean;
 }): React.JSX.Element {
-  const { value, problem } = useRead(async () => (sure ? summariesOf(api, ids) : undefined), [api, generation, sure, ids.join()]);
+  const { value, problem } = useRead(
+    async () => (sure ? summariesOf(api, ids) : undefined),
+    [api, generation, sure, ids.join()],
+  );
+  const cost = useRead(async () => (sure ? total((await api.objectSummaries(ids, ["price"], [])).map(pricedFrom)) : 0), [
+    api,
+    generation,
+    sure,
+    ids.join(),
+  ]);
   if (problem) return <InlineMessage variant="critical">{problem}</InlineMessage>;
   if (!value) return <Spinner aria-label={t("Looking for Unity projects")} />;
   if (value.length === 0) return <p className="vrc-quiet">{t("Everything with a package in it was imported somewhere.")}</p>;
   return (
     <section aria-label={t("In no project")}>
+      {cost.value !== undefined && cost.value > 0 && (
+        <p className="vrc-quiet">{t("{cost} of things, at the price each shows.", { cost: money(cost.value) })}</p>
+      )}
       <Shelves api={api} rows={value} onChoose={(row) => onOpen(row.id)} />
     </section>
   );

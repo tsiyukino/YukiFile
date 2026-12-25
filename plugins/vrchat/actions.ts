@@ -110,7 +110,7 @@ export async function fetchListing(
 
   const fits = fitsFrom(read.listing, rosterFrom(await api.termDetails(AVATARS)));
   const edges = fits.map((avatar) => ({ kind: SUPPORTS, term: termRef(avatar) }));
-  const outcome = await api.importPropose(`Booth listing ${item}`, JSON.stringify({
+  const outcome = await api.importPropose(t("Booth listing {item}", { item }), JSON.stringify({
     version: 1,
     source: `booth:${item}`,
     terms: termsFor(fits),

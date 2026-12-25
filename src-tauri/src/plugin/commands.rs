@@ -278,6 +278,11 @@ pub const APP_ONLY: &[Command] = &[
         reason: "and undoes it, or does it again",
     },
     Command {
+        name: "deed.gather",
+        effect: Effect::Write,
+        reason: "one press that took several commands is one thing to undo",
+    },
+    Command {
         name: "file.rename",
         effect: Effect::Write,
         reason: "a person renames a file where the library can follow it",

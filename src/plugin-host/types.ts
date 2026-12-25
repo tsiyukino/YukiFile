@@ -106,6 +106,9 @@ export interface Contributes {
   /** Pages of the plugin's own, by title, listed in the sidebar. */
   readonly views?: Readonly<Record<string, string>>;
 
+  /** The picture beside a page's name, by its title: one of those in `places.ts`. */
+  readonly view_icons?: Readonly<Record<string, string>>;
+
   /** What a person may decide about the plugin, drawn on the settings page. */
   readonly settings?: readonly Setting[];
 

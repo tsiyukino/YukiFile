@@ -917,6 +917,11 @@ export interface AppApi {
    * was changed after it; the detail is the later deed's id, if it was one.
    */
   deedFlip(id: number): Promise<Deed>;
+  /**
+   * Make everything done after the deed `since` one deed, told as the last of
+   * them of this kind. False when there was nothing to make one.
+   */
+  deedGather(since: number, kind: string): Promise<boolean>;
   /** Give a file or folder another name on disk. Returns its new path. */
   fileRename(path: string, name: string): Promise<string>;
   /** Put files and folders into another folder. Returns their new paths. */
@@ -1036,6 +1041,7 @@ export function appApiFor(invoke: Invoke): AppApi {
     backupRecovered: () => invoke(handlerName("backup.recovered"), {}) as Promise<number | null>,
     deedList: (before, limit) => invoke(handlerName("deed.list"), { before, limit }) as Promise<Deed[]>,
     deedFlip: (id) => invoke(handlerName("deed.flip"), { id }) as Promise<Deed>,
+    deedGather: (since, kind) => invoke(handlerName("deed.gather"), { since, kind }) as Promise<boolean>,
     fileRename: (path, name) => invoke(handlerName("file.rename"), { path, name }) as Promise<string>,
     fileMove: (paths, into) => invoke(handlerName("file.move"), { paths, into }) as Promise<string[]>,
     fileArrange: (moves, prune) => invoke(handlerName("file.arrange"), { moves, prune }) as Promise<Arranged>,

@@ -66,6 +66,20 @@ async function attempt(
   }
 }
 
+/**
+ * Several commands that are one thing to whoever pressed the button, so that
+ * one Ctrl Z takes back all of it. Told as the last deed of this kind.
+ */
+async function asOne<T>(work: FileWork, kind: string, run: () => Promise<T>): Promise<T> {
+  const since = (await work.app.deedList(null, 1))[0]?.id ?? 0;
+  try {
+    return await run();
+  } finally {
+    // What was done is done whether or not it could be made one.
+    await work.app.deedGather(since, kind).catch(() => undefined);
+  }
+}
+
 /** Open something with the system's program for it. */
 export function openFile(work: FileWork, path: string): Promise<void> {
   return work.app
@@ -145,21 +159,19 @@ export function recycleFiles(work: FileWork, paths: readonly string[], { body, b
       danger: true,
     });
     if (!sure) return undefined;
-    await before?.();
-    const { recycled } = await work.app.fileRecycle(paths, true);
+    const recycle = (): Promise<{ readonly recycled: number }> => work.app.fileRecycle(paths, true);
+    const { recycled } = before
+      ? await asOne(work, "file.recycle", () => before().then(recycle))
+      : await recycle();
     return tn(recycled, "1 item moved to the recycle bin", "{n} items moved to the recycle bin");
   });
 }
 
-/**
- * Bring downloads in the way a person likes it, archives and all.
- *
- * Several deeds, each listed on its own; the report offers to undo the last.
- */
+/** Bring downloads in the way a person likes it, archives and all. */
 export async function bringDownloads(work: FileWork, items: readonly Download[], habits: Habits): Promise<boolean> {
   const { into, copy, archives, then } = habits;
   const folder = into === "" ? t("the library root") : into;
-  return attempt(work, "file.bring", t("Not everything was brought in"), async () => {
+  const bring = async (): Promise<string> => {
     const landed = await work.app.fileBring(items.map((item) => item.path), into, copy ? "copy" : "move");
     const packed = archives === "keep" ? [] : landed.filter((path) => isArchive(work, path));
     // An archive is said to be one thing before it is two places, or it and
@@ -172,7 +184,8 @@ export async function bringDownloads(work: FileWork, items: readonly Download[],
     const title = tn(landed.length, "1 item brought into {folder}", "{n} items brought into {folder}", { folder });
     if (failed.length === 0) return title;
     throw new Error(failed.map(([path, why]) => `${nameOf(path)}: ${describe(why)}`).join("\n"));
-  });
+  };
+  return attempt(work, "file.bring", t("Not everything was brought in"), () => asOne(work, "file.bring", bring));
 }
 
 /** Unpack archives beside themselves, and with `discard` recycle them after. */

@@ -43,7 +43,7 @@ jobs:
       - run: npm test
       # The core compiles the built window into itself, tests included.
       - run: npm run build:vite
-      - run: cargo test --locked
+      - run: cargo test --locked --no-fail-fast
         working-directory: src-tauri
 
   installer:

@@ -108,6 +108,7 @@ macro_rules! register_commands {
             $crate::bridge::objects::object_path_move,
             $crate::bridge::deeds::deed_list,
             $crate::bridge::deeds::deed_flip,
+            $crate::bridge::deeds::deed_gather,
             $crate::bridge::inbox::inbox_list,
             $crate::bridge::inbox::inbox_held,
             $crate::bridge::backups::backup_list,

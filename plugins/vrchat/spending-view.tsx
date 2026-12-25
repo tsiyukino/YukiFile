@@ -14,17 +14,12 @@ import type { ViewProps } from "../../src/plugin-host/panel.js";
 import { ui } from "../../src/ui/kit.js";
 import { useRead } from "./parts.js";
 import { AVATARS } from "./roster.js";
-import { PRODUCTS, type Sum, spendingOf, sumsBy, sumsByAvatar, total } from "./spending.js";
+import { money, PRODUCTS, type Sum, spendingOf, sumsBy, sumsByAvatar, total } from "./spending.js";
 
 const { Blankslate, Button, InlineMessage, PageHead, Spinner } = ui;
 
 /** How many bars a chart starts with. */
 const FEW = 8;
-
-/** An amount as this language writes yen. */
-function money(amount: number): string {
-  return new Intl.NumberFormat(language(), { style: "currency", currency: "JPY", currencyDisplay: "narrowSymbol" }).format(amount);
-}
 
 export default function Spending({ api, generation, onOpen, onShow }: ViewProps): React.JSX.Element {
   const { value, problem } = useRead(() => spendingOf(api), [api, generation]);

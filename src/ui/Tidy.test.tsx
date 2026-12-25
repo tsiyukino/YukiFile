@@ -17,6 +17,8 @@ function show(over: { app?: object; api?: object } = {}) {
     folderClear: vi.fn(async (folders: readonly string[]) => folders.length),
     archiveUnpacked: vi.fn(async () => [SPARE]),
     fileRecycle: vi.fn(async (paths: readonly string[]) => ({ recycled: paths.length })),
+    deedList: async () => [{ id: 7 }],
+    deedGather: vi.fn(async () => true),
     objectPlaceless: vi.fn(async () => ["a"]),
     objectsForget: vi.fn(async (ids: readonly string[]) => ids.length),
     objectsMerge: vi.fn(async () => undefined),
@@ -81,6 +83,8 @@ test("an archive with an entry of its own gives it to its folder before it goes"
   fireEvent.click(await screen.findByRole("button", { name: "Recycle 1 archive…" }));
   await waitFor(() => expect(order).toEqual(["merge", "recycle"]));
   expect(app.objectsMerge).toHaveBeenCalledWith("f", ["z"]);
+  // And one undo gives back both.
+  await waitFor(() => expect(app.deedGather).toHaveBeenCalledWith(7, "file.recycle"));
 });
 
 test("entries with no files are named before they are forgotten", async () => {

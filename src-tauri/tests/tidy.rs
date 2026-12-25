@@ -7,12 +7,13 @@ use std::io::{Cursor, Write};
 
 use common::Place;
 use yukifile::bridge::commands::object_get_in;
-use yukifile::bridge::deeds::{deed_flip_in, deed_list_in};
-use yukifile::bridge::files::file_recycle_in;
+use yukifile::bridge::deeds::{deed_flip_in, deed_gather_in, deed_list_in};
+use yukifile::bridge::files::{file_bring_in, file_recycle_in};
 use yukifile::bridge::look::{archive_member_out, unitypackage_previews_out};
 use yukifile::bridge::objects::object_value_set_in;
 use yukifile::bridge::tidy::*;
 use yukifile::bridge::unpack::{archive_unpack_in, archive_unpacked_in};
+use yukifile::files::transfer::Take;
 use yukifile::bridge::BridgeError;
 use yukifile::commands::unitypackage::fixture::package;
 
@@ -69,6 +70,43 @@ fn unpacking_and_recycling_the_archive_is_one_deed() {
     undo(&place);
     assert!(place.has("dress.zip") && !place.has("dress (2)"));
     assert_eq!(place.paths_of(dress), ["dress.zip"]);
+}
+
+#[test]
+fn a_download_moved_in_recorded_and_unpacked_goes_home_with_one_undo() {
+    let place = Place::new();
+    let download = place.outside.join("dress.zip");
+    fs::write(&download, zip(&[("a.txt", b"a")])).expect("download");
+    let before = place.file("elsewhere", b"x").object(&["elsewhere"]);
+    let since = deed_list_in(&place.library, None, 1).expect("list")[0].id;
+
+    file_bring_in(&place.library, &[download.display().to_string()], "", Take::Move).expect("bring");
+    let dress = place.object(&["dress.zip"]);
+    archive_unpack_in(&place.library, &strings(&["dress.zip"]), true).expect("unpack");
+    assert!(place.has("dress/a.txt") && !place.has("dress.zip") && !download.exists());
+
+    assert!(deed_gather_in(&place.library, since, "file.bring").expect("gather"));
+    let [ref all, ref older] = deed_list_in(&place.library, None, 2).expect("list")[..] else { panic!("two") };
+    assert_eq!((all.kind.as_str(), older.id), ("file.bring", since));
+
+    undo(&place);
+    assert!(download.exists() && !place.has("dress") && !place.has("dress.zip"));
+    assert!(object_get_in(&place.library, dress).is_err());
+    assert!(object_get_in(&place.library, before).is_ok());
+    undo(&place);
+    assert!(place.has("dress/a.txt") && !download.exists());
+    assert_eq!(place.paths_of(dress), ["dress"]);
+}
+
+#[test]
+fn deeds_are_left_apart_when_one_was_undone_or_there_is_only_one() {
+    let place = Place::new();
+    place.file("a", b"a").file("b", b"b").object(&["a"]);
+    assert!(!deed_gather_in(&place.library, 0, "object.create").expect("gather"));
+    undo(&place);
+    place.object(&["b"]);
+    assert!(!deed_gather_in(&place.library, 0, "object.create").expect("gather"));
+    assert_eq!(deed_list_in(&place.library, None, 9).expect("list").len(), 2);
 }
 
 #[test]

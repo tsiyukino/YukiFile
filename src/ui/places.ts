@@ -7,12 +7,19 @@
 
 import {
   AppsIcon,
+  BookIcon,
+  CalendarIcon,
   CheckCircleIcon,
+  ContainerIcon,
   FileDirectoryIcon,
   GearIcon,
+  GraphIcon,
+  HeartIcon,
   HistoryIcon,
   ImageIcon,
   InboxIcon,
+  ListUnorderedIcon,
+  PersonIcon,
   TagIcon,
   ToolsIcon,
   type Icon,
@@ -29,16 +36,33 @@ export interface PlaceRow {
   readonly icon: Icon;
 }
 
+/** The pictures a plugin can ask for beside its page's name. */
+const PICTURES: Readonly<Record<string, Icon>> = {
+  book: BookIcon,
+  calendar: CalendarIcon,
+  graph: GraphIcon,
+  heart: HeartIcon,
+  image: ImageIcon,
+  list: ListUnorderedIcon,
+  package: ContainerIcon,
+  person: PersonIcon,
+};
+
 /** The place a plugin's page is. */
 export function placeOf(view: PluginView): Place {
   return `view:${view.key}`;
+}
+
+function pictureOf({ plugin, title }: PluginView): Icon {
+  const asked = plugin.contributes?.view_icons?.[title] ?? "";
+  return Object.hasOwn(PICTURES, asked) ? (PICTURES[asked] ?? AppsIcon) : AppsIcon;
 }
 
 /** Every place but settings, which sits apart. */
 export function placesWith(views: readonly PluginView[]): PlaceRow[] {
   return [
     { place: "library", label: t("Library"), icon: ImageIcon },
-    ...views.map((view) => ({ place: placeOf(view), label: label(view.title), icon: AppsIcon })),
+    ...views.map((view) => ({ place: placeOf(view), label: label(view.title), icon: pictureOf(view) })),
     { place: "inbox", label: t("New downloads"), icon: InboxIcon },
     { place: "files", label: t("Files"), icon: FileDirectoryIcon },
     { place: "names", label: t("Tags and names"), icon: TagIcon },

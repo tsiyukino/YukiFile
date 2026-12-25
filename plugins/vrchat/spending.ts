@@ -7,7 +7,7 @@
  * every sum they are missing from.
  */
 
-import { label } from "../../src/i18n/index.js";
+import { label, language } from "../../src/i18n/index.js";
 import type { Api, ObjectId, Summary } from "../../src/plugin-host/commands.js";
 import { yen } from "./booth.js";
 import { productsOf } from "./projects.js";
@@ -40,6 +40,11 @@ export function pricedFrom({ id, name, facets = {} }: Summary): Priced {
     vendor: facets["vendor"],
     category: facets["category"],
   };
+}
+
+/** An amount as this language writes yen. */
+export function money(amount: number): string {
+  return new Intl.NumberFormat(language(), { style: "currency", currency: "JPY", currencyDisplay: "narrowSymbol" }).format(amount);
 }
 
 export function total(products: readonly Priced[]): number {

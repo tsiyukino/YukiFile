@@ -7,6 +7,7 @@
  * dressing the avatar again in another project, which is this plugin's part.
  */
 
+import { t } from "../../src/i18n/index.js";
 import type { Api, ObjectId, Summary } from "../../src/plugin-host/commands.js";
 import type { PackageRow } from "./packages.js";
 import { idOf } from "./roster.js";
@@ -69,7 +70,7 @@ export async function keepLook(api: Api, label: string, items: readonly Summary[
   const taken = await api.termDetails(LOOKS);
   const held = base === undefined ? [] : await api.objectSummaries([base]);
   const paths = [...held, ...items].flatMap(({ path }) => path ?? []);
-  await api.importPropose(`Look: ${label}`, lookDocument(newId(label, taken), label, paths));
+  await api.importPropose(t("Look: {name}", { name: label }), lookDocument(newId(label, taken), label, paths));
 }
 
 /** The package to import for an avatar: its own, else one for anybody. */

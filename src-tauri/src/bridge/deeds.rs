@@ -180,6 +180,13 @@ pub fn deed_list_in(library: &Library, before: Option<i64>, limit: u32) -> Resul
     })
 }
 
+/// Make what was done after `since` one thing to undo, told as `kind`.
+pub fn deed_gather_in(library: &Library, since: i64, kind: &str) -> Result<bool, BridgeError> {
+    library.with_connection_mut(|connection| {
+        schema::in_transaction(connection, |transaction| Ok(deeds::gather(transaction, since, kind)?))
+    })
+}
+
 /// Undo a deed, or do again one that was undone.
 ///
 /// The rows first, since they are what can refuse without anything having
@@ -222,6 +229,12 @@ pub fn deed_list(
     limit: u32,
 ) -> Result<Vec<DeedView>, BridgeError> {
     deed_list_in(&library, before, limit)
+}
+
+/// Make several things done one after another one thing to undo.
+#[tauri::command]
+pub fn deed_gather(library: tauri::State<'_, Library>, since: i64, kind: String) -> Result<bool, BridgeError> {
+    deed_gather_in(&library, since, &kind)
 }
 
 /// Undo something, or do it again.
