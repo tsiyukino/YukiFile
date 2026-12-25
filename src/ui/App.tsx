@@ -15,11 +15,26 @@
  */
 
 import { Button, Heading, NavList, Spinner, Stack } from "@primer/react";
-import { ArrowLeftIcon, FileSymlinkFileIcon, KebabHorizontalIcon, TrashIcon } from "@primer/octicons-react";
+import {
+  ArrowLeftIcon,
+  BookmarkIcon,
+  FileDirectoryIcon,
+  FileSymlinkFileIcon,
+  FileZipIcon,
+  GitMergeIcon,
+  HeartFillIcon,
+  HeartIcon,
+  KebabHorizontalIcon,
+  PencilIcon,
+  RedoIcon,
+  TrashIcon,
+  UndoIcon,
+  UnlinkIcon,
+} from "@primer/octicons-react";
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { t, type Language } from "../i18n/index.js";
+import { pluginName, t, type Language } from "../i18n/index.js";
 import {
   apiFor,
   appApiFor,
@@ -32,27 +47,37 @@ import {
 } from "../plugin-host/commands.js";
 import { pressFor } from "../plugin-host/press.js";
 import { columnsOf } from "../plugin-host/slots.js";
+import { Activity } from "./Activity.js";
 import { AddObject } from "./AddObject.js";
+import { ArrangeDialog, type Among, type ArrangeMode } from "./Arrange.js";
 import { useAsk } from "./ask.js";
 import { SelectionBar } from "./Bulk.js";
 import type { Command, Report } from "./command.js";
 import { vocabulariesOf } from "./edit.js";
+import { setFavourite } from "./favourite.js";
 import { Files } from "./Files.js";
-import { bringFiles, moveFiles, recycleFiles } from "./fileWork.js";
+import { bringFiles, isArchive, moveFiles, recycleFiles, unpackFiles } from "./fileWork.js";
 import { FilterSidebar } from "./FilterSidebar.js";
 import { facetsOf, filterFor, NOTHING, onlyField, onlyTerm, showing, withText, type Narrowing } from "./filters.js";
+import { Inbox } from "./Inbox.js";
 import { dialogs, invoke, onFilesDropped, pluginUrl } from "./invoke.js";
+import { Guard } from "./Guard.js";
 import { LibrarySwitcher } from "./LibrarySwitcher.js";
 import { useLibraryWork } from "./libraryWork.js";
+import { pointedAt } from "./look.js";
 import { CommandMenu } from "./Menu.js";
+import { MergeDialog } from "./Merge.js";
 import { layoutFrom, LAYOUT, ObjectGrid, type Crumb, type Layout } from "./ObjectGrid.js";
 import { ObjectPage } from "./ObjectPage.js";
-import { fileCommands, type ObjectWork } from "./objectWork.js";
+import { fileCommands, forgetObjects, type ObjectWork } from "./objectWork.js";
 import { Palette } from "./Palette.js";
 import { placeOf, placesWith, settingsPlace, type Place } from "./places.js";
-import { viewsOf } from "./plugins.js";
+import { archivesOf, viewsOf } from "./plugins.js";
+import { whenMade } from "./preferences/Backups.js";
 import { describe } from "./problem.js";
+import { QuickLook, type Step } from "./QuickLook.js";
 import { ReviewList, ReviewPage } from "./Review.js";
+import { SavedViews, useViews } from "./SavedViews.js";
 import { Settings, SETTINGS_SECTIONS, type SettingsSection } from "./Settings.js";
 import { Sidebar } from "./Sidebar.js";
 import { TermList, TermPage, type TermRef } from "./Terms.js";
@@ -61,6 +86,7 @@ import { Tidy } from "./Tidy.js";
 import { Toast } from "./Toast.js";
 import { TopBar } from "./TopBar.js";
 import { useAutomatic } from "./useAutomatic.js";
+import { useDeeds } from "./useDeeds.js";
 import { useDrop } from "./useDrop.js";
 import { allIds } from "./useObjects.js";
 import { useKeys } from "./useKeys.js";
@@ -83,6 +109,10 @@ export interface AppProps {
   /** The theme setting changed; the window should follow at once. */
   readonly onTheme?: (preference: ThemePreference) => void;
   readonly onLanguage?: (language: Language) => void;
+  /** The library became another: start over, saying this. */
+  readonly onReopen?: (report: Report) => void;
+  /** What to say first. */
+  readonly greeting?: Report | undefined;
 }
 
 /** The object on the page, read again when the library changes. */
@@ -107,10 +137,20 @@ function useObject(id: ObjectId | undefined, generation: number, onFailed: (erro
   return object?.id === id ? object : undefined;
 }
 
-export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
+export function App({ onTheme, onLanguage, onReopen, greeting }: AppProps = {}): React.JSX.Element {
   const { context, problem, generation, refresh } = useLibrary(api, pluginUrl);
   const [root, setRoot] = useState<string | undefined>(undefined);
-  const [report, setReport] = useState<Report | undefined>(undefined);
+  const [report, setReportOnly] = useState<Report | undefined>(greeting);
+  const deeds = useDeeds(app, setReportOnly, refresh);
+  /** Say something, and offer to undo it once it is known which deed it was. */
+  const setReport = (next: Report | undefined): void => {
+    setReportOnly(next);
+    if (next?.undo === undefined) return;
+    deeds
+      .withUndo(next)
+      .then((offered) => setReportOnly((held) => (held === next ? offered : held)))
+      .catch(() => undefined);
+  };
   const [palette, setPalette] = useState(false);
 
   // Where the person is, and the object open over it.
@@ -128,6 +168,9 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   const [labels, setLabels] = useState<ReadonlyMap<string, string>>(new Map());
   const [selected, setSelected] = useState<ReadonlySet<ObjectId>>(new Set());
   const [folder, setFolder] = useState<readonly string[]>([]);
+  const [arranging, setArranging] = useState<{ readonly mode: ArrangeMode; readonly among: Among } | undefined>(undefined);
+  const [looking, setLooking] = useState<readonly Step[]>([]);
+  const [merging, setMerging] = useState<readonly ObjectId[] | undefined>(undefined);
   const [adding, setAdding] = useState<PathAt | undefined>(undefined);
   const [reviewing, setReviewing] = useState<number | undefined>(undefined);
   const [term, setTerm] = useState<TermRef | undefined>(undefined);
@@ -149,12 +192,15 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   };
 
   const { ask, element: question } = useAsk(api);
+  const views = useViews(app, ask, setReport);
   const plugins = context?.plugins ?? [];
   const loaded = context?.loaded ?? [];
   const work: ObjectWork = {
+    look: (key) => setLooking([{ key }]),
     api,
     app,
     ask,
+    archives: archivesOf(plugins),
     plugins,
     loaded,
     mounts: context?.mounts ?? [],
@@ -234,6 +280,13 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
         );
       return true;
     },
+    onLook: () => {
+      const key = pointedAt();
+      if (key !== undefined) setLooking([{ key }]);
+      return key !== undefined;
+    },
+    onUndo: deeds.undo,
+    onRedo: deeds.redo,
     onEscape: () => {
       if (chosen !== undefined) setChosen(undefined);
       else setSelected((held) => (held.size === 0 ? held : new Set()));
@@ -249,6 +302,17 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
     api
       .settingGet(LAYOUT)
       .then((stored) => setLayout(layoutFrom(stored)))
+      .catch(() => undefined);
+    app
+      .backupRecovered()
+      .then((at) => {
+        if (at === null) return;
+        setReport({
+          tone: "warning",
+          title: t("The library was damaged and is back from a copy"),
+          detail: t("The copy is from {when}. The damaged file was kept beside it.", { when: whenMade(at) }),
+        });
+      })
       .catch(() => undefined);
   }, []);
 
@@ -283,9 +347,9 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
     );
   }
 
-  const views = viewsOf(plugins, loaded);
-  const view = views.find((candidate) => placeOf(candidate) === place);
-  const places = placesWith(views);
+  const pages = viewsOf(plugins, loaded);
+  const page = pages.find((candidate) => placeOf(candidate) === place);
+  const places = placesWith(pages);
   // What a card says under its name: whatever the plugins filter by.
   const detail = facetsOf(plugins);
 
@@ -308,7 +372,26 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
       icon: row.icon,
       run: () => go(row.place),
     })),
+    ...views.views.map((view) => ({
+      key: `view:${view.id}`,
+      group: "views",
+      label: view.name,
+      icon: BookmarkIcon,
+      run: () => {
+        only(view.narrowing);
+        setSort(view.sort);
+      },
+    })),
     ...libraryWork.commands,
+    {
+      key: "arrange",
+      group: "library",
+      label: t("Arrange files by a pattern"),
+      icon: FileDirectoryIcon,
+      run: () => setArranging({ mode: "arrange", among: { objects: "all" } }),
+    },
+    { key: "undo", group: "undo", label: t("Undo the last change"), detail: "Ctrl+Z", icon: UndoIcon, run: deeds.undo },
+    { key: "redo", group: "undo", label: t("Redo what was undone"), detail: "Ctrl+Y", icon: RedoIcon, run: deeds.redo },
   ];
 
   return (
@@ -326,14 +409,27 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
         }}
       >
         {place === "library" && (
-          <FilterSidebar
-            api={api}
-            plugins={plugins}
-            narrowing={narrowing}
-            onNarrow={narrow}
-            onLabels={setLabels}
-            generation={generation}
-          />
+          <>
+            <SavedViews
+              api={api}
+              held={views}
+              narrowing={narrowing}
+              sort={sort}
+              onShow={(next, by) => {
+                only(next);
+                if (by) setSort(by);
+              }}
+              generation={generation}
+            />
+            <FilterSidebar
+              api={api}
+              plugins={plugins}
+              narrowing={narrowing}
+              onNarrow={narrow}
+              onLabels={setLabels}
+              generation={generation}
+            />
+          </>
         )}
         {place === "names" && (
           <TermList
@@ -428,6 +524,8 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                     selected={selected}
                     onSelected={setSelected}
                     onMenu={menu}
+                    onFavourite={(summary, on) => void setFavourite(work, [summary.id], on)}
+                    onSave={() => void views.save(narrowing, sort)}
                     offers={libraryWork.offers}
                   />
                   {selected.size > 0 && (
@@ -439,11 +537,65 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                       plugins={plugins}
                       commands={[
                         {
+                          key: "favourite",
+                          group: "mark",
+                          label: t("Add to favourites"),
+                          icon: HeartIcon,
+                          run: () => void setFavourite(work, [...selected], true),
+                        },
+                        {
+                          key: "unfavourite",
+                          group: "mark",
+                          label: t("Take out of favourites"),
+                          icon: HeartFillIcon,
+                          run: () => void setFavourite(work, [...selected], false),
+                        },
+                        {
                           key: "move",
                           group: "change",
                           label: t("Move to…"),
                           icon: FileSymlinkFileIcon,
                           run: () => onSelection(moveFiles),
+                        },
+                        {
+                          key: "arrange",
+                          group: "change",
+                          label: t("Arrange by a pattern…"),
+                          icon: FileDirectoryIcon,
+                          run: () => setArranging({ mode: "arrange", among: { objects: selected } }),
+                        },
+                        {
+                          key: "rename",
+                          group: "change",
+                          label: t("Rename on disk…"),
+                          icon: PencilIcon,
+                          run: () => setArranging({ mode: "rename", among: { objects: selected } }),
+                        },
+                        {
+                          key: "unpack",
+                          group: "change",
+                          label: t("Unpack archives"),
+                          icon: FileZipIcon,
+                          run: () => onSelection((held, paths) => unpackFiles(held, paths.filter((path) => isArchive(held, path)), false)),
+                        },
+                        {
+                          key: "merge",
+                          group: "library",
+                          label: t("Make one entry of them…"),
+                          icon: GitMergeIcon,
+                          disabled: selected.size < 2,
+                          run: () => setMerging([...selected]),
+                        },
+                        {
+                          key: "forget",
+                          group: "remove",
+                          label: t("Forget…"),
+                          icon: UnlinkIcon,
+                          danger: true,
+                          run: () =>
+                            void forgetObjects(work, [...selected]).then((gone) => {
+                              if (gone) setSelected(new Set());
+                            }),
                         },
                         {
                           key: "recycle",
@@ -463,6 +615,10 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                     />
                   )}
                 </>
+              )}
+
+              {place === "inbox" && (
+                <Inbox work={{ ...work, onChanged: tookIn }} dialogs={dialogs} generation={generation} scans={libraryWork.offers} />
               )}
 
               {place === "files" &&
@@ -494,6 +650,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                     onTrail={setFolder}
                     onSelect={open}
                     onAdd={setAdding}
+                    onArrange={(mode, paths) => setArranging({ mode, among: { paths } })}
                   />
                 ))}
 
@@ -544,7 +701,16 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                   />
                 ))}
 
-              {place === "tidy" && <Tidy work={work} commands={libraryWork.commands} />}
+              {place === "activity" && <Activity app={app} generation={generation} onFlip={deeds.flip} onOpen={open} />}
+
+              {place === "tidy" && (
+                <Tidy
+                  work={work}
+                  commands={libraryWork.commands}
+                  onArrange={() => setArranging({ mode: "arrange", among: { objects: "all" } })}
+                  onOpen={open}
+                />
+              )}
 
               {place === "settings" && (
                 <Settings
@@ -558,19 +724,22 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                   onTheme={(preference) => onTheme?.(preference)}
                   onLanguage={(language) => onLanguage?.(language)}
                   onChanged={tookIn}
+                  onReopen={(done) => onReopen?.(done)}
                 />
               )}
 
-              {view &&
-                (view.component ? (
-                  <view.component
-                    api={api}
-                    press={pressFor(api, app, view.plugin.contributes ?? {})}
-                    generation={generation}
-                    onOpen={open}
-                    onShow={(what) => only(showing(what))}
-                    onChanged={refresh}
-                  />
+              {page &&
+                (page.component ? (
+                  <Guard key={place} name={pluginName(page.plugin)}>
+                    <page.component
+                      api={api}
+                      press={pressFor(api, app, page.plugin.contributes ?? {})}
+                      generation={generation}
+                      onOpen={open}
+                      onShow={(what) => only(showing(what))}
+                      onChanged={refresh}
+                    />
+                  </Guard>
                 ) : (
                   <Placeholder
                     heading={t("This page did not load")}
@@ -591,6 +760,47 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
           onTerm={showTerm}
           onSearch={(text) => only({ ...NOTHING, text })}
           onClose={() => setPalette(false)}
+        />
+      )}
+      {merging && (
+        <MergeDialog
+          api={api}
+          app={app}
+          ids={merging}
+          onClose={() => setMerging(undefined)}
+          onDone={(done) => {
+            setMerging(undefined);
+            setSelected(new Set());
+            setReport(done);
+            refresh();
+          }}
+        />
+      )}
+      {arranging && (
+        <ArrangeDialog
+          api={api}
+          app={app}
+          mode={arranging.mode}
+          among={arranging.among}
+          detail={detail}
+          onClose={() => setArranging(undefined)}
+          onDone={(done) => {
+            setArranging(undefined);
+            setSelected(new Set());
+            setReport(done);
+            refresh();
+          }}
+        />
+      )}
+      {looking.length > 0 && (
+        <QuickLook
+          work={work}
+          steps={looking}
+          onSteps={setLooking}
+          onOpen={(id) => {
+            setLooking([]);
+            open(id);
+          }}
         />
       )}
       {libraryWork.element}
@@ -639,6 +849,7 @@ function OpenObject({
           mounts={work.mounts}
           commands={commands.filter((command) => command.group === "open")}
           onChanged={work.onChanged}
+          onFavourite={(on) => void setFavourite(work, [object.id], on)}
           onTerm={onTerm}
           onField={onField}
         />

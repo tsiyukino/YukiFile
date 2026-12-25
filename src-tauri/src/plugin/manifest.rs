@@ -122,6 +122,10 @@ pub enum SettingKind {
     /// `on`, or nothing.
     Toggle,
     Choice,
+    /// A folder on this computer, chosen in the system's own dialog. Naming
+    /// one lets the core look there on the plugin's behalf; the plugin still
+    /// reads nothing in it.
+    Folder,
 }
 
 /// What a plugin adds.
@@ -207,6 +211,14 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub viewers: BTreeMap<String, String>,
 
+    /// Extension to the module that draws one file of that kind, on its own.
+    ///
+    /// A viewer belongs to an object and is keyed by what the object is. This
+    /// is asked about a file, which may be no object at all, or be inside an
+    /// archive, so the extension is all there is to key it by.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub previews: BTreeMap<String, String>,
+
     /// Property to the list columns it offers.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub columns: BTreeMap<String, Vec<String>>,
@@ -252,6 +264,13 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub views: BTreeMap<String, String>,
 
+    /// The picture beside a page's name in the sidebar, by the page's name:
+    /// one of those the window has, listed in `docs/reference/plugin-sdk.md`.
+    /// A name it does not have gets the plain one, so a plugin written for a
+    /// later version still runs on this one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub view_icons: BTreeMap<String, String>,
+
     /// What the person can set about this plugin.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<Setting>,
@@ -261,6 +280,11 @@ pub struct Contributes {
     /// another program is as much a way out as the network is.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opens: Vec<String>,
+
+    /// File extensions that are archives the core can unpack. The core reads
+    /// whatever it is handed; which files to hand it is a plugin's knowledge.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub archives: Vec<String>,
 }
 
 /// What a plugin needs from whoever provides it.
@@ -381,7 +405,11 @@ impl Manifest {
                 return Err(ManifestError::Reserved(property.clone()));
             }
         }
-        for extension in self.contributes.file_types.keys().chain(&self.contributes.opens) {
+        for extension in self.contributes.file_types.keys()
+            .chain(&self.contributes.opens)
+            .chain(&self.contributes.archives)
+            .chain(self.contributes.previews.keys())
+        {
             if extension.starts_with('.') {
                 return Err(ManifestError::Malformed(format!(
                     "file type {extension:?} should be an extension without a dot"
@@ -471,6 +499,14 @@ impl Manifest {
             }
         }
 
+        for view in self.contributes.view_icons.keys() {
+            if !self.contributes.views.contains_key(view) {
+                return Err(ManifestError::Malformed(format!(
+                    "a picture for {view:?}, which is not one of this plugin's pages"
+                )));
+            }
+        }
+
         self.check_settings()?;
 
         for (slot, modules) in [
@@ -478,6 +514,7 @@ impl Manifest {
             ("viewer", &self.contributes.viewers),
             ("form", &self.contributes.forms),
             ("view", &self.contributes.views),
+            ("preview", &self.contributes.previews),
         ] {
             for specifier in modules.values() {
                 if names_an_extension(specifier) {
@@ -727,6 +764,10 @@ mod tests {
         let of = |body: &str| Manifest::parse(&format!(r#"{{"id":"a.b","contributes":{{{body}}}}}"#));
         assert!(of(r#""views":{"wardrobe":"./wardrobe"},"opens":["blend"]"#).is_ok());
         assert!(of(r#""views":{"wardrobe":"./wardrobe.js"}"#).is_err());
+        assert!(of(r#""views":{"wardrobe":"./wardrobe"},"view_icons":{"wardrobe":"person"}"#).is_ok());
+        assert!(of(r#""view_icons":{"wardrobe":"person"}"#).is_err());
         assert!(of(r#""opens":[".blend"]"#).is_err());
+        assert!(of(r#""archives":["zip"]"#).is_ok());
+        assert!(of(r#""archives":[".zip"]"#).is_err());
     }
 }

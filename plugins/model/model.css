@@ -1,0 +1,40 @@
+.md-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: radial-gradient(circle at 50% 40%, var(--bgColor-default), var(--bgColor-muted));
+  overflow: hidden;
+}
+
+.md-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.md-stage canvas:active {
+  cursor: grabbing;
+}
+
+.md-opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--fgColor-muted);
+}
+
+.md-foot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-16);
+  padding: var(--base-size-6) var(--base-size-16);
+  border-top: 1px solid var(--borderColor-muted);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}

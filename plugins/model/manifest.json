@@ -1,0 +1,26 @@
+{
+  "id": "yukifile.model",
+  "name": "3D models",
+  "version": "1.0.0",
+  "description": "Turns FBX, VRM, GLB, OBJ and STL models around without opening Unity.",
+  "contributes": {
+    "previews": {
+      "fbx": "./preview", "vrm": "./preview", "glb": "./preview", "obj": "./preview", "stl": "./preview"
+    }
+  },
+  "labels": {
+    "zh-CN": {
+      "3D models": "3D 模型",
+      "Turns FBX, VRM, GLB, OBJ and STL models around without opening Unity.": "不打开 Unity 就能转着看 FBX、VRM、GLB、OBJ 和 STL 模型。",
+      "Opening the model…": "正在打开模型…",
+      "This model could not be read.": "无法读取这个模型。",
+      "{n} triangles": "{n} 个三角面",
+      "{n} meshes": "{n} 个网格",
+      "{n} materials": "{n} 个材质",
+      "{n} bones": "{n} 根骨骼",
+      "{n} blend shapes": "{n} 个形态键",
+      "Wireframe": "线框",
+      "Drag to turn, scroll to come closer": "拖动旋转，滚轮缩放"
+    }
+  }
+}

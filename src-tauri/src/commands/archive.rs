@@ -20,6 +20,8 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
+use crate::files::names;
+
 /// One entry inside an archive.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Member {
@@ -29,6 +31,8 @@ pub struct Member {
     pub size: u64,
     pub compressed_size: u64,
     pub is_dir: bool,
+    /// The checksum of its bytes, as the archive keeps it.
+    pub crc: u32,
     /// True when the stored name escapes the archive root — `../` segments,
     /// an absolute path, or a Windows drive letter.
     ///
@@ -72,6 +76,8 @@ pub enum ArchiveError {
     /// A large library has one RAR that could not be opened at all. That is
     /// a fact to record about the object, not a scan failure.
     NotAnArchive(String),
+    /// It is locked with a password.
+    Locked,
 }
 
 impl std::fmt::Display for ArchiveError {
@@ -79,6 +85,7 @@ impl std::fmt::Display for ArchiveError {
         match self {
             Self::Unreadable(error) => write!(f, "cannot open: {error}"),
             Self::NotAnArchive(reason) => write!(f, "not a readable archive: {reason}"),
+            Self::Locked => write!(f, "locked with a password"),
         }
     }
 }
@@ -105,6 +112,7 @@ pub fn list(path: &Path) -> Result<Listing, ArchiveError> {
             size: entry.size(),
             compressed_size: entry.compressed_size(),
             is_dir: entry.is_dir(),
+            crc: entry.crc32(),
         });
     }
 
@@ -136,6 +144,15 @@ pub fn read_member(path: &Path, member: &str, limit: u64) -> Result<Vec<u8>, Arc
     Ok(bytes)
 }
 
+/// How large one member is once unpacked, by the archive's word.
+pub fn size_of(path: &Path, member: &str) -> Result<u64, ArchiveError> {
+    let mut archive = opened(path)?;
+    let index = index_of(&mut archive, member)
+        .ok_or_else(|| ArchiveError::NotAnArchive(format!("no member {member:?}")))?;
+    let size = archive.by_index_raw(index).map_err(refused)?.size();
+    Ok(size)
+}
+
 /// Write one member out to a file.
 ///
 /// For opening something that is still inside its archive. Streamed, because
@@ -156,30 +173,77 @@ pub fn extract_member(path: &Path, member: &str, target: &Path) -> Result<(), Ar
     std::fs::rename(&partial, target).map_err(ArchiveError::Unreadable)
 }
 
-/// Unpack a whole archive into an empty folder, up to a total size.
+/// Unpack a whole archive into a folder, up to a total size if there is one.
 ///
-/// Only for something that has to be unpacked to be used, which is a plugin.
 /// An archive with a name that leaves its folder is refused outright rather
-/// than unpacked without it: nobody writes one by accident.
-pub fn extract_all(path: &Path, into: &Path, limit: u64) -> Result<(), ArchiveError> {
-    let listing = list(path)?;
-    if let Some(member) = listing.escaping().next() {
-        return Err(ArchiveError::NotAnArchive(format!("{:?} would land outside it", member.path)));
-    }
-    if listing.unpacked_size() > limit {
-        return Err(ArchiveError::NotAnArchive(format!("it unpacks to more than {limit} bytes")));
-    }
-    for member in &listing.members {
-        let target = into.join(&member.path);
-        let folder = if member.is_dir { Some(target.as_path()) } else { target.parent() };
-        if let Some(folder) = folder {
-            std::fs::create_dir_all(folder).map_err(ArchiveError::Unreadable)?;
+/// than unpacked without it: nobody writes one by accident. A name the disk
+/// would refuse is not: a shop writing on a Mac may call a file `Dress: v2?`, and
+/// that is unpacked under the nearest name that works. What a Mac adds for
+/// itself is left out.
+pub fn extract_all(path: &Path, into: &Path, limit: Option<u64>) -> Result<(), ArchiveError> {
+    let mut archive = opened(path)?;
+    let decoder = NameDecoder::for_archive(&mut archive);
+    let too_large = || ArchiveError::NotAnArchive("it unpacks to more than there is room for".to_string());
+    let mut left = limit;
+
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index).map_err(refused)?;
+        let stored = decoder.decode(entry.name_raw());
+        if escapes_root(&stored) {
+            return Err(ArchiveError::NotAnArchive(format!("{stored:?} would land outside it")));
         }
-        if !member.is_dir {
-            extract_member(path, &member.path, &target)?;
+        let member = normalise(&stored);
+        if is_clutter(&member) || entry.is_symlink() {
+            continue;
+        }
+        let parts: Vec<String> = member.split('/').filter(|part| !part.is_empty()).map(names::nearest).collect();
+        let Some((name, folders)) = parts.split_last() else { continue };
+        let folder = into.join(folders.join("/"));
+        if entry.is_dir() {
+            std::fs::create_dir_all(folder.join(name)).map_err(ArchiveError::Unreadable)?;
+            continue;
+        }
+        std::fs::create_dir_all(&folder).map_err(ArchiveError::Unreadable)?;
+        // `a.txt` and `A.txt` are two members and, on Windows, one file.
+        let target = folder.join(names::free_in(&folder, name));
+        let mut out = File::create_new(target).map_err(ArchiveError::Unreadable)?;
+        // Counted as it is written: what an archive says of its own size is
+        // the archive's word.
+        let written = match left {
+            Some(left) => io::copy(&mut entry.by_ref().take(left + 1), &mut out),
+            None => io::copy(&mut entry, &mut out),
+        }
+        .map_err(damaged)?;
+        if let Some(room) = &mut left {
+            *room = room.checked_sub(written).ok_or_else(too_large)?;
         }
     }
     Ok(())
+}
+
+/// Folders and files a Mac puts into every archive it makes.
+pub fn is_clutter(member: &str) -> bool {
+    member.split('/').next() == Some("__MACOSX") || member.rsplit('/').next() == Some(".DS_Store")
+}
+
+/// Bytes that stop making sense part way are the archive's fault, not the
+/// disk's.
+fn damaged(error: io::Error) -> ArchiveError {
+    match error.kind() {
+        io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput | io::ErrorKind::UnexpectedEof => {
+            ArchiveError::NotAnArchive(format!("it is damaged: {error}"))
+        }
+        _ => ArchiveError::Unreadable(error),
+    }
+}
+
+fn refused(error: zip::result::ZipError) -> ArchiveError {
+    match error {
+        zip::result::ZipError::UnsupportedArchive(why) if why == zip::result::ZipError::PASSWORD_REQUIRED => {
+            ArchiveError::Locked
+        }
+        error => ArchiveError::NotAnArchive(error.to_string()),
+    }
 }
 
 type Zip = zip::ZipArchive<File>;
@@ -194,7 +258,7 @@ fn opened(path: &Path) -> Result<Zip, ArchiveError> {
 fn member_of<'a>(archive: &'a mut Zip, member: &str) -> Result<zip::read::ZipFile<'a, File>, ArchiveError> {
     let index = index_of(archive, member)
         .ok_or_else(|| ArchiveError::NotAnArchive(format!("no member {member:?}")))?;
-    archive.by_index(index).map_err(|error| ArchiveError::NotAnArchive(error.to_string()))
+    archive.by_index(index).map_err(refused)
 }
 
 /// Where a member sits, by the name `list` gave it.

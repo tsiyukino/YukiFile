@@ -21,6 +21,7 @@ import type { Panel } from "../plugin-host/panel.js";
 import type { Press } from "../plugin-host/press.js";
 import { isFieldName } from "./edit.js";
 import { FieldEditor, NewField } from "./FieldEditor.js";
+import { Guard } from "./Guard.js";
 import { describe } from "./problem.js";
 
 /** A panel that belongs in this region, once resolved. */
@@ -162,14 +163,16 @@ export function PropertyRegion({
         {panels.map(({ plugin, component: Panel }) =>
           Panel ? (
             <div className="yk-panel" key={plugin}>
-              <Panel
-                api={api}
-                objectId={objectId}
-                property={region.property}
-                instance={region.instance}
-                press={pressOf?.(plugin)}
-                onChanged={onChanged}
-              />
+              <Guard name={plugin}>
+                <Panel
+                  api={api}
+                  objectId={objectId}
+                  property={region.property}
+                  instance={region.instance}
+                  press={pressOf?.(plugin)}
+                  onChanged={onChanged}
+                />
+              </Guard>
             </div>
           ) : (
             <InlineMessage key={plugin} variant="warning">

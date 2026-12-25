@@ -13,6 +13,8 @@ export interface Dialogs {
   readonly pickTarget: () => Promise<string | null>;
   /** A folder to open as a library. */
   readonly pickLibrary: () => Promise<string | null>;
+  /** Any folder on this computer, under a title saying what for. */
+  readonly pickFolder: (title: string) => Promise<string | null>;
   /** Files to bring into the library. */
   readonly pickFiles: () => Promise<readonly string[]>;
   readonly pickFolders: () => Promise<readonly string[]>;

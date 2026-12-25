@@ -66,6 +66,7 @@ export const dialogs: Dialogs = {
   pickDocument: async () =>
     only(await open({ multiple: false, directory: false, filters: [{ name: t("Yukifile document"), extensions: ["json"] }] })),
   pickLibrary: async () => only(await open({ multiple: false, directory: true, title: t("Open a library folder") })),
+  pickFolder: async (title) => only(await open({ multiple: false, directory: true, title })),
   pickTarget: async () =>
     save({ defaultPath: "library.json", filters: [{ name: t("Yukifile document"), extensions: ["json"] }] }),
   pickFiles: async () => (await open({ multiple: true, directory: false, title: t("Bring files into the library") })) ?? [],

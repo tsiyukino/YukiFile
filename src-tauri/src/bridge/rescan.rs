@@ -32,7 +32,7 @@
 use crate::bridge::{BridgeError, Library};
 use crate::scan::reconcile::{self, Found, Step};
 use crate::scan::walk;
-use crate::store::{filing, paths, schema};
+use crate::store::{filing, paths};
 
 /// What a rescan found and did.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
@@ -71,101 +71,104 @@ pub fn library_reconcile_in(library: &Library) -> Result<RescanView, BridgeError
         .map(|entry| Found::new(entry.clone()))
         .collect();
 
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let known = paths::known(transaction)?;
-            let mut changes = reconcile::reconcile(&known, &found);
+    library.act("library.reconcile", |transaction, note| {
+        let known = paths::known(transaction)?;
+        let mut changes = reconcile::reconcile(&known, &found);
 
-            // A second look at the candidates the library can settle itself:
-            // where the gone side carries a hash, hash the found side.
-            let provable: Vec<(String, String)> = changes
-                .candidates
-                .iter()
-                .filter(|candidate| {
-                    known.iter().any(|k| k.path == candidate.from && k.hash.is_some())
-                })
-                .map(|candidate| (candidate.from.clone(), candidate.to.clone()))
-                .collect();
-            if !provable.is_empty() {
-                for (_, to) in &provable {
-                    if let Some(entry) = found.iter_mut().find(|f| f.entry.path == *to) {
-                        if let Ok(hash) = crate::commands::hash::of_path(&root.join(to)) {
-                            entry.hash = Some(hash);
-                        }
+        // A second look at the candidates the library can settle itself:
+        // where the gone side carries a hash, hash the found side.
+        let provable: Vec<(String, String)> = changes
+            .candidates
+            .iter()
+            .filter(|candidate| {
+                known.iter().any(|k| k.path == candidate.from && k.hash.is_some())
+            })
+            .map(|candidate| (candidate.from.clone(), candidate.to.clone()))
+            .collect();
+        if !provable.is_empty() {
+            for (_, to) in &provable {
+                if let Some(entry) = found.iter_mut().find(|f| f.entry.path == *to) {
+                    if let Ok(hash) = crate::commands::hash::of_path(&root.join(to)) {
+                        entry.hash = Some(hash);
                     }
                 }
-                changes = reconcile::reconcile(&known, &found);
             }
+            changes = reconcile::reconcile(&known, &found);
+        }
 
-            // A candidate's removal is a question, not an answer, and so is
-            // not applied: the location stays until the person says it moved
-            // (object.path.move keeps it whole) or says it is gone. Applying
-            // the removal first left the object without a location in
-            // between, and a move confirmed afterwards was a fresh row that
-            // knew nothing of the old one.
-            let asked: std::collections::HashSet<&str> =
-                changes.candidates.iter().map(|c| c.from.as_str()).collect();
+        // A candidate's removal is a question, not an answer, and so is
+        // not applied: the location stays until the person says it moved
+        // (object.path.move keeps it whole) or says it is gone. Applying
+        // the removal first left the object without a location in
+        // between, and a move confirmed afterwards was a fresh row that
+        // knew nothing of the old one.
+        let asked: std::collections::HashSet<&str> =
+            changes.candidates.iter().map(|c| c.from.as_str()).collect();
 
-            let mut view = RescanView::default();
-            for step in changes.steps() {
-                match step {
-                    Step::Move(moved) => {
-                        paths::move_path(transaction, &moved.from, &moved.to)?;
-                        view.moved += 1;
-                    }
-                    Step::Touch(touched) => {
-                        paths::touch(transaction, &touched.path, touched.size, touched.mtime)?;
-                        view.touched += 1;
-                    }
-                    Step::Remove(removed) if asked.contains(removed.path.as_str()) => {}
-                    Step::Remove(removed) => {
-                        paths::forget(transaction, &removed.path)?;
-                        view.removed += 1;
-                    }
-                    Step::Add(added) => view.added.push(added.path.clone()),
+        let mut view = RescanView::default();
+        for step in changes.steps() {
+            match step {
+                Step::Move(moved) => {
+                    paths::move_path(transaction, &moved.from, &moved.to)?;
+                    view.moved += 1;
                 }
+                Step::Touch(touched) => {
+                    paths::touch(transaction, &touched.path, touched.size, touched.mtime)?;
+                    view.touched += 1;
+                }
+                Step::Remove(removed) if asked.contains(removed.path.as_str()) => {}
+                Step::Remove(removed) => {
+                    paths::forget(transaction, &removed.path)?;
+                    view.removed += 1;
+                }
+                Step::Add(added) => view.added.push(added.path.clone()),
             }
+        }
 
-            // After every step: a folder's own move may come after its files'.
-            for moved in &changes.moved {
-                filing::refile(transaction, &moved.from, &moved.to)?;
-            }
+        // After every step: a folder's own move may come after its files'.
+        for moved in &changes.moved {
+            filing::refile(transaction, &moved.from, &moved.to)?;
+        }
 
-            // A path inside a location the library already claims is part
-            // of that thing, not a new one: the forty textures inside an
-            // outfit are the outfit's, and a rescan that counted them would
-            // say "2581 new on disk" about a library with nothing new in it.
-            let claimed: Vec<String> = known.iter().map(|k| format!("{}/", k.path)).collect();
-            view.added.retain(|path| !claimed.iter().any(|folder| path.starts_with(folder)));
+        // A path inside a location the library already claims is part
+        // of that thing, not a new one: the forty textures inside an
+        // outfit are the outfit's, and a rescan that counted them would
+        // say "2581 new on disk" about a library with nothing new in it.
+        let claimed: Vec<String> = known.iter().map(|k| format!("{}/", k.path)).collect();
+        view.added.retain(|path| !claimed.iter().any(|folder| path.starts_with(folder)));
 
-            let kinds: std::collections::HashMap<&str, walk::Kind> =
-                found.iter().map(|f| (f.entry.path.as_str(), f.entry.kind)).collect();
-            view.candidates = changes
-                .candidates
-                .iter()
-                .map(|candidate| CandidateView {
-                    object: candidate.object,
-                    from: candidate.from.clone(),
-                    to: candidate.to.clone(),
-                    kind: match kinds.get(candidate.to.as_str()) {
-                        Some(walk::Kind::Folder) => "folder".to_string(),
-                        _ => "file".to_string(),
-                    },
-                })
-                .collect();
-            view.unreadable = walked.trouble.iter().map(|t| t.path.display().to_string()).collect();
+        let kinds: std::collections::HashMap<&str, walk::Kind> =
+            found.iter().map(|f| (f.entry.path.as_str(), f.entry.kind)).collect();
+        view.candidates = changes
+            .candidates
+            .iter()
+            .map(|candidate| CandidateView {
+                object: candidate.object,
+                from: candidate.from.clone(),
+                to: candidate.to.clone(),
+                kind: match kinds.get(candidate.to.as_str()) {
+                    Some(walk::Kind::Folder) => "folder".to_string(),
+                    _ => "file".to_string(),
+                },
+            })
+            .collect();
+        view.unreadable = walked.trouble.iter().map(|t| t.path.display().to_string()).collect();
 
-            log::info!(
-                "rescanned {}: {} moved, {} touched, {} removed, {} new on disk, {} candidates",
-                root.display(),
-                view.moved,
-                view.touched,
-                view.removed,
-                view.added.len(),
-                view.candidates.len()
-            );
-            Ok(view)
-        })
+        log::info!(
+            "rescanned {}: {} moved, {} touched, {} removed, {} new on disk, {} candidates",
+            root.display(),
+            view.moved,
+            view.touched,
+            view.removed,
+            view.added.len(),
+            view.candidates.len()
+        );
+        note.say("moved", view.moved).say("removed", view.removed);
+        // A size read again is the disk's doing and nobody's to undo.
+        if view.moved + view.removed == 0 {
+            note.nothing();
+        }
+        Ok(view)
     })
 }
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
-import type { Api, AppApi } from "../plugin-host/commands.js";
+import type { Api, AppApi, Backup } from "../plugin-host/commands.js";
 import type { Ask } from "./ask.js";
 import { Settings, type SettingsSection } from "./Settings.js";
 import { listFor } from "./preferences/Plugins.js";
@@ -39,7 +39,12 @@ function world(section: SettingsSection, over: { ask?: Partial<Ask>; pick?: stri
     mountOrderSet: vi.fn(async () => undefined),
     pluginInstall: vi.fn(async () => ({ id: "com.example.new" })),
     appRestart: vi.fn(async () => undefined),
+    backupList: vi.fn(async (): Promise<Backup[]> => []),
+    backupTake: vi.fn(async () => undefined),
+    backupRestore: vi.fn(async () => undefined),
+    backupRemove: vi.fn(async () => undefined),
   };
+  const onReopen = vi.fn();
   const onTheme = vi.fn();
   const onChanged = vi.fn();
   const onLanguage = vi.fn();
@@ -48,16 +53,17 @@ function world(section: SettingsSection, over: { ask?: Partial<Ask>; pick?: stri
       api={api as unknown as Api}
       app={app as unknown as AppApi}
       ask={(over.ask ?? {}) as Ask}
-      dialogs={{ pickPluginArchive: async () => over.pick ?? null, pickPluginFolder: async () => null }}
+      dialogs={{ pickFolder: async () => over.pick ?? null, pickPluginArchive: async () => over.pick ?? null, pickPluginFolder: async () => null }}
       section={section}
       onLanguage={onLanguage}
       generation={0}
       onTheme={onTheme}
       onChanged={onChanged}
+      onReopen={onReopen}
       plugins={[shop]}
     />,
   );
-  return { api, app, onTheme, onLanguage, onChanged };
+  return { api, app, onTheme, onLanguage, onChanged, onReopen };
 }
 
 describe("how the window looks", () => {
@@ -177,5 +183,41 @@ describe("everything else stored", () => {
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Set" }));
     await waitFor(() => expect(w.app.settingSet).toHaveBeenCalledWith("some.key", "1"));
+  });
+});
+
+describe("the backups", () => {
+  const daily = { name: "a_daily.db", at: Date.now() - 86_400_000, why: "daily" as const, size: 2048, objects: 289 };
+  const broken = { name: "b_daily.db", at: Date.now() - 3 * 86_400_000, why: "daily" as const, size: 12, objects: null };
+  const backups = (confirm: boolean) => world("backups", { ask: { confirm: vi.fn(async () => confirm) } });
+
+  test("say when they were made and how much was in them, and one that cannot be read cannot be gone back to", async () => {
+    backups(true).app.backupList.mockResolvedValue([daily, broken]);
+    expect(await screen.findByText(/289 things/)).toBeDefined();
+    expect((screen.getAllByRole("button", { name: /Go back to/ })[1] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  test("going back asks first, and then starts the whole window over", async () => {
+    const w = backups(true);
+    w.app.backupList.mockResolvedValue([daily]);
+    fireEvent.click(await screen.findByRole("button", { name: /Go back to/ }));
+    await waitFor(() => expect(w.onReopen).toHaveBeenCalledTimes(1));
+    expect(w.app.backupRestore).toHaveBeenCalledWith("a_daily.db");
+  });
+
+  test("and does nothing when the answer is no", async () => {
+    const w = backups(false);
+    w.app.backupList.mockResolvedValue([daily]);
+    fireEvent.click(await screen.findByRole("button", { name: /Go back to/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Delete the copy/ }));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(w.app.backupRestore).not.toHaveBeenCalled();
+    expect(w.app.backupRemove).not.toHaveBeenCalled();
+  });
+
+  test("one is made on request", async () => {
+    const w = backups(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Back up now" }));
+    await waitFor(() => expect(w.app.backupTake).toHaveBeenCalledTimes(1));
   });
 });

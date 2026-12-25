@@ -42,6 +42,8 @@ pub enum BridgeError {
     Unreadable(String),
     /// The file is not a readable archive.
     NotAnArchive(String),
+    /// The archive needs a password, which nothing here asks for.
+    Locked(String),
     /// No object in this library has that id.
     NoSuchObject(String),
     /// The library could not be read.
@@ -77,6 +79,9 @@ pub enum BridgeError {
     /// Apart from `Unreadable` because the person asked for a change and has
     /// to be told it did not happen, not that something could not be read.
     NotChanged(String),
+    /// Undoing something would lose what was changed after it. Names the later
+    /// deed when it is known, since undoing that one first is the way on.
+    ChangedSince(Option<i64>),
 }
 
 impl fmt::Display for BridgeError {
@@ -90,8 +95,10 @@ impl fmt::Display for BridgeError {
                 write!(f, "another object is already at {path:?}")
             }
             Self::NotChanged(reason) => write!(f, "nothing was changed: {reason}"),
+            Self::ChangedSince(_) => write!(f, "what it touched was changed since"),
             Self::Unreadable(path) => write!(f, "cannot read {path:?}"),
             Self::NotAnArchive(reason) => write!(f, "not a readable archive: {reason}"),
+            Self::Locked(path) => write!(f, "{path:?} is locked with a password"),
             Self::NoSuchObject(id) => write!(f, "no object {id:?} in this library"),
             Self::NoSuchSet(id) => write!(f, "no change set {id}"),
             Self::NoSuchChange(id) => write!(f, "no change {id}"),
@@ -151,6 +158,7 @@ impl BridgeError {
             }
             ArchiveError::Unreadable(_) => Self::Unreadable(shown.to_string()),
             ArchiveError::NotAnArchive(reason) => Self::NotAnArchive(reason),
+            ArchiveError::Locked => Self::Locked(shown.to_string()),
         }
     }
 

@@ -41,6 +41,12 @@ export interface ArchiveMember {
   readonly escapes_root: boolean;
 }
 
+/** The picture Unity kept of one asset, and where to fetch it. */
+export interface UnityPicture {
+  readonly guid: string;
+  readonly url: string;
+}
+
 /** One asset inside a Unity package. */
 export interface UnityAsset {
   readonly guid: string;
@@ -547,6 +553,18 @@ export interface Api {
    */
   unitypackageList(path: string, member?: string | null): Promise<UnityAsset[]>;
   /**
+   * The Unity projects on this computer: those Unity Hub lists, and those in
+   * the folder a setting names. `setting` is the whole key of one a manifest
+   * declares with kind `folder`.
+   */
+  unityProjects(setting?: string | null): Promise<UnityProject[]>;
+  /**
+   * How much of each package a project has, by the GUIDs both carry. `null`
+   * for a package that cannot be read; `null` altogether when only what is
+   * `known` was asked for and nobody has looked at the project yet.
+   */
+  unityImported(project: string, packages: readonly PackageAt[], look: Look): Promise<(Imported | null)[] | null>;
+  /**
    * What is on disk, as facts.
    *
    * Paths come back relative to `under`: walking `Clothing` reports
@@ -577,6 +595,16 @@ export interface Api {
    * proposes.
    */
   fileUrl(path: string): Promise<string>;
+  /**
+   * The same for one member of an archive, copied out to be looked at. Its
+   * name is as `archiveList` spelled it.
+   */
+  archiveMemberUrl(path: string, member: string): Promise<string>;
+  /**
+   * The pictures a Unity package holds of its own assets, the first few
+   * hundred. `member` as for `unitypackageList`.
+   */
+  unitypackagePreviews(path: string, member?: string | null): Promise<UnityPicture[]>;
   hashOf(path: string): Promise<string>;
   historyOf(id: ObjectId): Promise<HistoryEntry[]>;
   importPropose(label: string, document: string): Promise<Proposal>;
@@ -640,6 +668,114 @@ export interface NewObject {
   readonly properties?: readonly string[];
   readonly values?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly shared?: Readonly<Record<string, string>>;
+}
+
+/** A Unity project on this computer. Where it is, is not said. */
+export interface UnityProject {
+  /** What to ask about it by. */
+  readonly key: string;
+  readonly name: string;
+  /** The editor it was last opened with: `2022.3.22f1`. */
+  readonly version: string | null;
+  /** When it was last worked in, in milliseconds since the Unix epoch. */
+  readonly at: number | null;
+}
+
+/** A package to ask about: a file, or a member of an archive. */
+export interface PackageAt {
+  readonly path: string;
+  readonly member?: string | null | undefined;
+}
+
+/** How many of a package's files a project has. */
+export interface Imported {
+  readonly present: number;
+  readonly total: number;
+}
+
+/**
+ * How hard to look at a project: say what is `known` from last time, read it
+ * if it `changed` since, or read it `again` whatever it says.
+ */
+export type Look = "known" | "changed" | "again";
+
+/** Something in the folder downloads land in. */
+export interface Download {
+  readonly name: string;
+  /** Absolute, as `fileBring` wants it. */
+  readonly path: string;
+  readonly kind: "file" | "folder";
+  readonly size: number | null;
+  /** Milliseconds since the Unix epoch. */
+  readonly at: number | null;
+}
+
+export interface Inbox {
+  /** `null` when the system has no such folder and nobody named one. */
+  readonly folder: string | null;
+  /** False when it could not be read. */
+  readonly there: boolean;
+  /** Newest first. */
+  readonly items: readonly Download[];
+}
+
+/** A copy of the library's database. */
+export interface Backup {
+  readonly name: string;
+  /** Milliseconds since the Unix epoch. */
+  readonly at: number;
+  readonly why: "daily" | "update" | "restore" | "asked";
+  readonly size: number;
+  /** How many things it knows of, or `null` when it cannot be read. */
+  readonly objects: number | null;
+}
+
+/** One thing somebody did to the library, as the journal kept it. */
+export interface Deed {
+  readonly id: number;
+  /** Milliseconds since the Unix epoch. */
+  readonly at: number;
+  /** The command that did it: `file.move`. */
+  readonly kind: string;
+  /** What the command said about itself: a name, a count. */
+  readonly detail: Readonly<Record<string, unknown>>;
+  /** When it was undone, if it is. */
+  readonly undone: number | null;
+  /** False when it changed too much to be kept. */
+  readonly reversible: boolean;
+}
+
+/** What unpacking did. */
+export interface Unpacked {
+  /** The folders that came out. */
+  readonly folders: readonly string[];
+  /** What could not be unpacked, with the refusal the bridge gave for it. */
+  readonly failed: readonly (readonly [path: string, why: unknown])[];
+}
+
+/** An archive with everything in it already unpacked beside it. */
+export interface SpareArchive {
+  readonly archive: string;
+  readonly folder: string;
+  readonly size: number;
+  /** The objects at each, when the library knows them. */
+  readonly archive_object: ObjectId | null;
+  readonly folder_object: ObjectId | null;
+}
+
+/** One thing and the path it is to have. */
+export interface Relocation {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** What arranging did. */
+export interface Arranged {
+  /** Where each thing is now, in the order asked for. */
+  readonly paths: readonly string[];
+  readonly moved: number;
+  /** Folders left empty and taken away. */
+  readonly cleared: number;
 }
 
 /**
@@ -757,10 +893,61 @@ export interface AppApi {
   fileOpen(path: string, member?: string | null): Promise<void>;
   /** Show where something is in the system's file manager. `""` is the root. */
   fileReveal(path: string): Promise<void>;
+  /** What is in the folder downloads land in: the setting `inbox`, or the system's. */
+  inboxList(): Promise<Inbox>;
+  /** Where in the library each of these downloads already is, if it is. */
+  inboxHeld(names: readonly string[]): Promise<(string | null)[]>;
+  /** The copies of the library there are to go back to, newest first. */
+  backupList(): Promise<Backup[]>;
+  /** Copy the library as it is now. Kept until a person deletes it. */
+  backupTake(): Promise<Backup>;
+  /** Go back to a copy. Returns the one made of the library until now. */
+  backupRestore(name: string): Promise<Backup>;
+  backupRemove(name: string): Promise<void>;
+  /**
+   * When the copy was made that this library was opened from, if its own
+   * database was damaged. Told once.
+   */
+  backupRecovered(): Promise<number | null>;
+  /** What was done to the library, newest first, starting below `before`. */
+  deedList(before: number | null, limit: number): Promise<Deed[]>;
+  /**
+   * Undo a deed, on the disk as in the library, or do again one that was
+   * undone. Refused with `kind: "changed_since"` when something it touched
+   * was changed after it; the detail is the later deed's id, if it was one.
+   */
+  deedFlip(id: number): Promise<Deed>;
+  /**
+   * Make everything done after the deed `since` one deed, told as the last of
+   * them of this kind. False when there was nothing to make one.
+   */
+  deedGather(since: number, kind: string): Promise<boolean>;
   /** Give a file or folder another name on disk. Returns its new path. */
   fileRename(path: string, name: string): Promise<string>;
   /** Put files and folders into another folder. Returns their new paths. */
   fileMove(paths: readonly string[], into: string): Promise<string[]>;
+  /**
+   * Give many things new paths at once, or none of them. Folders on the way
+   * are made; with `prune`, folders left empty go.
+   */
+  fileArrange(moves: readonly Relocation[], prune: boolean): Promise<Arranged>;
+  /**
+   * Unpack archives beside themselves. Each folder becomes one more place of
+   * the archive's object; with `discard` the archive is recycled.
+   */
+  archiveUnpack(paths: readonly string[], discard: boolean): Promise<Unpacked>;
+  /** Which of these archives already lie unpacked, compared byte for byte. */
+  archiveUnpacked(paths: readonly string[]): Promise<SpareArchive[]>;
+  /** Folders with nothing in them, the outermost of each. */
+  folderEmpty(): Promise<string[]>;
+  /** Take empty folders away. Returns how many went. */
+  folderClear(folders: readonly string[]): Promise<number>;
+  /** Objects whose files are all gone and that hold nothing. */
+  objectPlaceless(): Promise<ObjectId[]>;
+  /** Let go of many objects. Files are untouched. */
+  objectsForget(ids: readonly ObjectId[]): Promise<number>;
+  /** Make one object of several: `into`, knowing what the others knew. */
+  objectsMerge(into: ObjectId, from: readonly ObjectId[]): Promise<void>;
   /** Make an empty folder. Returns its path. */
   folderCreate(under: string, name: string): Promise<string>;
   /** Bring files in from outside the library. Returns where they landed. */
@@ -845,8 +1032,26 @@ export function appApiFor(invoke: Invoke): AppApi {
       invoke(handlerName("changes.apply"), { set }) as Promise<Applied>,
     fileOpen: (path, member = null) => invoke(handlerName("file.open"), { path, member }) as Promise<void>,
     fileReveal: (path) => invoke(handlerName("file.reveal"), { path }) as Promise<void>,
+    inboxList: () => invoke(handlerName("inbox.list"), {}) as Promise<Inbox>,
+    inboxHeld: (names) => invoke(handlerName("inbox.held"), { names }) as Promise<(string | null)[]>,
+    backupList: () => invoke(handlerName("backup.list"), {}) as Promise<Backup[]>,
+    backupTake: () => invoke(handlerName("backup.take"), {}) as Promise<Backup>,
+    backupRestore: (name) => invoke(handlerName("backup.restore"), { name }) as Promise<Backup>,
+    backupRemove: (name) => invoke(handlerName("backup.remove"), { name }) as Promise<void>,
+    backupRecovered: () => invoke(handlerName("backup.recovered"), {}) as Promise<number | null>,
+    deedList: (before, limit) => invoke(handlerName("deed.list"), { before, limit }) as Promise<Deed[]>,
+    deedFlip: (id) => invoke(handlerName("deed.flip"), { id }) as Promise<Deed>,
+    deedGather: (since, kind) => invoke(handlerName("deed.gather"), { since, kind }) as Promise<boolean>,
     fileRename: (path, name) => invoke(handlerName("file.rename"), { path, name }) as Promise<string>,
     fileMove: (paths, into) => invoke(handlerName("file.move"), { paths, into }) as Promise<string[]>,
+    fileArrange: (moves, prune) => invoke(handlerName("file.arrange"), { moves, prune }) as Promise<Arranged>,
+    archiveUnpack: (paths, discard) => invoke(handlerName("archive.unpack"), { paths, discard }) as Promise<Unpacked>,
+    archiveUnpacked: (paths) => invoke(handlerName("archive.unpacked"), { paths }) as Promise<SpareArchive[]>,
+    folderEmpty: () => invoke(handlerName("folder.empty"), {}) as Promise<string[]>,
+    folderClear: (folders) => invoke(handlerName("folder.clear"), { folders }) as Promise<number>,
+    objectPlaceless: () => invoke(handlerName("object.placeless"), {}) as Promise<ObjectId[]>,
+    objectsForget: (ids) => invoke(handlerName("objects.forget"), { ids }) as Promise<number>,
+    objectsMerge: (into, from) => invoke(handlerName("objects.merge"), { into, from }) as Promise<void>,
     folderCreate: (under, name) => invoke(handlerName("folder.create"), { under, name }) as Promise<string>,
     fileBring: (from, into, take) => invoke(handlerName("file.bring"), { from, into, take }) as Promise<string[]>,
     fileRecycle: (paths, forget) => invoke(handlerName("file.recycle"), { paths, forget }) as Promise<Recycled>,
@@ -893,9 +1098,13 @@ export function apiFor(invoke: Invoke): Api {
     termObjects: (vocab, term) => call("term.objects", { vocab, term }),
     archiveList: (path) => call("archive.list", { path }),
     unitypackageList: (path, member = null) => call("unitypackage.list", { path, member }),
+    unityProjects: (setting = null) => call("unity.projects", { setting }),
+    unityImported: (project, packages, look) => call("unity.imported", { project, packages, look }),
     fsWalk: (under, depth = null) => call("fs.walk", { under, depth }),
     pathList: () => call("path.list", {}),
     fileUrl: (path) => call("file.url", { path }),
+    archiveMemberUrl: (path, member) => call("archive.member.url", { path, member }),
+    unitypackagePreviews: (path, member = null) => call("unitypackage.previews", { path, member }),
     hashOf: (path) => call("hash.of", { path }),
     historyOf: (id) => call("history.of", { id }),
     importPropose: (label, document) => call("import.propose", { label, document }),

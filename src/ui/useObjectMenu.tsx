@@ -5,13 +5,16 @@
  * know, so the object is read when the menu is asked for.
  */
 
-import { ChecklistIcon, InfoIcon } from "@primer/octicons-react";
+import { ChecklistIcon, HeartFillIcon, HeartIcon, InfoIcon } from "@primer/octicons-react";
 import { useState } from "react";
 
 import { t } from "../i18n/index.js";
 import type { ObjectId, Summary } from "../plugin-host/commands.js";
 import type { Command, Point } from "./command.js";
+import { isFavouriteObject, setFavourite } from "./favourite.js";
+import { lookCommands } from "./fileWork.js";
 import { titleOf } from "./grid.js";
+import { keyOf } from "./look.js";
 import { ContextMenu } from "./Menu.js";
 import { fileCommands, pluginCommands, type ObjectWork } from "./objectWork.js";
 import { describe } from "./problem.js";
@@ -37,7 +40,15 @@ export function useObjectMenu(
           at,
           name,
           commands: [
+            ...lookCommands(work, keyOf({ of: "object", id: summary.id })).map((command) => ({ ...command, group: "page" })),
             { key: "page", group: "page", label: t("Open its page"), icon: InfoIcon, run: () => onOpen(summary.id) },
+            {
+              key: "favourite",
+              group: "page",
+              label: isFavouriteObject(object) ? t("Take out of favourites") : t("Add to favourites"),
+              icon: isFavouriteObject(object) ? HeartFillIcon : HeartIcon,
+              run: () => void setFavourite(work, [summary.id], !isFavouriteObject(object)),
+            },
             { key: "select", group: "page", label: t("Select"), icon: ChecklistIcon, run: () => onSelect(summary.id) },
             ...pluginCommands(object, work),
             ...fileCommands(object, name, work),

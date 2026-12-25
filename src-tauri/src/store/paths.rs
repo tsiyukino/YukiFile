@@ -140,6 +140,18 @@ pub fn forget(connection: &Connection, path: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Objects with no location that hold no others either, oldest first.
+pub fn placeless(connection: &Connection) -> rusqlite::Result<Vec<i64>> {
+    let mut statement = connection.prepare(
+        "SELECT id FROM objects
+         WHERE id NOT IN (SELECT object_id FROM object_paths)
+           AND id NOT IN (SELECT src FROM edges WHERE kind = 'contains')
+         ORDER BY id",
+    )?;
+    let ids = statement.query_map([], |row| row.get(0))?.collect();
+    ids
+}
+
 /// Every location the library knows, as reconcile wants them.
 pub fn known(connection: &Connection) -> rusqlite::Result<Vec<Known>> {
     let mut statement = connection.prepare(

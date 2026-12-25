@@ -26,15 +26,23 @@
 //! the bridge's benefit, because the shape a plugin is told is not the shape
 //! the schema holds, and the two have separate reasons to change.
 
+pub mod arrange;
+pub mod backups;
 pub mod bulk;
 pub mod changes;
 pub mod covers;
 pub mod commands;
+pub mod deeds;
+pub mod inbox;
+pub mod look;
 pub mod objects;
 pub mod plugins;
 pub mod query;
 pub mod rescan;
 pub mod settings;
+pub mod tidy;
+pub mod unity;
+pub mod unpack;
 pub mod terms;
 pub mod transfer;
 pub mod error;
@@ -84,6 +92,10 @@ macro_rules! register_commands {
             $crate::bridge::commands::fs_walk,
             $crate::bridge::commands::path_list,
             $crate::bridge::commands::file_url,
+            $crate::bridge::unity::unity_projects,
+            $crate::bridge::unity::unity_imported,
+            $crate::bridge::look::archive_member_url,
+            $crate::bridge::look::unitypackage_previews,
             $crate::bridge::objects::object_create,
             $crate::bridge::objects::object_forget,
             $crate::bridge::objects::object_value_set,
@@ -94,14 +106,32 @@ macro_rules! register_commands {
             $crate::bridge::objects::object_path_add,
             $crate::bridge::objects::object_path_remove,
             $crate::bridge::objects::object_path_move,
+            $crate::bridge::deeds::deed_list,
+            $crate::bridge::deeds::deed_flip,
+            $crate::bridge::deeds::deed_gather,
+            $crate::bridge::inbox::inbox_list,
+            $crate::bridge::inbox::inbox_held,
+            $crate::bridge::backups::backup_list,
+            $crate::bridge::backups::backup_take,
+            $crate::bridge::backups::backup_restore,
+            $crate::bridge::backups::backup_remove,
+            $crate::bridge::backups::backup_recovered,
             $crate::bridge::files::file_open,
             $crate::bridge::files::file_reveal,
             $crate::bridge::files::file_rename,
             $crate::bridge::files::file_move,
             $crate::bridge::files::folder_create,
+            $crate::bridge::arrange::file_arrange,
             $crate::bridge::files::file_bring,
             $crate::bridge::files::file_recycle,
             $crate::bridge::files::file_duplicates,
+            $crate::bridge::unpack::archive_unpack,
+            $crate::bridge::unpack::archive_unpacked,
+            $crate::bridge::tidy::folder_empty,
+            $crate::bridge::tidy::folder_clear,
+            $crate::bridge::tidy::object_placeless,
+            $crate::bridge::tidy::objects_forget,
+            $crate::bridge::tidy::objects_merge,
             $crate::bridge::terms::term_details,
             $crate::bridge::terms::term_create,
             $crate::bridge::terms::term_rename,

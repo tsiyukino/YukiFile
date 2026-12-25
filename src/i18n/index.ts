@@ -124,7 +124,22 @@ export function pluginName(plugin: Pick<Manifest, "id" | "name" | "labels">): st
   return plugin.labels?.[current]?.[name] ?? translated(name) ?? name;
 }
 
-/** A moment as this language writes a date. `undefined` for none. */
+/** A moment as this language writes a date. */
 export function dateOf(milliseconds: number): string {
   return new Intl.DateTimeFormat(current, { dateStyle: "medium" }).format(milliseconds);
+}
+
+/** A moment as the time of its day. */
+export function timeOf(milliseconds: number): string {
+  return new Intl.DateTimeFormat(current, { timeStyle: "short" }).format(milliseconds);
+}
+
+/** A day the way somebody says it: today, yesterday, or its date. */
+export function dayOf(milliseconds: number, now: number = Date.now()): string {
+  const midnight = (at: number): number => new Date(at).setHours(0, 0, 0, 0);
+  // Rounded, because a day with a clock change in it is not 24 hours.
+  const days = Math.round((midnight(now) - midnight(milliseconds)) / 86_400_000);
+  if (days === 0) return t("Today");
+  if (days === 1) return t("Yesterday");
+  return new Intl.DateTimeFormat(current, { dateStyle: "full" }).format(milliseconds);
 }

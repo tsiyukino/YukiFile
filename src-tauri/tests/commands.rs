@@ -2940,7 +2940,9 @@ fn library_info_says_what_is_installed_enabled_and_running() {
     let info = library_info_in(&library, Some(&registry), &found).expect("info");
 
     assert!(info.chosen);
-    assert_eq!(info.root, dir.path().display().to_string());
+    // As a person reads it: Windows puts a mark before a path it resolved.
+    let root = library.root().display().to_string();
+    assert_eq!(info.root, root.strip_prefix(r"\\?\").unwrap_or(&root));
     let a = info.plugins.iter().find(|p| p.id == "test.a").expect("a");
     let b = info.plugins.iter().find(|p| p.id == "test.b").expect("b");
     assert!(a.enabled && !a.running);

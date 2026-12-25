@@ -28,7 +28,7 @@ use crate::bridge::{BridgeError, Library};
 use crate::scan::walk::Kind;
 use crate::store::edges::{self, Target};
 use crate::store::path::{self, ValuePath};
-use crate::store::{carried, filing, history, paths, schema, values, vocab};
+use crate::store::{carried, filing, history, paths, values, vocab};
 
 /// One place an object sits, as the caller names it.
 ///
@@ -86,55 +86,53 @@ pub fn object_create_in(library: &Library, new: NewObject) -> Result<String, Bri
         }
     }
 
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let mut store = values::Values::new();
-            let id = store
-                .create_object(transaction)
+    library.act("object.create", |transaction, note| {
+        let mut store = values::Values::new();
+        let id = store
+            .create_object(transaction)
+            .map_err(|error| BridgeError::Storage(error.to_string()))?;
+
+        for at in &new.paths {
+            // The kind first: a caller who spelled it wrong should hear
+            // that, not that the path is missing.
+            let kind = kind_of(&at.kind)?;
+            // Confined the same way every other path is. A person typing a
+            // path is no more trusted than a plugin passing one.
+            library.resolve(&at.path)?;
+            paths::record(transaction, id, &at.path, kind, None, None, None)
+                .map_err(|error| taken_or_storage(error, &at.path))?;
+        }
+
+        for property in &new.properties {
+            carried::attach(transaction, id, property, 1)
+                .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
+            // Nothing draws a region for a property the library does not
+            // mount, so choosing one has to mount it.
+            values::mount(transaction, property, 1)
                 .map_err(|error| BridgeError::Storage(error.to_string()))?;
+        }
 
-            for at in &new.paths {
-                // The kind first: a caller who spelled it wrong should hear
-                // that, not that the path is missing.
-                let kind = kind_of(&at.kind)?;
-                // Confined the same way every other path is. A person typing a
-                // path is no more trusted than a plugin passing one.
-                library.resolve(&at.path)?;
-                paths::record(transaction, id, &at.path, kind, None, None, None)
-                    .map_err(|error| taken_or_storage(error, &at.path))?;
+        for (property, fields) in &new.values {
+            if !new.properties.contains(property) {
+                return Err(BridgeError::BadRequest(format!(
+                    "values for {property:?}, which this object was not given"
+                )));
             }
-
-            for property in &new.properties {
-                carried::attach(transaction, id, property, 1)
-                    .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
-                // Nothing draws a region for a property the library does not
-                // mount, so choosing one has to mount it.
-                values::mount(transaction, property, 1)
-                    .map_err(|error| BridgeError::Storage(error.to_string()))?;
-
-            }
-
-            for (property, fields) in &new.values {
-                if !new.properties.contains(property) {
-                    return Err(BridgeError::BadRequest(format!(
-                        "values for {property:?}, which this object was not given"
-                    )));
-                }
-                for (field, value) in fields {
-                    store
-                        .set(transaction, id, &format!("{property}#1/{field}"), value)
-                        .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
-                }
-            }
-
-            for (field, value) in &new.shared {
+            for (field, value) in fields {
                 store
-                    .set(transaction, id, field, value)
+                    .set(transaction, id, &format!("{property}#1/{field}"), value)
                     .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
             }
+        }
 
-            Ok(id.to_string())
-        })
+        for (field, value) in &new.shared {
+            store
+                .set(transaction, id, field, value)
+                .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
+        }
+
+        note.about(transaction, id)?;
+        Ok(id.to_string())
     })
 }
 
@@ -146,13 +144,10 @@ pub fn object_create_in(library: &Library, new: NewObject) -> Result<String, Bri
 /// The files on disk are untouched. This library manages what it knows about
 /// things, not the things.
 pub fn object_forget_in(library: &Library, id: i64) -> Result<(), BridgeError> {
-    library.with_connection_mut(|connection| {
-        let existed = values::forget_object(connection, id)
-            .map_err(|error| BridgeError::Storage(error.to_string()))?;
-
-        if !existed {
-            return Err(BridgeError::NoSuchObject(id.to_string()));
-        }
+    library.act("object.forget", |transaction, note| {
+        require_object(transaction, id)?;
+        note.about(transaction, id)?;
+        values::forget_object(transaction, id).map_err(|error| BridgeError::Storage(error.to_string()))?;
         Ok(())
     })
 }
@@ -209,35 +204,44 @@ pub fn object_value_set_in(
         )));
     }
 
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let store = values::Values::new();
-            let old = store
-                .get(transaction, id, field)
-                .map_err(|error| write_error(error, id))?;
-
-            let written = store
-                .overwrite(transaction, id, field, value)
-                .map_err(|error| write_error(error, id))?;
-
-            use values::Written;
-            let view = match written {
-                Written::Unchanged => return Ok(WrittenView::Unchanged),
-                Written::Added => WrittenView::Added,
-                Written::Replaced => WrittenView::Replaced,
-                Written::Cleared => WrittenView::Cleared,
-            };
-
-            let new = if value.is_empty() { None } else { Some(value) };
-            history::record(transaction, id, field, old.as_deref(), new, None)?;
-
-            if let (Some(namespace), Some(instance)) = (parsed.namespace, parsed.instance) {
-                values::mount(transaction, namespace, instance)?;
-            }
-
-            Ok(view)
-        })
+    library.act("object.value.set", |transaction, note| {
+        note.about(transaction, id)?.say("field", field);
+        write_field(transaction, id, field, value)
     })
+}
+
+/// The write itself, inside whatever deed it belongs to.
+pub(crate) fn write_field(
+    transaction: &rusqlite::Connection,
+    id: i64,
+    field: &str,
+    value: &str,
+) -> Result<WrittenView, BridgeError> {
+    let store = values::Values::new();
+    let old = store
+        .get(transaction, id, field)
+        .map_err(|error| write_error(error, id))?;
+
+    let written = store
+        .overwrite(transaction, id, field, value)
+        .map_err(|error| write_error(error, id))?;
+
+    use values::Written;
+    let view = match written {
+        Written::Unchanged => return Ok(WrittenView::Unchanged),
+        Written::Added => WrittenView::Added,
+        Written::Replaced => WrittenView::Replaced,
+        Written::Cleared => WrittenView::Cleared,
+    };
+
+    let new = if value.is_empty() { None } else { Some(value) };
+    history::record(transaction, id, field, old.as_deref(), new, None)?;
+
+    if let Ok(ValuePath { namespace: Some(namespace), instance: Some(instance), .. }) = ValuePath::parse(field) {
+        values::mount(transaction, namespace, instance)?;
+    }
+
+    Ok(view)
 }
 
 /// Say an object is something, after it was made.
@@ -245,14 +249,13 @@ pub fn object_value_set_in(
 /// Instance 1, as the picker chooses. Mounted for the same reason creation
 /// mounts. Attaching what is already attached is not an error.
 pub fn object_property_add_in(library: &Library, id: i64, property: &str) -> Result<(), BridgeError> {
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            require_object(transaction, id)?;
-            carried::attach(transaction, id, property, 1)
-                .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
-            values::mount(transaction, property, 1)?;
-            Ok(())
-        })
+    library.act("object.property.add", |transaction, note| {
+        require_object(transaction, id)?;
+        note.about(transaction, id)?.say("property", property);
+        carried::attach(transaction, id, property, 1)
+            .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
+        values::mount(transaction, property, 1)?;
+        Ok(())
     })
 }
 
@@ -262,9 +265,10 @@ pub fn object_property_add_in(library: &Library, id: i64, property: &str) -> Res
 /// what was typed before it; they read back the moment the property returns.
 /// That is `store::carried`'s rule and `2026-09-11` says why.
 pub fn object_property_remove_in(library: &Library, id: i64, property: &str) -> Result<(), BridgeError> {
-    library.with_connection_mut(|connection| {
-        require_object(connection, id)?;
-        carried::detach(connection, id, property, 1)?;
+    library.act("object.property.remove", |transaction, note| {
+        require_object(transaction, id)?;
+        note.about(transaction, id)?.say("property", property);
+        carried::detach(transaction, id, property, 1)?;
         Ok(())
     })
 }
@@ -296,10 +300,11 @@ pub fn object_edge_add_in(
         return Err(BridgeError::BadRequest(format!("{kind:?} is not an edge kind")));
     }
 
-    library.with_connection_mut(|connection| {
-        require_object(connection, id)?;
-        let target = resolve_target(connection, &target)?;
-        edges::add(connection, id, kind, &target)?;
+    library.act("object.edge.add", |transaction, note| {
+        require_object(transaction, id)?;
+        let target = resolve_target(transaction, &target)?;
+        note.about(transaction, id)?.link(transaction, kind, &target)?;
+        edges::add(transaction, id, kind, &target)?;
         Ok(())
     })
 }
@@ -311,13 +316,14 @@ pub fn object_edge_remove_in(
     kind: &str,
     target: TargetAt,
 ) -> Result<(), BridgeError> {
-    library.with_connection_mut(|connection| {
-        require_object(connection, id)?;
+    library.act("object.edge.remove", |transaction, note| {
+        require_object(transaction, id)?;
         let target = match target {
             TargetAt::Object { id } => Target::Object(crate::bridge::commands::parse_id(&id)?),
             TargetAt::Term { vocab, term } => Target::Term { vocab, id: term },
         };
-        edges::remove(connection, id, kind, &target)?;
+        note.about(transaction, id)?.link(transaction, kind, &target)?;
+        edges::remove(transaction, id, kind, &target)?;
         Ok(())
     })
 }
@@ -331,9 +337,10 @@ pub fn object_path_add_in(library: &Library, id: i64, at: PathAt) -> Result<(), 
     let kind = kind_of(&at.kind)?;
     library.resolve(&at.path)?;
 
-    library.with_connection_mut(|connection| {
-        require_object(connection, id)?;
-        paths::record(connection, id, &at.path, kind, None, None, None)
+    library.act("object.path.add", |transaction, note| {
+        require_object(transaction, id)?;
+        note.about(transaction, id)?.say("path", at.path.as_str());
+        paths::record(transaction, id, &at.path, kind, None, None, None)
             .map_err(|error| taken_or_storage(error, &at.path))?;
         Ok(())
     })
@@ -348,23 +355,24 @@ pub fn object_path_add_in(library: &Library, id: i64, at: PathAt) -> Result<(), 
 /// disk and nobody else's; the old one has to be this object's.
 pub fn object_path_move_in(library: &Library, id: i64, from: &str, to: &str) -> Result<(), BridgeError> {
     library.resolve(to)?;
-    library.with_connection_mut(|connection| {
-        require_object(connection, id)?;
-        match paths::object_at(connection, from)? {
+    library.act("object.path.move", |transaction, note| {
+        require_object(transaction, id)?;
+        note.about(transaction, id)?.say("path", from).say("to", to);
+        match paths::object_at(transaction, from)? {
             Some(holder) if holder == id => {}
             Some(holder) => {
                 return Err(BridgeError::BadRequest(format!("{from:?} belongs to object {holder}, not {id}")))
             }
             None => return Err(BridgeError::NotFound(from.to_string())),
         }
-        if let Some(holder) = paths::object_at(connection, to)? {
+        if let Some(holder) = paths::object_at(transaction, to)? {
             if holder != id {
                 return Err(BridgeError::PathTaken(to.to_string()));
             }
             return Ok(());
         }
-        paths::move_path(connection, from, to)?;
-        filing::refile(connection, from, to)?;
+        paths::move_path(transaction, from, to)?;
+        filing::refile(transaction, from, to)?;
         Ok(())
     })
 }
@@ -376,11 +384,12 @@ pub fn object_path_move_in(library: &Library, id: i64, from: &str, to: &str) -> 
 /// An object left with no location is a grouping, which is a normal thing to
 /// be.
 pub fn object_path_remove_in(library: &Library, id: i64, path: &str) -> Result<(), BridgeError> {
-    library.with_connection_mut(|connection| {
-        require_object(connection, id)?;
-        match paths::object_at(connection, path)? {
+    library.act("object.path.remove", |transaction, note| {
+        require_object(transaction, id)?;
+        note.about(transaction, id)?.say("path", path);
+        match paths::object_at(transaction, path)? {
             Some(holder) if holder == id => {
-                paths::forget(connection, path)?;
+                paths::forget(transaction, path)?;
                 Ok(())
             }
             Some(holder) => Err(BridgeError::BadRequest(format!(
@@ -447,7 +456,7 @@ fn kind_of(named: &str) -> Result<Kind, BridgeError> {
 /// `object_paths.path` is globally unique, so a path another object holds comes
 /// back as `UNIQUE constraint failed`. Passing that through would tell somebody
 /// adding a folder that the database is broken.
-fn taken_or_storage(error: rusqlite::Error, path: &str) -> BridgeError {
+pub(crate) fn taken_or_storage(error: rusqlite::Error, path: &str) -> BridgeError {
     // The extended code rather than the message. SQLITE_CONSTRAINT_UNIQUE is
     // 2067 and is not going to change; the wording after it is SQLite's to
     // reword, and matching on it would fail silently the day it does -- turning

@@ -5,28 +5,32 @@
 //! a rename that the library learns about at the next rescan is a rename that
 //! loses the object if the rescan guesses wrong.
 //!
-//! The disk goes first and the table second. If the table then refuses, the
-//! next rescan sees a move it can work out; the other order would leave the
-//! library certain of a file that is not there.
+//! Each runs as one deed (`bridge::deeds`): the files move while the rows are
+//! still uncommitted, and whatever refuses puts back what was already done.
 
 use std::path::{Path, PathBuf};
 
+use rusqlite::Connection;
+
+use crate::bridge::deeds::Note;
+use crate::bridge::objects::taken_or_storage;
 use crate::bridge::{BridgeError, Library};
 use crate::commands::archive;
 use crate::files::duplicates::{self, Group};
 use crate::files::transfer::{self, Take};
-use crate::files::{desktop, names, FileError};
+use crate::files::steps::Step;
+use crate::files::{arrange, desktop, names, FileError};
 use crate::scan::walk::{self, LIBRARY_DIR};
-use crate::store::{edges, filing, paths, schema, values};
+use crate::store::{edges, filing, paths, values};
 
 /// Where a copy from outside is put together before it is moved into place.
-const INCOMING: &str = "incoming";
+pub(crate) const INCOMING: &str = "incoming";
 
 /// A place on the disk, spelled both ways.
-struct Spot {
+pub(crate) struct Spot {
     /// Library-relative.
-    path: String,
-    absolute: PathBuf,
+    pub(crate) path: String,
+    pub(crate) absolute: PathBuf,
 }
 
 /// The entry at a path, without following it if it is a link.
@@ -34,7 +38,7 @@ struct Spot {
 /// `Library::resolve` answers "where does this lead", which is right for
 /// reading and wrong here: recycling a link must not recycle what it points
 /// at. So the folder is resolved and the last name is left as written.
-fn entry(library: &Library, path: &str) -> Result<Spot, BridgeError> {
+pub(crate) fn entry(library: &Library, path: &str) -> Result<Spot, BridgeError> {
     let (parent, name) = path.rsplit_once('/').unwrap_or(("", path));
     if name.is_empty() || name == "." || name == ".." {
         return Err(BridgeError::BadRequest(format!("{path:?} does not name a file")));
@@ -46,7 +50,7 @@ fn entry(library: &Library, path: &str) -> Result<Spot, BridgeError> {
 }
 
 /// A folder in the library; an empty path is the library itself.
-fn folder(library: &Library, path: &str) -> Result<Spot, BridgeError> {
+pub(crate) fn folder(library: &Library, path: &str) -> Result<Spot, BridgeError> {
     not_ours(path)?;
     let absolute = if path.is_empty() { library.root().to_path_buf() } else { library.resolve(path)? };
     if !absolute.is_dir() {
@@ -57,36 +61,45 @@ fn folder(library: &Library, path: &str) -> Result<Spot, BridgeError> {
 
 /// Refuse the library's own data. Compared folded: Windows opens
 /// `.YUKIFILE` as happily as `.yukifile`.
-fn not_ours(path: &str) -> Result<(), BridgeError> {
+pub(crate) fn not_ours(path: &str) -> Result<(), BridgeError> {
     if path.split(['/', '\\']).any(|part| part.eq_ignore_ascii_case(LIBRARY_DIR)) {
         return Err(BridgeError::OutsideLibrary(path.to_string()));
     }
     Ok(())
 }
 
-fn child(parent: &str, name: &str) -> String {
+pub(crate) fn child(parent: &str, name: &str) -> String {
     if parent.is_empty() { name.to_string() } else { format!("{parent}/{name}") }
 }
 
-fn relocated(library: &Library, from: &Spot, to_folder: &Spot, name: &str) -> Result<String, BridgeError> {
-    let path = child(&to_folder.path, name);
-    transfer::relocate(&from.absolute, &to_folder.absolute.join(name))?;
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            paths::move_tree(transaction, &from.path, &path)?;
-            filing::refile(transaction, &from.path, &path)?;
-            Ok(())
-        })
-    })?;
-    Ok(path)
+/// Move one thing on the disk and in the library.
+fn relocated(transaction: &Connection, note: &mut Note<'_>, from: &str, to: &str) -> Result<(), BridgeError> {
+    note.perform(Step::Moved { from: from.to_string(), to: to.to_string() })?;
+    move_rows(transaction, from, to)?;
+    filing::refile(transaction, from, to)?;
+    Ok(())
+}
+
+/// Say that what was at `from` is at `to`.
+///
+/// Nothing is on the disk at `to`, or the file could not have gone there, and
+/// the library may still have a missing thing written down in that place.
+/// Then it is refused by name rather than as a broken database.
+pub(crate) fn move_rows(transaction: &Connection, from: &str, to: &str) -> Result<(), BridgeError> {
+    paths::move_tree(transaction, from, to).map_err(|error| taken_or_storage(error, to))?;
+    Ok(())
 }
 
 /// Give a file or folder another name, where it is. Returns its new path.
 pub fn file_rename_in(library: &Library, path: &str, name: &str) -> Result<String, BridgeError> {
-    let from = entry(library, path)?;
+    entry(library, path)?;
     names::check(name)?;
-    let parent = path.rsplit_once('/').map_or("", |(parent, _)| parent);
-    relocated(library, &from, &folder(library, parent)?, name)
+    let to = child(path.rsplit_once('/').map_or("", |(parent, _)| parent), name);
+    library.act("file.rename", |transaction, note| {
+        note.say("name", last(path)).say("to", name).say("path", to.as_str());
+        relocated(transaction, note, path, &to)
+    })?;
+    Ok(to)
 }
 
 /// Put files and folders into another folder. Returns their new paths.
@@ -105,10 +118,29 @@ pub fn file_move_in(library: &Library, moving: &[String], into: &str) -> Result<
             return Err(FileError::Exists(child(into, name)).into());
         }
     }
-    spots.iter().map(|spot| relocated(library, spot, &target, last(&spot.path))).collect()
+    library.act("file.move", |transaction, note| {
+        note.say("into", into);
+        counted(note, moving);
+        spots
+            .iter()
+            .map(|spot| {
+                let to = child(into, last(&spot.path));
+                relocated(transaction, note, &spot.path, &to)?;
+                Ok(to)
+            })
+            .collect()
+    })
 }
 
-fn last(path: &str) -> &str {
+/// Say how many things it was done to, and which when it was one.
+pub(crate) fn counted(note: &mut Note<'_>, paths: &[String]) {
+    note.say("count", paths.len());
+    if let [only] = paths {
+        note.say("name", last(only));
+    }
+}
+
+pub(crate) fn last(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
@@ -116,37 +148,62 @@ fn last(path: &str) -> &str {
 pub fn folder_create_in(library: &Library, under: &str, name: &str) -> Result<String, BridgeError> {
     let parent = folder(library, under)?;
     names::check(name)?;
-    std::fs::create_dir(parent.absolute.join(name)).map_err(|error| match error.kind() {
-        std::io::ErrorKind::AlreadyExists => BridgeError::from(FileError::Exists(name.to_string())),
-        _ => BridgeError::from(FileError::from(error)),
+    if parent.absolute.join(name).symlink_metadata().is_ok() {
+        return Err(FileError::Exists(name.to_string()).into());
+    }
+    let path = child(under, name);
+    library.act("folder.create", |_, note| {
+        note.say("name", name).say("path", path.as_str());
+        note.perform(Step::Made { path: path.clone() })
     })?;
-    Ok(child(under, name))
+    Ok(path)
 }
 
 /// Bring files and folders from outside into the library.
+///
+/// The copying happens before the deed is written down, not inside it: it can
+/// take minutes, and the library would answer nobody meanwhile. If one of
+/// several fails, those already in stay and can be undone.
 pub fn file_bring_in(
     library: &Library,
     from: &[String],
     into: &str,
     take: Take,
-    discard: impl Fn(&Path) -> std::io::Result<()>,
 ) -> Result<Vec<String>, BridgeError> {
     let target = folder(library, into)?;
     let staging = library.root().join(LIBRARY_DIR).join(INCOMING);
-    from.iter()
-        .map(|source| {
-            let source = Path::new(source)
-                .canonicalize()
-                .map_err(|error| BridgeError::from_io(error, source))?;
-            if source.starts_with(library.root()) {
-                return Err(BridgeError::BadRequest(
-                    "that is already in the library; move it instead".to_string(),
-                ));
+    let discard = |path: &Path| library.bin().recycle(&[path.to_path_buf()]);
+    let mut arrived = Vec::new();
+    let mut steps = Vec::new();
+
+    let outcome = from.iter().try_for_each(|source| {
+        let source =
+            Path::new(source).canonicalize().map_err(|error| BridgeError::from_io(error, source))?;
+        if source.starts_with(library.root()) {
+            return Err(BridgeError::BadRequest("that is already in the library; move it instead".to_string()));
+        }
+        let brought = transfer::bring_in(&source, &target.absolute, &staging, take, discard)?;
+        let path = child(into, &brought.name);
+        let original = source.to_string_lossy().into_owned();
+        if brought.moved {
+            steps.push(Step::Moved { from: original, to: path.clone() });
+        } else {
+            steps.push(Step::Arrived { path: path.clone() });
+            if take == Take::Move {
+                steps.push(Step::Left { path: original });
             }
-            let name = transfer::bring_in(&source, &target.absolute, &staging, take, &discard)?;
-            Ok(child(into, &name))
-        })
-        .collect()
+        }
+        arrived.push(path);
+        Ok(())
+    });
+
+    library.act("file.bring", |_, note| {
+        note.say("into", into);
+        counted(note, &arrived);
+        steps.into_iter().for_each(|step| note.did(step));
+        Ok(())
+    })?;
+    outcome.map(|()| arrived)
 }
 
 /// What recycling did.
@@ -163,26 +220,25 @@ pub struct RecycleView {
 /// the object stays with no location, which is what a person tidying the disk
 /// wants: what they wrote about the thing outlives the file. An object holding
 /// others is never forgotten this way; it is a grouping, not a file.
-pub fn file_recycle_in(
-    library: &Library,
-    recycling: &[String],
-    forget: bool,
-    bin: impl Fn(&Path) -> std::io::Result<()>,
-) -> Result<RecycleView, BridgeError> {
+pub fn file_recycle_in(library: &Library, recycling: &[String], forget: bool) -> Result<RecycleView, BridgeError> {
     let spots = recycling.iter().map(|path| entry(library, path)).collect::<Result<Vec<_>, _>>()?;
-    let mut view = RecycleView { recycled: 0, forgotten: 0 };
-    for spot in spots {
-        // Already gone with a folder above it that was in the same list.
-        if spot.absolute.symlink_metadata().is_err() {
-            continue;
+    // What lies in a folder of the same list goes with the folder.
+    let going: Vec<String> = spots
+        .iter()
+        .filter(|one| !spots.iter().any(|other| arrange::beneath(&one.path, &other.path)))
+        .map(|spot| spot.path.clone())
+        .collect();
+
+    library.act("file.recycle", |transaction, note| {
+        counted(note, &going);
+        note.perform_all(going.iter().map(|path| Step::Left { path: path.clone() }).collect())?;
+        let mut forgotten = 0;
+        for path in &going {
+            forgotten += forget_places(transaction, path, forget)?;
         }
-        bin(&spot.absolute).map_err(FileError::from)?;
-        view.recycled += 1;
-        view.forgotten += library.with_connection_mut(|connection| {
-            schema::in_transaction(connection, |transaction| forget_places(transaction, &spot.path, forget))
-        })?;
-    }
-    Ok(view)
+        note.say("forgotten", forgotten);
+        Ok(RecycleView { recycled: going.len(), forgotten })
+    })
 }
 
 fn forget_places(connection: &rusqlite::Connection, path: &str, forget: bool) -> Result<usize, BridgeError> {
@@ -221,8 +277,9 @@ pub fn openable(library: &Library, path: &str, member: Option<&str>, under: &Pat
     let resolved = library.resolve(path)?;
     let Some(member) = member else { return Ok(resolved) };
 
-    let name = last(member);
-    names::check(name)?;
+    // The disk may refuse the name the archive holds; the copy's need not be
+    // the same one.
+    let name = names::nearest(last(member));
     let key = blake3::hash(format!("{}\n{member}", resolved.display()).as_bytes()).to_hex();
     let folder = under.join(&key[..16]);
     std::fs::create_dir_all(&folder).map_err(|error| BridgeError::from(FileError::from(error)))?;
@@ -294,7 +351,7 @@ pub async fn file_bring(
     into: String,
     take: Take,
 ) -> Result<Vec<String>, BridgeError> {
-    file_bring_in(&library, &from, &into, take, desktop::recycle)
+    file_bring_in(&library, &from, &into, take)
 }
 
 /// Send files and folders to the recycle bin.
@@ -304,7 +361,7 @@ pub async fn file_recycle(
     paths: Vec<String>,
     forget: bool,
 ) -> Result<RecycleView, BridgeError> {
-    file_recycle_in(&library, &paths, forget, desktop::recycle)
+    file_recycle_in(&library, &paths, forget)
 }
 
 /// Find files the library holds twice.

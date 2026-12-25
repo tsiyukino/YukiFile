@@ -9,6 +9,12 @@ export interface Keys {
   readonly onPalette: () => void;
   /** Ctrl A, or Cmd A, outside anything typed in. False leaves it to the browser. */
   readonly onSelectAll: () => boolean;
+  /** Ctrl Z, or Cmd Z, outside anything typed in. */
+  readonly onUndo: () => void;
+  /** The same with Shift, or Ctrl Y. */
+  readonly onRedo: () => void;
+  /** The space bar, outside anything typed in. False leaves it to the browser. */
+  readonly onLook: () => boolean;
   /** Escape, when nothing on screen has a use for it. */
   readonly onEscape: () => void;
 }
@@ -39,6 +45,12 @@ export function useKeys(keys: Keys): void {
         latest.current.onSearch();
       } else if (held && event.key.toLowerCase() === "a" && !typing(event.target) && !overlaid()) {
         if (latest.current.onSelectAll()) event.preventDefault();
+      } else if (held && ["z", "y"].includes(event.key.toLowerCase()) && !typing(event.target) && !overlaid()) {
+        event.preventDefault();
+        if (event.shiftKey || event.key.toLowerCase() === "y") latest.current.onRedo();
+        else latest.current.onUndo();
+      } else if (event.key === " " && !held && !typing(event.target) && !overlaid()) {
+        if (latest.current.onLook()) event.preventDefault();
       } else if (event.key === "Escape" && !typing(event.target) && !overlaid()) {
         latest.current.onEscape();
       }

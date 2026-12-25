@@ -142,6 +142,30 @@ pub const ALLOWED: &[Command] = &[
                  products with no network, and a plugin never holds the bytes",
     },
     Command {
+        name: "unity.projects",
+        effect: Effect::Read,
+        reason: "what a package is for is a project; a plugin is told their \
+                 names and never where they are",
+    },
+    Command {
+        name: "unity.imported",
+        effect: Effect::Read,
+        reason: "whether a package was imported yet is what a person asks \
+                 before importing it again",
+    },
+    Command {
+        name: "archive.member.url",
+        effect: Effect::Read,
+        reason: "a readme or a picture is looked at without unpacking what it \
+                 came in; like file.url, the plugin gets a URL and no bytes",
+    },
+    Command {
+        name: "unitypackage.previews",
+        effect: Effect::Read,
+        reason: "Unity already drew a picture of every asset; showing them says \
+                 what a package is better than its file names do",
+    },
+    Command {
         name: "fs.walk",
         effect: Effect::Read,
         reason: "what is on disk is a fact; what counts as an object is not",
@@ -244,6 +268,21 @@ pub const APP_ONLY: &[Command] = &[
         reason: "showing where a thing is, in the system's own file manager",
     },
     Command {
+        name: "deed.list",
+        effect: Effect::Read,
+        reason: "a person looks back over what was done to the library",
+    },
+    Command {
+        name: "deed.flip",
+        effect: Effect::Write,
+        reason: "and undoes it, or does it again",
+    },
+    Command {
+        name: "deed.gather",
+        effect: Effect::Write,
+        reason: "one press that took several commands is one thing to undo",
+    },
+    Command {
         name: "file.rename",
         effect: Effect::Write,
         reason: "a person renames a file where the library can follow it",
@@ -252,6 +291,46 @@ pub const APP_ONLY: &[Command] = &[
         name: "file.move",
         effect: Effect::Write,
         reason: "and moves it, keeping what was written about it",
+    },
+    Command {
+        name: "archive.unpack",
+        effect: Effect::Write,
+        reason: "a person unpacks an archive beside itself, as one more place of the same thing",
+    },
+    Command {
+        name: "archive.unpacked",
+        effect: Effect::Read,
+        reason: "archives whose whole content already lies unpacked are spare",
+    },
+    Command {
+        name: "folder.empty",
+        effect: Effect::Read,
+        reason: "folders with nothing in them, for a person to clear away",
+    },
+    Command {
+        name: "folder.clear",
+        effect: Effect::Write,
+        reason: "and clearing them away",
+    },
+    Command {
+        name: "object.placeless",
+        effect: Effect::Read,
+        reason: "entries whose files are gone, for a person to decide about",
+    },
+    Command {
+        name: "objects.forget",
+        effect: Effect::Write,
+        reason: "letting go of many entries at once",
+    },
+    Command {
+        name: "objects.merge",
+        effect: Effect::Write,
+        reason: "two entries turn out to be one thing",
+    },
+    Command {
+        name: "file.arrange",
+        effect: Effect::Write,
+        reason: "many files go where a pattern puts them, all of them or none",
     },
     Command {
         name: "folder.create",
@@ -445,6 +524,43 @@ pub const APP_ONLY: &[Command] = &[
         effect: Effect::Write,
         reason: "a person picks the picture that stands for a thing; the bytes \
                  never pass through a plugin",
+    },
+    Command {
+        name: "inbox.list",
+        effect: Effect::Read,
+        reason: "a person picks from what they downloaded; the folder is \
+                 outside the library, where no plugin may look",
+    },
+    Command {
+        name: "inbox.held",
+        effect: Effect::Read,
+        reason: "and sees which of it the library has already",
+    },
+    Command {
+        name: "backup.list",
+        effect: Effect::Read,
+        reason: "the settings page lists the copies there are to go back to",
+    },
+    Command {
+        name: "backup.take",
+        effect: Effect::Write,
+        reason: "a person is about to try something large",
+    },
+    Command {
+        name: "backup.restore",
+        effect: Effect::Write,
+        reason: "a person goes back to an earlier copy of the whole library",
+    },
+    Command {
+        name: "backup.remove",
+        effect: Effect::Write,
+        reason: "and throws away a copy that is not worth its space",
+    },
+    Command {
+        name: "backup.recovered",
+        effect: Effect::Read,
+        reason: "a library opened from a copy because its own database was \
+                 damaged has to say so",
     },
     Command {
         name: "library.reconcile",

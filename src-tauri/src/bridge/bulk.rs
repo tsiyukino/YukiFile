@@ -15,7 +15,7 @@ use crate::bridge::{BridgeError, Library};
 use crate::plugin::registry::Registry;
 use crate::store::flatten::StoredValue;
 use crate::store::path::ValuePath;
-use crate::store::{edges, history, schema, values};
+use crate::store::{edges, history, values};
 
 /// What a bulk change did.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -70,32 +70,34 @@ pub fn objects_field_set_in(
     if field.is_empty() || field.contains(['/', '#', '@']) || field.chars().any(char::is_whitespace) {
         return Err(BridgeError::BadRequest(format!("{field:?} is not a field name")));
     }
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let store = values::Values::new();
-            let batch = history::begin();
-            let mut view = BulkView { changed: 0, unchanged: 0 };
-            for &id in ids {
-                require_object(transaction, id)?;
-                let rows = store.rows(transaction, id).map_err(|error| write_error(error, id))?;
-                let path = path_for(field, &rows, registry);
-                let old = store.get(transaction, id, &path).map_err(|error| write_error(error, id))?;
-                let written = store.overwrite(transaction, id, &path, value).map_err(|error| write_error(error, id))?;
-                if matches!(written, values::Written::Unchanged) {
-                    view.unchanged += 1;
-                    continue;
-                }
-                let new = if value.is_empty() { None } else { Some(value) };
-                history::record(transaction, id, &path, old.as_deref(), new, Some(batch))?;
-                if let Ok(parsed) = ValuePath::parse(&path) {
-                    if let (Some(namespace), Some(instance)) = (parsed.namespace, parsed.instance) {
-                        values::mount(transaction, namespace, instance)?;
-                    }
-                }
-                view.changed += 1;
+    library.act("objects.field.set", |transaction, note| {
+        let store = values::Values::new();
+        let batch = history::begin();
+        let mut view = BulkView { changed: 0, unchanged: 0 };
+        for &id in ids {
+            require_object(transaction, id)?;
+            let rows = store.rows(transaction, id).map_err(|error| write_error(error, id))?;
+            let path = path_for(field, &rows, registry);
+            let old = store.get(transaction, id, &path).map_err(|error| write_error(error, id))?;
+            let written = store.overwrite(transaction, id, &path, value).map_err(|error| write_error(error, id))?;
+            if matches!(written, values::Written::Unchanged) {
+                view.unchanged += 1;
+                continue;
             }
-            Ok(view)
-        })
+            let new = if value.is_empty() { None } else { Some(value) };
+            history::record(transaction, id, &path, old.as_deref(), new, Some(batch))?;
+            if let Ok(parsed) = ValuePath::parse(&path) {
+                if let (Some(namespace), Some(instance)) = (parsed.namespace, parsed.instance) {
+                    values::mount(transaction, namespace, instance)?;
+                }
+            }
+            view.changed += 1;
+        }
+        note.say("count", view.changed).say("field", field).say("value", value);
+        if let [only] = ids {
+            note.about(transaction, *only)?;
+        }
+        Ok(view)
     })
 }
 
@@ -104,50 +106,48 @@ pub fn objects_edge_add_in(library: &Library, ids: &[i64], kind: &str, target: T
     if kind.trim().is_empty() || kind.chars().any(char::is_whitespace) {
         return Err(BridgeError::BadRequest(format!("{kind:?} is not an edge kind")));
     }
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let target = resolve_target(transaction, &target)?;
-            let mut view = BulkView { changed: 0, unchanged: 0 };
-            for &id in ids {
-                require_object(transaction, id)?;
-                let before = edges::from(transaction, id, Some(kind))?.iter().any(|edge| edge.target == target);
-                if before {
-                    view.unchanged += 1;
-                } else {
-                    edges::add(transaction, id, kind, &target)?;
-                    view.changed += 1;
-                }
+    library.act("objects.edge.add", |transaction, note| {
+        let target = resolve_target(transaction, &target)?;
+        let mut view = BulkView { changed: 0, unchanged: 0 };
+        for &id in ids {
+            require_object(transaction, id)?;
+            let before = edges::from(transaction, id, Some(kind))?.iter().any(|edge| edge.target == target);
+            if before {
+                view.unchanged += 1;
+            } else {
+                edges::add(transaction, id, kind, &target)?;
+                view.changed += 1;
             }
-            Ok(view)
-        })
+        }
+        note.say("count", view.changed).link(transaction, kind, &target)?;
+        Ok(view)
     })
 }
 
 /// Unsay it for every object. One that never said it is unchanged.
 pub fn objects_edge_remove_in(library: &Library, ids: &[i64], kind: &str, target: TargetAt) -> Result<BulkView, BridgeError> {
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let target = match target {
-                TargetAt::Object { id } => edges::Target::Object(crate::bridge::commands::parse_id(&id)?),
-                TargetAt::Term { vocab, term } => edges::Target::Term { vocab, id: term },
-            };
-            let mut view = BulkView { changed: 0, unchanged: 0 };
-            for &id in ids {
-                require_object(transaction, id)?;
-                let before = edges::from(transaction, id, Some(kind))?.iter().any(|edge| edge.target == target);
-                if before {
-                    edges::remove(transaction, id, kind, &target)?;
-                    view.changed += 1;
-                } else {
-                    view.unchanged += 1;
-                }
+    library.act("objects.edge.remove", |transaction, note| {
+        let target = match target {
+            TargetAt::Object { id } => edges::Target::Object(crate::bridge::commands::parse_id(&id)?),
+            TargetAt::Term { vocab, term } => edges::Target::Term { vocab, id: term },
+        };
+        let mut view = BulkView { changed: 0, unchanged: 0 };
+        for &id in ids {
+            require_object(transaction, id)?;
+            let before = edges::from(transaction, id, Some(kind))?.iter().any(|edge| edge.target == target);
+            if before {
+                edges::remove(transaction, id, kind, &target)?;
+                view.changed += 1;
+            } else {
+                view.unchanged += 1;
             }
-            Ok(view)
-        })
+        }
+        note.say("count", view.changed).link(transaction, kind, &target)?;
+        Ok(view)
     })
 }
 
-fn parse_ids(ids: &[String]) -> Result<Vec<i64>, BridgeError> {
+pub(crate) fn parse_ids(ids: &[String]) -> Result<Vec<i64>, BridgeError> {
     ids.iter().map(|id| crate::bridge::commands::parse_id(id)).collect()
 }
 

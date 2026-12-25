@@ -10,21 +10,26 @@ import { XIcon } from "@primer/octicons-react";
 import { useState } from "react";
 
 import { t } from "../../i18n/index.js";
-import type { AppApi } from "../../plugin-host/commands.js";
+import type { AppApi, SettingRow } from "../../plugin-host/commands.js";
 import { settingKey, type Manifest } from "../../plugin-host/types.js";
 import { automaticActionsOf, switchKey } from "../automatic.js";
+import { HABITS, INBOX } from "../downloads.js";
 import { LAYOUT } from "../ObjectGrid.js";
 import { Section } from "../Section.js";
 import type { Stored } from "../Settings.js";
 import { THEME } from "../theme.js";
+import { keyOf, viewsFrom } from "../views.js";
 import { LANGUAGE } from "./General.js";
 
 /** Keys something else on screen already sets. */
-function drawnElsewhere(plugins: readonly Manifest[]): ReadonlySet<string> {
+function drawnElsewhere(plugins: readonly Manifest[], settings: readonly SettingRow[]): ReadonlySet<string> {
   return new Set([
     THEME,
     LANGUAGE,
     LAYOUT,
+    INBOX,
+    HABITS,
+    ...viewsFrom(settings).map((view) => keyOf(view.id)),
     ...automaticActionsOf(plugins).map(switchKey),
     ...plugins.flatMap((plugin) => (plugin.contributes?.settings ?? []).map((setting) => settingKey(plugin.id, setting.key))),
   ]);
@@ -40,7 +45,7 @@ export function Advanced({ app, stored, plugins }: AdvancedProps): React.JSX.Ele
   const { settings, working, run } = stored;
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
-  const drawn = drawnElsewhere(plugins);
+  const drawn = drawnElsewhere(plugins, settings);
   const rows = settings.filter((row) => !drawn.has(row.key));
 
   return (

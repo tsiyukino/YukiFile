@@ -117,6 +117,31 @@ Each is one command over every chosen object, all or nothing (`bridge.md`,
 *bridge::bulk*), and the banner says how many it changed and how many were
 already so.
 
+**Merge** and **Arrange…** are on the same bar, and in [files.md](files.md).
+
+## Favourites and saved views
+
+The heart on a card sets the bare field `favourite`, so it can be filtered by,
+set in bulk and undone like any other. **Favourites** in the sidebar is that
+filter.
+
+**Save this view** beside the filters keeps what is chosen, the search and the
+order under a name, in the sidebar with a count. Each is a setting of its own,
+`view.<n>`, so two windows saving at once lose nothing (`views.ts`). One that
+names a field whose plugin is gone shows what it still can.
+
+## A quick look
+
+The space bar looks at what has the focus or is under the pointer: an entry, a
+file, a folder. The arrow keys go on to the next in the order they are drawn,
+Backspace goes back out of an archive, and Space or Escape closes it.
+
+Anything that can be looked at carries `data-look` naming it (`look.ts`), so a
+plugin's page built from `CardGrid` has this for nothing. What draws the file
+is the plugin that declares a preview for its extension
+([plugin-sdk.md](plugin-sdk.md)); a folder and an entry are drawn as tiles by
+`QuickLook.tsx`.
+
 ## Finding covers
 
 **Find covers…**, in the library's menu and under Tidy up, looks through every object that has no

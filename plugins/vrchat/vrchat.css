@@ -123,3 +123,313 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* --- Unity projects ------------------------------------------------------- */
+
+.vrc-projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--base-size-8);
+  margin: 0 0 var(--base-size-24);
+  padding: 0;
+  list-style: none;
+}
+
+.vrc-projects button {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  width: 100%;
+  padding: var(--base-size-12);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-default);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.vrc-projects button:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+.vrc-projects button[aria-pressed="true"] {
+  border-color: var(--borderColor-accent-emphasis);
+  background: var(--bgColor-accent-muted);
+}
+
+.vrc-projects button:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+}
+
+.vrc-projects button > svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.vrc-project-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* --- looks ---------------------------------------------------------------- */
+
+.vrc-thumb {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-muted);
+  overflow: hidden;
+}
+
+.vrc-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vrc-maker {
+  position: sticky;
+  z-index: 1;
+  bottom: var(--base-size-16);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--base-size-12);
+  padding: var(--base-size-12) var(--base-size-16);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--overlay-bgColor);
+  box-shadow: var(--shadow-floating-small);
+}
+
+.vrc-maker-faces {
+  display: inline-flex;
+}
+
+.vrc-maker-faces > .vrc-thumb + .vrc-thumb {
+  margin-inline-start: -10px;
+}
+
+.vrc-maker-faces > .vrc-thumb {
+  box-shadow: 0 0 0 2px var(--overlay-bgColor);
+}
+
+.vrc-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--base-size-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vrc-looks button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--base-size-8);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-default);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.vrc-looks button:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+.vrc-looks button[aria-expanded="true"] {
+  border-color: var(--borderColor-accent-emphasis);
+}
+
+.vrc-looks button:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+}
+
+.vrc-collage {
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 2px;
+  aspect-ratio: 1;
+  margin-bottom: var(--base-size-4);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-neutral-muted);
+  overflow: hidden;
+}
+
+.vrc-collage > * {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+/* Two or three fill the tile between them. */
+.vrc-collage > :first-child:nth-last-child(-n + 3) {
+  grid-row: span 2;
+}
+
+.vrc-collage > :only-child {
+  grid-column: span 2;
+}
+
+.vrc-collage > :nth-child(2):last-child {
+  grid-row: span 2;
+}
+
+.vrc-sheet {
+  margin-top: var(--base-size-12);
+  padding: var(--base-size-12) var(--base-size-16);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-default);
+}
+
+.vrc-sheet .yk-link {
+  color: inherit;
+  font-size: var(--text-body-size-medium);
+}
+
+.vrc-sheet > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--base-size-12);
+  margin-bottom: var(--base-size-8);
+}
+
+.vrc-sheet > header > :last-child {
+  margin-inline-start: auto;
+}
+
+.vrc-package-list > li > svg.vrc-done {
+  color: var(--fgColor-success);
+}
+
+/* --- spending ------------------------------------------------------------- */
+
+.vrc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--base-size-16);
+  margin: 0 0 var(--base-size-24);
+}
+
+.vrc-tiles > div,
+.vrc-chart {
+  padding: var(--base-size-16);
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-default);
+}
+
+.vrc-tiles dt {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.vrc-tiles dd {
+  margin: 0;
+}
+
+.vrc-tiles dt + dd {
+  font-family: var(--yk-font-display);
+  font-size: 28px;
+  font-weight: var(--base-text-weight-semibold);
+  line-height: 1.3;
+}
+
+.vrc-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: var(--base-size-16);
+}
+
+.vrc-chart > h3 {
+  margin: 0;
+  font-size: var(--text-title-size-small);
+}
+
+.vrc-chart > p {
+  margin: 0;
+}
+
+.vrc-chart > table {
+  width: 100%;
+  margin-top: var(--base-size-8);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.vrc-chart th {
+  width: 36%;
+  padding: 0;
+  font-weight: var(--base-text-weight-normal);
+  text-align: start;
+}
+
+.vrc-chart th > button {
+  display: block;
+  color: inherit;
+  font-size: var(--text-body-size-medium);
+  max-width: 100%;
+  padding: 6px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vrc-chart td {
+  padding: 0 0 0 var(--base-size-12);
+}
+
+.vrc-chart td + td {
+  width: 88px;
+  text-align: end;
+}
+
+.vrc-chart tr:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+/* The bar, then its figure at the tip. The figure's room is kept clear of
+   the longest bar, so no row has to choose between them. */
+.vrc-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  font-size: var(--text-body-size-small);
+  white-space: nowrap;
+}
+
+.vrc-bar::before {
+  flex-shrink: 0;
+  width: calc((100% - 76px) * var(--share));
+  height: 14px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: var(--bgColor-accent-emphasis);
+  content: "";
+}
+
+@media (forced-colors: active) {
+  .vrc-bar::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

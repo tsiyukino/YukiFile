@@ -31,7 +31,7 @@ import { PluginCard } from "./PluginCard.js";
 export interface PluginsProps {
   readonly app: AppApi;
   readonly ask: Ask;
-  readonly dialogs: Pick<Dialogs, "pickPluginArchive" | "pickPluginFolder">;
+  readonly dialogs: Pick<Dialogs, "pickFolder" | "pickPluginArchive" | "pickPluginFolder">;
   readonly stored: Stored;
   /** The running plugins' declarations. */
   readonly manifests: readonly Manifest[];
@@ -134,6 +134,7 @@ export function Plugins({ app, ask, dialogs, stored, manifests, onChanged }: Plu
       >
         {info.plugins.map((row) => (
           <PluginCard
+                dialogs={dialogs}
             key={row.id}
             app={app}
             row={row}

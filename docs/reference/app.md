@@ -69,8 +69,8 @@ that belong here anyway.
 
 ### Places
 
-Library, the plugins' own pages, Files, Tags and names, Review, Tidy up,
-Settings (`2026-12-22_the-window-is-made-of-places.md`). Under them the sidebar
+Library, the plugins' own pages, New downloads, Files, Tags and names, Review,
+Recent changes, Tidy up, Settings (`2026-12-22_the-window-is-made-of-places.md`). Under them the sidebar
 holds what the current place needs, such as the grid's filters.
 
 An object's page is drawn over the place it was opened from. The place is
@@ -92,6 +92,8 @@ which leaves by itself when the news is good and stays when it is not.
 | Ctrl K | the palette |
 | `/` | the search box |
 | Ctrl A | selects every match in the grid, not only the loaded pages |
+| Ctrl Z, Ctrl Y | undoes the last thing done; does it again |
+| Space | a quick look at what is under the pointer |
 | Escape | lets go of the selection |
 
 ### Words

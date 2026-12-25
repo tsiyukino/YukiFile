@@ -92,7 +92,7 @@ export async function open(api: Api, path: string): Promise<PanelState> {
   }
 }
 
-function describe(thrown: unknown): string {
+export function describe(thrown: unknown): string {
   const kind =
     typeof thrown === "object" && thrown !== null && "kind" in thrown
       ? String((thrown as { kind: unknown }).kind)

@@ -7,13 +7,15 @@
  * one of avatars each get their own table out of the same component.
  */
 
-import { StackIcon } from "@primer/octicons-react";
+import { HeartFillIcon, StackIcon } from "@primer/octicons-react";
 
 import { label, t, word } from "../i18n/index.js";
 import type { Api, ObjectId, Summary } from "../plugin-host/commands.js";
 import { ICONS, termsLine, useCoverUrl } from "./Card.js";
 import { menuAt, type Point } from "./command.js";
+import { isFavourite } from "./favourite.js";
 import { placeholderFor, titleOf } from "./grid.js";
+import { keyOf } from "./look.js";
 import type { Detail } from "./useObjects.js";
 
 export interface ListViewProps {
@@ -54,6 +56,7 @@ export function ListView(props: ListViewProps): React.JSX.Element {
               key={row.id}
               data-current={row.id === current ? "true" : undefined}
               data-selected={selected?.has(row.id) ? "true" : undefined}
+              data-look={keyOf({ of: "object", id: row.id })}
               onContextMenu={menuAt(onMenu && ((at) => onMenu(row, at)))}
               onClick={(event) => {
                 if (onToggle && (selecting || event.ctrlKey || event.metaKey || event.shiftKey)) onToggle(row, index, event);
@@ -79,9 +82,10 @@ export function ListView(props: ListViewProps): React.JSX.Element {
                   <Thumb api={api} summary={row} />
                   {/* The row is the target for a pointer; this is the one for
                       a keyboard and a screen reader. */}
-                  <button type="button" className="yk-table-title">
+                  <button type="button" className="yk-table-title" data-look-by="">
                     {titleOf(row)}
                   </button>
+                  {isFavourite(row) && <HeartFillIcon size={12} className="yk-heart" aria-label={t("Favourite")} />}
                   {onOpen && (row.children ?? 0) > 0 && (
                     <button
                       type="button"

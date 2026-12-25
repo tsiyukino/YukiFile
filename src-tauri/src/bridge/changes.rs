@@ -24,7 +24,7 @@
 
 use crate::bridge::{BridgeError, Library};
 use crate::changes::{apply, build, Kind};
-use crate::store::{schema, values};
+use crate::store::values;
 
 /// One set awaiting review, with enough to list it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -139,15 +139,14 @@ pub fn changes_accept_all_in(library: &Library, set: i64, accepted: bool) -> Res
 /// a complete-looking history batch is the state that refusal exists to
 /// prevent. The error names the field, so the screen can point at it.
 pub fn changes_apply_in(library: &Library, set: i64) -> Result<AppliedView, BridgeError> {
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let store = values::Values::new();
-            let applied = apply::apply(transaction, &store, set)?;
-            Ok(AppliedView {
-                changed: applied.changed,
-                already_matched: applied.already_matched,
-                declined: applied.declined,
-            })
+    library.act("changes.apply", |transaction, note| {
+        let label = apply::set(transaction, set)?.map(|held| held.label).unwrap_or_default();
+        let applied = apply::apply(transaction, &values::Values::new(), set)?;
+        note.say("label", label).say("count", applied.changed);
+        Ok(AppliedView {
+            changed: applied.changed,
+            already_matched: applied.already_matched,
+            declined: applied.declined,
         })
     })
 }

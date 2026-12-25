@@ -37,6 +37,7 @@ import type { Contribution, Mount } from "../plugin-host/slots.js";
 import type { Manifest } from "../plugin-host/types.js";
 import { nameOf, newObjectFrom, wording, type Collected } from "./add.js";
 import { PageHead } from "./PageHead.js";
+import { Guard } from "./Guard.js";
 import { describe } from "./problem.js";
 
 export interface AddObjectProps {
@@ -166,26 +167,27 @@ export function AddObject({
       </Text>
 
       {Form ? (
-        <Form
-          // Keyed so a form for one property does not keep its state when
-          // the step moves to another plugin's form.
-          key={contribution.property}
-          api={api}
-          property={contribution.property}
-          paths={[at]}
-          initial={collected.get(contribution.property) ?? {}}
-          onDone={(result) => {
-            if (!result.ok) {
-              setProblem(result.problem);
-              return;
-            }
-            setProblem(undefined);
-            const next = new Map(collected);
-            next.set(contribution.property, result.values);
-            setCollected(next);
-            advance(next);
-          }}
-        />
+        // Keyed so a form for one property does not keep its state when the
+        // step moves to another plugin's form.
+        <Guard key={contribution.property} name={contribution.plugin}>
+          <Form
+            api={api}
+            property={contribution.property}
+            paths={[at]}
+            initial={collected.get(contribution.property) ?? {}}
+            onDone={(result) => {
+              if (!result.ok) {
+                setProblem(result.problem);
+                return;
+              }
+              setProblem(undefined);
+              const next = new Map(collected);
+              next.set(contribution.property, result.values);
+              setCollected(next);
+              advance(next);
+            }}
+          />
+        </Guard>
       ) : (
         <Stack gap="condensed">
           <InlineMessage variant="warning">

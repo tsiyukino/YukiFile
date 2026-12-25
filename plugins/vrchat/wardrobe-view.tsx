@@ -6,50 +6,26 @@
  */
 
 import { PersonIcon } from "@primer/octicons-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { label, t, tn } from "../../src/i18n/index.js";
-import type { Api, ObjectId, Summary } from "../../src/plugin-host/commands.js";
+import type { ObjectId, Summary } from "../../src/plugin-host/commands.js";
 import type { ViewProps } from "../../src/plugin-host/panel.js";
 import { ui } from "../../src/ui/kit.js";
-import { describe as problemIn } from "../../src/ui/problem.js";
+import { type Look, looksFor, looksOf } from "./looks.js";
+import { LookMaker, Looks } from "./looks-parts.js";
+import { Shelf, Shelves, summariesOf, useRead } from "./parts.js";
 import { AVATARS } from "./roster.js";
-import { type Slot, shelvesOf, slotsOf } from "./wardrobe.js";
-import "./vrchat.css";
+import { type Slot, slotsOf } from "./wardrobe.js";
 
-const { Blankslate, Button, CardGrid, CounterLabel, InlineMessage, PageHead, Picture, Spinner } = ui;
+const { Blankslate, Button, CardGrid, InlineMessage, PageHead, Picture, Spinner } = ui;
 
-const FIELDS = ["category", "vendor"];
-
-/** Read something, and again when the library changes. */
-function useRead<T>(read: () => Promise<T>, keys: readonly unknown[]): { readonly value: T | undefined; readonly problem: string | undefined } {
-  const [state, setState] = useState<{ value: T | undefined; problem: string | undefined }>({ value: undefined, problem: undefined });
-  useEffect(() => {
-    let live = true;
-    read()
-      .then((value) => {
-        if (live) setState({ value, problem: undefined });
-      })
-      .catch((error: unknown) => {
-        if (live) setState({ value: undefined, problem: problemIn(error) });
-      });
-    return () => {
-      live = false;
-    };
-    // `read` is made anew on every render; `keys` is what it depends on.
-  }, keys);
-  return state;
-}
-
-const summariesOf = (api: Api, ids: readonly ObjectId[]): Promise<Summary[]> =>
-  ids.length === 0 ? Promise.resolve([]) : api.objectSummaries(ids, FIELDS, []);
-
-export default function Wardrobe({ api, generation, onOpen, onShow }: ViewProps): React.JSX.Element {
+export default function Wardrobe({ api, press, generation, onOpen, onShow, onChanged }: ViewProps): React.JSX.Element {
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const { value, problem } = useRead(async () => {
-    const slots = await slotsOf(api);
+    const [slots, looks] = await Promise.all([slotsOf(api), looksOf(api)]);
     const bases = await summariesOf(api, slots.flatMap((slot) => slot.base ?? []));
-    return { slots, faces: new Map(bases.map((base) => [base.id, base.cover ?? null])) };
+    return { slots, looks, faces: new Map(bases.map((base) => [base.id, base.cover ?? null])) };
   }, [api, generation]);
 
   if (problem) return <InlineMessage variant="critical">{problem}</InlineMessage>;
@@ -75,7 +51,17 @@ export default function Wardrobe({ api, generation, onOpen, onShow }: ViewProps)
           </li>
         ))}
       </ul>
-      <Clothes key={slot.id} api={api} generation={generation} slot={slot} onOpen={onOpen} onShow={onShow} />
+      <Clothes
+        key={slot.id}
+        api={api}
+        press={press}
+        generation={generation}
+        slot={slot}
+        looks={looksFor(slot, value.looks, value.slots)}
+        onOpen={onOpen}
+        onShow={onShow}
+        onChanged={onChanged}
+      />
     </div>
   );
 }
@@ -96,7 +82,23 @@ function NoAvatars(): React.JSX.Element {
   );
 }
 
-function Clothes({ api, generation, slot, onOpen, onShow }: Pick<ViewProps, "api" | "generation" | "onOpen" | "onShow"> & { readonly slot: Slot }): React.JSX.Element {
+function Clothes({
+  api,
+  press,
+  generation,
+  slot,
+  looks,
+  onOpen,
+  onShow,
+  onChanged,
+}: ViewProps & { readonly slot: Slot; readonly looks: readonly Look[] }): React.JSX.Element {
+  const [picked, setPicked] = useState<ReadonlySet<ObjectId>>(new Set());
+  const toggle = ({ id }: Summary): void =>
+    setPicked((held) => {
+      const next = new Set(held);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const { value, problem } = useRead(
     async () => ({ onDisk: await summariesOf(api, slot.onDisk), listed: await summariesOf(api, slot.listed) }),
     [api, generation, slot],
@@ -115,27 +117,29 @@ function Clothes({ api, generation, slot, onOpen, onShow }: Pick<ViewProps, "api
       </PageHead>
       {problem && <InlineMessage variant="critical">{problem}</InlineMessage>}
       {!value && !problem && <Spinner aria-label={t("Reading the wardrobe")} />}
-      {value && shelvesOf(value.onDisk).map(({ category, rows }) => (
-        <Shelf key={category} name={category === "" ? t("Not sorted yet") : label(category)} count={rows.length}>
-          <CardGrid api={api} rows={rows} size="small" onChoose={choose} />
-        </Shelf>
-      ))}
+      {looks.length > 0 && <Looks api={api} press={press} generation={generation} looks={looks} slot={slot} onOpen={onOpen} onShow={onShow} />}
+      {value && value.onDisk.length > 1 && looks.length === 0 && picked.size === 0 && (
+        <p className="vrc-quiet">{t("Tick what goes together to keep it as a look.")}</p>
+      )}
+      {value && <Shelves api={api} rows={value.onDisk} onChoose={choose} selected={picked} onToggle={toggle} />}
       {value && value.listed.length > 0 && (
         <Shelf name={t("The shop says these fit, but there is no file for it here")} count={value.listed.length}>
           <CardGrid api={api} rows={value.listed} size="small" onChoose={choose} />
         </Shelf>
       )}
+      {picked.size > 0 && (
+        <LookMaker
+          api={api}
+          items={(value?.onDisk ?? []).filter(({ id }) => picked.has(id))}
+          base={base}
+          taken={looks}
+          onClear={() => setPicked(new Set())}
+          onDone={() => {
+            setPicked(new Set());
+            onChanged();
+          }}
+        />
+      )}
     </section>
-  );
-}
-
-function Shelf({ name, count, children }: { readonly name: string; readonly count: number; readonly children: React.ReactNode }): React.JSX.Element {
-  return (
-    <div className="vrc-shelf">
-      <h3>
-        {name} <CounterLabel>{count}</CounterLabel>
-      </h3>
-      {children}
-    </div>
   );
 }

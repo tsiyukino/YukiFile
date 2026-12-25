@@ -161,6 +161,7 @@
 
 body {
   font-family: var(--yk-font);
+  font-size: var(--text-body-size-medium);
 }
 
 /* Scrollbars that belong to the surface they are on. */

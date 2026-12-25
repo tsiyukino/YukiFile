@@ -3,13 +3,50 @@
 #![allow(dead_code)]
 
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Mutex;
 
 use rusqlite::Connection;
 use yukifile::bridge::objects::{object_create_in, NewObject, PathAt};
 use yukifile::bridge::Library;
+use yukifile::files::steps::Bin;
 use yukifile::store::{paths, schema};
+
+/// A recycle bin for tests: the real one belongs to whoever runs them.
+///
+/// Things thrown away lie in a folder, each with the place it came from, so
+/// they can come back. A name with `stuck` in it cannot be thrown away.
+pub struct FolderBin {
+    folder: PathBuf,
+    held: Mutex<Vec<(PathBuf, PathBuf)>>,
+}
+
+impl Bin for FolderBin {
+    fn recycle(&self, paths: &[PathBuf]) -> io::Result<()> {
+        let mut held = self.held.lock().expect("lock");
+        for path in paths {
+            if path.to_string_lossy().contains("stuck") {
+                return Err(io::Error::other("the bin is full"));
+            }
+            let kept = self.folder.join(format!("{}", held.len()));
+            fs::rename(path, &kept)?;
+            held.push((path.clone(), kept));
+        }
+        Ok(())
+    }
+
+    fn restore(&self, paths: &[PathBuf]) -> io::Result<()> {
+        let held = self.held.lock().expect("lock");
+        for path in paths {
+            let last = held.iter().rev().find(|(from, kept)| from == path && kept.exists());
+            let (_, kept) = last.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "not in the bin"))?;
+            fs::rename(kept, path)?;
+        }
+        Ok(())
+    }
+}
 
 pub struct Place {
     pub library: Library,
@@ -24,14 +61,18 @@ impl Place {
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
         let base = std::env::temp_dir().join(format!("yukifile-place-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
-        let (root, outside) = (base.join("library"), base.join("outside"));
-        fs::create_dir_all(&root).expect("mkdir");
-        fs::create_dir_all(&outside).expect("mkdir");
+        let [root, outside, folder] = ["library", "outside", "bin"].map(|name| base.join(name));
+        for made in [&root, &outside, &folder] {
+            fs::create_dir_all(made).expect("mkdir");
+        }
 
         let mut connection = Connection::open_in_memory().expect("open");
         schema::migrate(&mut connection).expect("migrate");
         connection.pragma_update(None, "foreign_keys", true).expect("foreign keys");
-        Self { library: Library::new(&root, connection).expect("library"), outside, base }
+        let library = Library::new(&root, connection)
+            .expect("library")
+            .throwing_into(FolderBin { folder, held: Mutex::default() });
+        Self { library, outside, base }
     }
 
     pub fn root(&self) -> &Path {

@@ -155,6 +155,51 @@ are for it. Below it, what there is on disk by category. What a shop lists for
 the avatar and nobody has a file for is a shelf of its own at the end, so
 nobody unpacks a zip for nothing.
 
+### Looks
+
+A look is a term in the plugin's `look` vocabulary, and everything in it,
+the avatar's base included, points at it with a `worn` link. So the
+rest of the application already knows what to do with one: filter by it, rename
+it, take a thing out of it on that thing's page.
+
+Ticking products on the wardrobe page and naming them makes one, through
+`import.propose` like everything a plugin writes. A look opened is a list to
+work down in Unity: for each thing the package for this avatar, or one for
+anybody, a button that hands it over, and a tick once the chosen project has
+it. The ticks are looked at again whenever the window is come back to.
+
+A look is shown for the avatar whose base is in it. One with no base in it is
+shown for every avatar it has something for (`looks.ts`).
+
+## Unity projects
+
+What each project has of the library, and under **In no project** what was never
+imported anywhere, with what it cost. `projects.ts` walks the library once for
+every package, loose or zipped, and asks each project about all of them
+(`2026-12-25_outside-the-library-is-lent-by-folder.md`). What was found last
+time is shown at once and each project is looked at again after.
+
+An asset has the GUID its package gave it. 95% of them in a project is
+imported, since a readme is often deleted; a third or more is **partly**, which
+is another version or half an import; less is what the shop puts in every
+package.
+
+An object's panel says which projects have it, from what is already known, with
+a button to look properly. Projects Unity Hub does not list are found in the
+folder under the plugin's **Folder of Unity projects** setting.
+
+## Spending
+
+The price every product shows, added up by shop, category and avatar, with the
+dearest listed (`spending.ts`). It is the price the listing gave when it was
+fetched, or what a person typed over it, and the page says so. A product with
+no price is never counted as free: how many there are is beside the total, and
+is a click away. What fits three avatars counts for each, so those bars do not
+add up to the total, which the page says too.
+
+Each chart is a table with a bar drawn in it, so the figures are there to read
+and every row leads back to what it counts.
+
 ## The forms
 
 **VRChat**: a category, offered from the eleven the first library settled on and

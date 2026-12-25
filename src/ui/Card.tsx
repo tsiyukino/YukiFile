@@ -15,6 +15,8 @@ import {
   FileIcon,
   FileMediaIcon,
   FileZipIcon,
+  HeartFillIcon,
+  HeartIcon,
   PackageIcon,
   StackIcon,
 } from "@primer/octicons-react";
@@ -24,6 +26,9 @@ import { t, word } from "../i18n/index.js";
 import type { Api, ObjectId, Summary } from "../plugin-host/commands.js";
 import "./grid.css";
 import { menuAt, type Point } from "./command.js";
+import { isFavourite } from "./favourite.js";
+import { FAVOURITE } from "./filters.js";
+import { keyOf } from "./look.js";
 import { pathUnder, placeholderFor, titleOf, type Placeholder } from "./grid.js";
 
 /** How large the cards are drawn. */
@@ -129,6 +134,8 @@ export interface CardProps {
   readonly selecting?: boolean;
   /** It was right-clicked: offer what can be done to it. */
   readonly onMenu?: ((at: Point) => void) | undefined;
+  /** Mark it as a favourite, or no longer one. Absent, no heart. */
+  readonly onFavourite?: ((on: boolean) => void) | undefined;
   /** Toggle it, with the click, so Shift can mean a range. Absent, no box. */
   readonly onToggle?: ((event: React.MouseEvent) => void) | undefined;
 }
@@ -143,6 +150,7 @@ export function Card({
   selecting = false,
   onToggle,
   onMenu,
+  onFavourite,
 }: CardProps): React.JSX.Element {
   const url = useCoverUrl(api, summary.cover);
   const placeholder = placeholderFor(summary);
@@ -152,7 +160,8 @@ export function Card({
   const previews = summary.previews ?? [];
   // What it is, then what it fits. The path only when neither is known: it
   // says where a thing is, which is the least useful thing to say about it.
-  const facts = Object.values(summary.facets ?? {}).filter((value) => value !== "").map(word);
+  const facts = Object.entries(summary.facets ?? {}).filter(([field, value]) => field !== FAVOURITE && value !== "").map(([, value]) => word(value));
+  const liked = isFavourite(summary);
   const terms = summary.terms ?? [];
   const under = facts.length === 0 && terms.length === 0 ? pathUnder(summary) : undefined;
 
@@ -162,11 +171,13 @@ export function Card({
       data-current={current ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       data-selecting={selecting ? "true" : undefined}
+      data-look={keyOf({ of: "object", id: summary.id })}
       onContextMenu={menuAt(onMenu)}
     >
       <button
         type="button"
         className="yk-card-main"
+        data-look-by=""
         aria-current={current ? "true" : undefined}
         onClick={(event) => {
           // While anything is chosen a click adds to the choice, as in a
@@ -221,18 +232,31 @@ export function Card({
           {selected && <CheckIcon size={14} />}
         </button>
       )}
-      {onOpen && (
-        <button
-          type="button"
-          className="yk-card-open"
-          aria-label={t("Open {name}", { name })}
-          title={t("{n} inside", { n: children })}
-          onClick={onOpen}
-        >
-          <StackIcon size={12} />
-          {children}
-        </button>
-      )}
+      <div className="yk-card-corner">
+        {onFavourite && (
+          <button
+            type="button"
+            className="yk-card-heart"
+            aria-pressed={liked}
+            aria-label={t("Favourite {name}", { name })}
+            onClick={() => onFavourite(!liked)}
+          >
+            {liked ? <HeartFillIcon size={14} /> : <HeartIcon size={14} />}
+          </button>
+        )}
+        {onOpen && (
+          <button
+            type="button"
+            className="yk-card-open"
+            aria-label={t("Open {name}", { name })}
+            title={t("{n} inside", { n: children })}
+            onClick={onOpen}
+          >
+            <StackIcon size={12} />
+            {children}
+          </button>
+        )}
+      </div>
     </li>
   );
 }
@@ -256,6 +280,7 @@ export interface CardGridProps {
   readonly onOpen?: ((summary: Summary) => void) | undefined;
   readonly label?: string;
   readonly onMenu?: ((summary: Summary, at: Point) => void) | undefined;
+  readonly onFavourite?: ((summary: Summary, on: boolean) => void) | undefined;
 }
 
 /** A grid of cards. */
@@ -270,6 +295,7 @@ export function CardGrid({
   selected,
   onToggle,
   onMenu,
+  onFavourite,
 }: CardGridProps): React.JSX.Element {
   const selecting = (selected?.size ?? 0) > 0;
   return (
@@ -286,6 +312,7 @@ export function CardGrid({
           selecting={selecting}
           onToggle={onToggle ? (event) => onToggle(row, index, event) : undefined}
           onMenu={onMenu ? (at) => onMenu(row, at) : undefined}
+          onFavourite={onFavourite ? (on) => onFavourite(row, on) : undefined}
         />
       ))}
     </ul>

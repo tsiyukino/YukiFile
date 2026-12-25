@@ -880,14 +880,7 @@ pub fn unitypackage_list_in(
     path: String,
     member: Option<String>,
 ) -> Result<Vec<UnityAssetView>, BridgeError> {
-    let resolved = library.resolve(&path)?;
-    let package = match member.as_deref().filter(|m| !m.is_empty()) {
-        Some(member) => crate::commands::unitypackage::list_within(&resolved, member),
-        None => crate::commands::unitypackage::list(&resolved),
-    }
-    .map_err(|error| BridgeError::from_unity(error, &path))?;
-
-    Ok(package
+    Ok(crate::bridge::unity::package_in(library, &path, member.as_deref())?
         .assets
         .into_iter()
         .map(|asset| UnityAssetView {
@@ -973,8 +966,11 @@ pub fn import_propose_in(
     label: String,
     document: String,
 ) -> Result<ProposalView, BridgeError> {
-    import_propose_in_with(library, None, label, document)
+    import_propose_in_with(library, None, PROPOSED, label, document)
 }
+
+/// What a deed that began as a plugin's proposal is called.
+pub(crate) const PROPOSED: &str = "import.propose";
 
 /// Import, mounting whatever the imported paths observably carry.
 ///
@@ -991,67 +987,72 @@ pub fn import_propose_in(
 pub fn import_propose_in_with(
     library: &Library,
     registry: Option<&Registry>,
+    kind: &str,
     label: String,
     document: String,
 ) -> Result<ProposalView, BridgeError> {
     let parsed: crate::contract::Document = serde_json::from_str(&document)
         .map_err(|error| BridgeError::BadRequest(format!("cannot read document: {error}")))?;
 
-    library.with_connection_mut(|connection| {
-        crate::store::schema::in_transaction(connection, |transaction| {
-            let mut store = values::Values::new();
-            let outcome = changes::build::import(transaction, &mut store, &parsed, &label)
-                .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
+    library.act(kind, |transaction, note| {
+        let mut store = values::Values::new();
+        let outcome = changes::build::import(transaction, &mut store, &parsed, &label)
+            .map_err(|error| BridgeError::BadRequest(error.to_string()))?;
 
-            // Whatever the imported paths observably are. A `.pdf` that is not
-            // mounted has no viewer, because slot arbitration runs over mount
-            // order and an unmounted property is not in it.
-            // And whatever the document writes under. A value under an
-            // unmounted namespace is stored and never shown, which is what a
-            // whole library import of `vrchat#1/category` turned out to be.
-            for record in &parsed.objects {
-                for written in record.values.keys() {
-                    let Ok(path) = crate::store::path::ValuePath::parse(written) else { continue };
-                    if let (Some(namespace), Some(instance)) = (path.namespace, path.instance) {
-                        // `found` is reserved from plugins, not from being
-                        // shown: an export carries finds and an import has to
-                        // mount them to show them again.
-                        if !crate::store::path::is_reserved(namespace)
-                            || namespace == crate::store::path::FOUND
-                        {
-                            values::mount(transaction, namespace, instance)?;
-                        }
+        // Whatever the imported paths observably are. A `.pdf` that is not
+        // mounted has no viewer, because slot arbitration runs over mount
+        // order and an unmounted property is not in it.
+        // And whatever the document writes under. A value under an
+        // unmounted namespace is stored and never shown, which is what a
+        // whole library import of `vrchat#1/category` turned out to be.
+        for record in &parsed.objects {
+            for written in record.values.keys() {
+                let Ok(path) = crate::store::path::ValuePath::parse(written) else { continue };
+                if let (Some(namespace), Some(instance)) = (path.namespace, path.instance) {
+                    // `found` is reserved from plugins, not from being
+                    // shown: an export carries finds and an import has to
+                    // mount them to show them again.
+                    if !crate::store::path::is_reserved(namespace)
+                        || namespace == crate::store::path::FOUND
+                    {
+                        values::mount(transaction, namespace, instance)?;
                     }
                 }
             }
+        }
 
-            let rules = rules_from(registry);
-            for record in &parsed.objects {
-                for path in &record.paths {
-                    let entry = crate::scan::walk::Entry {
-                        path: path.clone(),
-                        kind: if record.folders.contains(path) {
-                            crate::scan::walk::Kind::Folder
-                        } else {
-                            crate::scan::walk::Kind::File
-                        },
-                        size: None,
-                        mtime: None,
-                    };
-                    for property in rules.properties(&entry) {
-                        values::mount(transaction, &property, 1)?;
-                    }
+        let rules = rules_from(registry);
+        for record in &parsed.objects {
+            for path in &record.paths {
+                let entry = crate::scan::walk::Entry {
+                    path: path.clone(),
+                    kind: if record.folders.contains(path) {
+                        crate::scan::walk::Kind::Folder
+                    } else {
+                        crate::scan::walk::Kind::File
+                    },
+                    size: None,
+                    mtime: None,
+                };
+                for property in rules.properties(&entry) {
+                    values::mount(transaction, &property, 1)?;
                 }
             }
+        }
 
-            Ok(ProposalView {
-                written: outcome.written,
-                unchanged: outcome.unchanged,
-                objects_created: outcome.objects_created,
-                terms: outcome.terms,
-                edges: outcome.edges,
-                pending: outcome.pending,
-            })
+        note.say("label", label.as_str()).say("created", outcome.objects_created).say("written", outcome.written);
+        // A plugin working through a library proposes one document per
+        // listing or per file. To the person that is one thing they did.
+        if let (PROPOSED, Some(source)) = (kind, &parsed.source) {
+            note.join(source.split(':').next().unwrap_or_default());
+        }
+        Ok(ProposalView {
+            written: outcome.written,
+            unchanged: outcome.unchanged,
+            objects_created: outcome.objects_created,
+            terms: outcome.terms,
+            edges: outcome.edges,
+            pending: outcome.pending,
         })
     })
 }
@@ -1360,7 +1361,7 @@ pub async fn import_propose(
     label: String,
     document: String,
 ) -> Result<ProposalView, BridgeError> {
-    import_propose_in_with(&library, Some(&registry), label, document)
+    import_propose_in_with(&library, Some(&registry), PROPOSED, label, document)
 }
 
 /// Read an object id sent as a string.

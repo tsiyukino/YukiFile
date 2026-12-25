@@ -6,9 +6,10 @@
   "contributes": {
     "properties": ["vrchat", "booth"],
     "shared": ["title", "price", "url", "vendor", "cover"],
-    "vocabularies": ["avatar"],
+    "vocabularies": ["avatar", "look"],
     "links": {
-      "avatar": ["owned", "supports", "base"]
+      "avatar": ["owned", "supports", "base"],
+      "look": ["worn"]
     },
     "forms": {
       "vrchat": "./form",
@@ -31,7 +32,14 @@
       "booth": ["price"]
     },
     "views": {
-      "wardrobe": "./wardrobe-view"
+      "wardrobe": "./wardrobe-view",
+      "projects": "./projects-view",
+      "spending": "./spending-view"
+    },
+    "view_icons": {
+      "wardrobe": "person",
+      "projects": "package",
+      "spending": "graph"
     },
     "settings": [
       {
@@ -40,6 +48,12 @@
         "kind": "number",
         "default": "1",
         "help": "1 when products sit in category folders, like Clothing/outfit. 2 when they are sorted twice, like Mirelle/Clothing/outfit."
+      },
+      {
+        "key": "projects",
+        "label": "Folder of Unity projects",
+        "kind": "folder",
+        "help": "For projects Unity Hub does not list, such as those made with ALCOM or the Creator Companion. Projects are read and never changed."
       }
     ],
     "library_actions": ["scan products", "identify products", "fetch booth listings"],
@@ -48,6 +62,11 @@
   },
   "labels": {
     "en": {
+      "vrchat scan": "Scanned for products",
+      "spending": "Spending",
+      "worn look": "Looks",
+      "look": "Looks",
+      "projects": "Unity projects",
       "vrchat": "VRChat",
       "booth": "Booth",
       "owned avatar": "On disk for",
@@ -59,6 +78,64 @@
       "FaceTracking": "Face tracking"
     },
     "zh-CN": {
+      "Booth listing {item}": "Booth 商品 {item}",
+      "Look: {name}": "搭配：{name}",
+      "Read from files": "从文件中读取",
+      "vrchat scan": "扫描商品",
+      "{cost} of things, at the price each shows.": "这些商品按标价合计 {cost}。",
+      "spending": "花费",
+      "Adding it up": "正在统计",
+      "At the price each listing shows, or the one you typed over it.": "按商品页上的价格计算；自己填过价格的，以填写的为准。",
+      "In all": "合计",
+      "Every product has a price.": "所有商品都有价格。",
+      "{n} products have no price and are not in this.": "{n} 个商品没有价格，未计入。",
+      "Show them": "查看",
+      "Products": "商品",
+      "{n} of them free": "其中 {n} 个免费",
+      "Shops": "店铺",
+      "A product, on average": "平均每个商品",
+      "By shop": "按店铺",
+      "By category": "按分类",
+      "By avatar": "按模型",
+      "What fits several avatars is counted for each of them.": "适配多个模型的商品，每个模型都会计入。",
+      "What cost most": "最贵的商品",
+      "{n} products": "{n} 个商品",
+      "No prices yet": "还没有价格",
+      "Prices come with the Booth listings: run Fetch Booth listings from the library's menu, or type one on a product's page.": "价格随 Booth 商品信息一起获取：从资料库菜单运行“获取全部 Booth 商品信息”，或在商品页面自己填写。",
+      "look": "搭配",
+      "worn look": "搭配",
+      "A new look": "新搭配",
+      "Import again": "再次导入",
+      "Imported": "已导入",
+      "In project": "工程",
+      "Keep as a look": "存成一套搭配",
+      "Look {n}": "搭配 {n}",
+      "Looks": "搭配",
+      "Never mind": "算了",
+      "Not imported": "未导入",
+      "Tick what goes together to keep it as a look.": "勾选要一起穿的，可以存成一套搭配。",
+      "What to call the look": "搭配的名字",
+      "{n} of {of} imported": "已导入 {n} 件，共 {of} 件",
+      "{n} things": "{n} 件",
+      "projects": "Unity 工程",
+      "Folder of Unity projects": "Unity 工程所在的文件夹",
+      "For projects Unity Hub does not list, such as those made with ALCOM or the Creator Companion. Projects are read and never changed.": "用来找 Unity Hub 没有列出的工程，例如用 ALCOM 或 Creator Companion 创建的。只读取，从不修改工程。",
+      "Everything with a package in it was imported somewhere.": "所有带 Unity 包的商品都导入过。",
+      "Here, and never imported": "有文件，但从没导入过",
+      "In no project": "从未导入",
+      "In {project}": "已在 {project}",
+      "Look again": "重新查看",
+      "Look whether {n} Unity projects have it": "看看 {n} 个 Unity 工程里有没有",
+      "Looking for Unity projects": "正在查找 Unity 工程",
+      "Looking in {name}": "正在查看 {name}",
+      "Looking in {name}: {n} of {of} packages": "正在查看 {name}：第 {n} 个包，共 {of} 个",
+      "No Unity projects found": "没有找到 Unity 工程",
+      "Nothing of this library is in it.": "里面没有这个资料库的东西。",
+      "Only partly there: another version, or not all of it was imported": "只有一部分：可能是别的版本，或没有全部导入",
+      "Partly in {project}": "部分在 {project}",
+      "The ones Unity Hub lists are found by themselves. For any others, choose the folder they are in under Settings, Plugins, VRChat assets.": "Unity Hub 列出的工程会自动找到。其他工程，请在“设置 → 插件 → VRChat 资产”里选择它们所在的文件夹。",
+      "What each Unity project has of this library.": "每个 Unity 工程用了这个资料库里的哪些东西。",
+      "{n} projects left to look in": "还有 {n} 个工程没看",
       "VRChat assets": "VRChat 资产",
       "Finds the avatars, shops and categories of your VRChat assets, and hands their packages to Unity.": "识别 VRChat 资产的适配模型、店铺和分类，并把其中的 Unity 包交给 Unity 导入。",
       "vrchat": "VRChat",

@@ -12,6 +12,8 @@ says.
 | key | whose |
 |---|---|
 | `theme`, `language`, `grid.*` | the application's |
+| `inbox`, `inbox.how` | the downloads folder, when it is not the system's, and how things are brought in |
+| `view.<n>` | a saved view ([grid.md](grid.md)) |
 | `auto.<plugin>.<action>` | whether an action may run by itself |
 | `<plugin id>/<key>` | a plugin's, declared in its manifest |
 
@@ -31,6 +33,9 @@ when `yukifile.vrchat/grouping_depth` is not set.
 | `plugin.install`, `plugin.remove` | app only | add a plugin to the machine, or recycle it |
 | `plugin.folder.open` | app only | the folder they are in |
 | `app.restart` | app only | start again, which is when plugins are read |
+| `backup.list`, `backup.take`, `backup.remove` | app only | the copies there are, one more, one less |
+| `backup.restore` | app only | go back to a copy, after making one of now |
+| `backup.recovered` | app only | the copy a damaged library was opened from, if it was |
 
 A plugin reads settings and cannot write them: one that could would change
 what another plugin's scan does.
@@ -56,6 +61,12 @@ switched on, since that is what installing it from there means.
 **Order of sources** (`Sources.tsx`): whose word wins when two sources fill in
 the same field. Every mount is named on every write; one left out would keep
 its old position and sit somewhere nobody chose.
+
+**Backups** (`Backups.tsx`): the copies there are, each with when, why and how
+much it holds, and a button to go back to it
+(`2026-12-25_a-backup-is-a-whole-copy.md`). Going back changes the record and
+not the files, so it offers a rescan. The window starts over on the copy
+without restarting the program.
 
 **Other settings** (`Advanced.tsx`): whatever is stored that has no control of
 its own.

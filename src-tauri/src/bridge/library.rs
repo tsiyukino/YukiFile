@@ -28,6 +28,8 @@ use std::sync::Mutex;
 use rusqlite::Connection;
 
 use crate::bridge::error::BridgeError;
+use crate::files::desktop::RecycleBin;
+use crate::files::steps::Bin;
 
 /// A library a command can act on.
 pub struct Library {
@@ -35,6 +37,8 @@ pub struct Library {
     /// this or is refused.
     root: PathBuf,
     connection: Mutex<Connection>,
+    /// Where what this library throws away goes.
+    bin: Box<dyn Bin>,
 }
 
 impl Library {
@@ -49,7 +53,17 @@ impl Library {
             .canonicalize()
             .map_err(|error| BridgeError::from_io(error, &root.display().to_string()))?;
 
-        Ok(Self { root, connection: Mutex::new(connection) })
+        Ok(Self { root, connection: Mutex::new(connection), bin: Box::new(RecycleBin) })
+    }
+
+    /// The same library with another recycle bin. A test's own, since the
+    /// system's belongs to whoever is running it.
+    pub fn throwing_into(self, bin: impl Bin + 'static) -> Self {
+        Self { bin: Box::new(bin), ..self }
+    }
+
+    pub fn bin(&self) -> &dyn Bin {
+        self.bin.as_ref()
     }
 
     /// The library root.

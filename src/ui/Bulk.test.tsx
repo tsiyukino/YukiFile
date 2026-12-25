@@ -52,7 +52,7 @@ describe("changing what is selected", () => {
     fireEvent.click(await screen.findByText("Hair"));
     fireEvent.click(screen.getByRole("button", { name: "Set" }));
     await waitFor(() => expect(app.objectsFieldSet).toHaveBeenCalledWith(["1", "2", "3"], "category", "Hair"));
-    expect(onDone).toHaveBeenCalledWith({ tone: "success", title: "Category set to Hair on 2 objects, 1 already so" });
+    expect(onDone).toHaveBeenCalledWith({ tone: "success", title: "Category set to Hair on 2 objects, 1 already so", undo: "objects.field.set" });
   });
 
   test("clears a field on all of them", async () => {

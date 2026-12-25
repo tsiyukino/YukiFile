@@ -135,7 +135,7 @@ export async function open(api: Api, path: string): Promise<PanelState> {
  * the tag gives a sentence worth reading; falling back to the raw value keeps
  * an unrecognised shape from rendering as `[object Object]`.
  */
-function describe(thrown: unknown): string {
+export function describe(thrown: unknown): string {
   const kind =
     typeof thrown === "object" && thrown !== null && "kind" in thrown
       ? String((thrown as { kind: unknown }).kind)

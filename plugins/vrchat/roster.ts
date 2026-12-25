@@ -34,7 +34,7 @@ export interface Known {
 }
 
 /** An id out of a name: lowercase, with dashes. */
-function idOf(label: string): string {
+export function idOf(label: string): string {
   return label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-");
 }
 

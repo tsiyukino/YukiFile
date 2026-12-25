@@ -270,6 +270,62 @@ body {
   flex-shrink: 0;
 }
 
+.yk-views {
+  margin: 0 0 var(--base-size-8);
+  padding: 0;
+  list-style: none;
+}
+
+.yk-view {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.yk-view-name {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--base-size-8);
+  min-width: 0;
+  min-height: var(--base-size-32);
+  padding: var(--base-size-4) var(--base-size-8);
+  border: 0;
+  border-radius: var(--borderRadius-medium);
+  background: none;
+  color: var(--fgColor-default);
+  font: inherit;
+  font-size: var(--text-body-size-medium);
+  text-align: start;
+  cursor: pointer;
+}
+
+.yk-view-name svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.yk-view-name > span:nth-of-type(1) {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-view-name:hover {
+  background: var(--bgColor-neutral-muted);
+}
+
+.yk-view-name[aria-current="true"] {
+  background: var(--bgColor-neutral-muted);
+  font-weight: 600;
+}
+
+.yk-view-name:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
 .yk-facet-search {
   padding: var(--base-size-4) var(--base-size-8);
 }
@@ -802,4 +858,118 @@ body {
 
 .yk-offer-name {
   font-weight: 600;
+}
+
+/* --- what was done lately -------------------------------------------------- */
+
+.yk-deeds {
+  margin-bottom: var(--base-size-24);
+}
+
+.yk-deeds-day {
+  margin: 0 0 var(--base-size-8);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.yk-deeds ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  list-style: none;
+}
+
+.yk-deed {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  min-height: 48px;
+  padding: var(--base-size-8) var(--base-size-16);
+}
+
+.yk-deed + .yk-deed {
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.yk-deed > svg {
+  flex-shrink: 0;
+  color: var(--fgColor-muted);
+}
+
+.yk-deed-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yk-deed-text > .yk-muted {
+  font-size: var(--text-body-size-small);
+}
+
+.yk-deed-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fgColor-default);
+  font: inherit;
+  text-align: start;
+}
+
+button.yk-deed-title:hover {
+  color: var(--fgColor-accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.yk-deed[data-undone] .yk-deed-title {
+  color: var(--fgColor-muted);
+  text-decoration: line-through;
+}
+
+.yk-deed-kept {
+  font-size: var(--text-body-size-small);
+}
+
+/* --- moving many files at once -------------------------------------------- */
+
+.yk-pattern input {
+  font-family: var(--fontStack-monospace);
+}
+
+.yk-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-size-4);
+}
+
+.yk-moves {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+}
+
+.yk-moves .yk-table {
+  table-layout: fixed;
+}
+
+/* Where a thing goes is the whole point, so a long path wraps. */
+.yk-moves .yk-table td {
+  overflow: visible;
+  white-space: normal;
+}
+
+.yk-moves th {
+  position: sticky;
+  top: 0;
+  background: var(--bgColor-default);
+}
+
+.yk-path {
+  display: block;
+  overflow-wrap: anywhere;
 }

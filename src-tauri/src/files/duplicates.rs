@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::commands::hash;
 use crate::scan::walk::{Entry, Kind};
@@ -55,6 +55,32 @@ pub fn find(root: &Path, entries: &[Entry], smallest: u64) -> (Vec<Group>, Vec<S
     }
     groups.sort_by(|a, b| b.wasted().cmp(&a.wasted()).then_with(|| a.paths.cmp(&b.paths)));
     (groups, unreadable)
+}
+
+/// Where in the library each of these files outside it already is, for those
+/// that are.
+///
+/// The same three passes, the other way round: a file of a size the library
+/// does not hold is never opened, so asking about a folder of downloads costs
+/// reading the ones that are here.
+pub fn held(root: &Path, entries: &[Entry], outside: &[PathBuf]) -> Vec<Option<String>> {
+    let mut by_size: BTreeMap<u64, Vec<&str>> = BTreeMap::new();
+    for entry in entries.iter().filter(|entry| entry.kind == Kind::File) {
+        by_size.entry(entry.size.unwrap_or(0)).or_default().push(&entry.path);
+    }
+    let same = |file: &Path, path: &str, size: u64| -> io::Result<bool> {
+        let there = root.join(path);
+        Ok(head_of(file)? == head_of(&there)? && (size <= HEAD || hash::of_file(file)? == hash::of_file(&there)?))
+    };
+    outside
+        .iter()
+        .map(|file| {
+            let size = std::fs::metadata(file).ok().filter(std::fs::Metadata::is_file)?.len();
+            // An empty file is the same as every other and stands for nothing.
+            let alike = by_size.get(&size).filter(|_| size > 0)?;
+            alike.iter().find(|path| same(file, path, size).unwrap_or(false)).map(|path| path.to_string())
+        })
+        .collect()
 }
 
 /// Split paths by a key, dropping whatever ends up alone.

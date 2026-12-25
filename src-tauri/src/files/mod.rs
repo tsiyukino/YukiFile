@@ -9,9 +9,11 @@
 //! to the recycle bin and can come back. Nothing half-arrives, so a copy from
 //! outside is staged first and moved into place once it is whole.
 
+pub mod arrange;
 pub mod desktop;
 pub mod duplicates;
 pub mod names;
+pub mod steps;
 pub mod transfer;
 
 use std::fmt;

@@ -10,10 +10,11 @@
 //! `APP_ONLY`: a person chose it. A shop's cover will arrive by proposal once
 //! the core can fetch, and will land under the shop's own `booth#1/cover`.
 
-use crate::bridge::objects::object_value_set_in;
+use crate::bridge::objects::write_field;
 use crate::bridge::{BridgeError, Library};
 use crate::commands::{archive, cover, unitypackage};
 use crate::scan::walk::LIBRARY_DIR;
+use crate::store::schema;
 
 /// The most bytes read for a cover. A promo PNG is a few megabytes; a 4 GB
 /// member is somebody clicking the wrong row.
@@ -77,8 +78,19 @@ pub fn cover_set_in(library: &Library, id: i64, source: CoverSource, found: bool
         cover::CoverError::Unwritable(io) => BridgeError::Storage(io.to_string()),
     })?;
 
-    let field = if found { format!("{}#1/cover", crate::store::path::FOUND) } else { "cover".to_string() };
-    object_value_set_in(library, id, &field, &stored)?;
+    if found {
+        // The application's own guess, made for every object with no picture.
+        // Nobody did it, so it is not among the things somebody can undo.
+        let field = format!("{}#1/cover", crate::store::path::FOUND);
+        library.with_connection_mut(|connection| {
+            schema::in_transaction(connection, |transaction| write_field(transaction, id, &field, &stored))
+        })?;
+    } else {
+        library.act("cover.set", |transaction, note| {
+            note.about(transaction, id)?;
+            write_field(transaction, id, "cover", &stored)
+        })?;
+    }
     Ok(stored)
 }
 

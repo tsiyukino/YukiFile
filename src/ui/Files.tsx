@@ -31,11 +31,13 @@ import { useEffect, useState } from "react";
 
 import { dateOf, t, tn } from "../i18n/index.js";
 import type { Api, ObjectId, PathAt } from "../plugin-host/commands.js";
+import type { ArrangeMode } from "./Arrange.js";
 import { menuAt, type Command, type Point } from "./command.js";
 import type { Dialogs } from "./desktop.js";
 import { pathOf, rowsFor, showing, type DiskRow } from "./disk.js";
-import { bringFiles, moveFiles, newFolder, openFile, recycleFiles, renameFile, revealFile, type FileWork } from "./fileWork.js";
+import { bringFiles, moveFiles, newFolder, openFile, recycleFiles, renameFile, revealFile, lookCommands, unpackCommands, type FileWork } from "./fileWork.js";
 import { CommandMenu, ContextMenu } from "./Menu.js";
+import { keyOf } from "./look.js";
 import { PageHead } from "./PageHead.js";
 import { describe } from "./problem.js";
 import { Trail } from "./Trail.js";
@@ -54,6 +56,8 @@ export interface FilesProps {
   readonly onSelect: (id: ObjectId) => void;
   /** Make an object of a row nothing recorded. */
   readonly onAdd: (at: PathAt) => void;
+  /** Give several of them new names, or new places, at once. */
+  readonly onArrange: (mode: ArrangeMode, paths: readonly string[]) => void;
 }
 
 interface Listing {
@@ -91,7 +95,7 @@ function useListing(api: Api, folder: string, generation: number): { listing: Li
   return { listing: listing?.folder === folder ? listing : undefined, problem };
 }
 
-export function Files({ api, work, dialogs, generation, trail, onTrail, onSelect, onAdd }: FilesProps): React.JSX.Element {
+export function Files({ api, work, dialogs, generation, trail, onTrail, onSelect, onAdd, onArrange }: FilesProps): React.JSX.Element {
   const folder = pathOf(trail);
   const { listing, problem } = useListing(api, folder, generation);
   const [hideKnown, setHideKnown] = useState(false);
@@ -170,6 +174,16 @@ export function Files({ api, work, dialogs, generation, trail, onTrail, onSelect
             <Button size="small" leadingVisual={FileSymlinkFileIcon} onClick={() => void moveFiles(work, chosen)}>
               {t("Move to…")}
             </Button>
+            <Button size="small" leadingVisual={PencilIcon} onClick={() => onArrange("rename", chosen)}>
+              {t("Rename on disk…")}
+            </Button>
+            {unpackCommands(work, chosen)
+              .slice(0, 1)
+              .map((command) => (
+                <Button key={command.key} size="small" leadingVisual={command.icon} onClick={command.run}>
+                  {command.label}
+                </Button>
+              ))}
             <Button size="small" variant="danger" leadingVisual={TrashIcon} onClick={() => void recycleFiles(work, chosen)}>
               {t("Move to recycle bin…")}
             </Button>
@@ -239,12 +253,14 @@ function rowCommands(
     ...(row.kind === "folder"
       ? [{ key: "enter", group: "open", label: t("Open folder"), icon: FileDirectoryFillIcon, run: () => onChoose(row) }]
       : [{ key: "open", group: "open", label: t("Open file"), icon: LinkExternalIcon, run: () => void openFile(work, path) }]),
+    ...lookCommands(work, keyOf({ of: row.kind, path })),
     { key: "reveal", group: "open", label: t("Show in file manager"), icon: FileSymlinkFileIcon, run: () => void revealFile(work, path) },
     row.known
       ? { key: "page", group: "library", label: t("Open its page"), icon: InfoIcon, run: () => onPage(row) }
       : { key: "add", group: "library", label: t("Add to the library…"), icon: UploadIcon, run: () => onPage(row) },
     { key: "rename", group: "change", label: t("Rename on disk…"), icon: PencilIcon, run: () => void renameFile(work, path) },
     { key: "move", group: "change", label: t("Move to…"), icon: FileSymlinkFileIcon, run: () => void moveFiles(work, [path]) },
+    ...unpackCommands(work, [path]),
     {
       key: "recycle",
       group: "remove",
@@ -270,7 +286,7 @@ function Row({
   readonly onMenu: (at: Point) => void;
 }): React.JSX.Element {
   return (
-    <tr data-selected={picked ? "true" : undefined} onClick={onChoose} onContextMenu={menuAt(onMenu)}>
+    <tr data-selected={picked ? "true" : undefined} data-look={keyOf({ of: row.kind, path: row.path })} onClick={onChoose} onContextMenu={menuAt(onMenu)}>
       <td className="yk-table-check" onClick={(event) => event.stopPropagation()}>
         <input type="checkbox" checked={picked} aria-label={t("Select {name}", { name: row.name })} onChange={onPick} />
       </td>
@@ -279,7 +295,7 @@ function Row({
           <span className={row.kind === "folder" ? "yk-file-icon yk-file-folder" : "yk-file-icon"}>
             {row.kind === "folder" ? <FileDirectoryFillIcon /> : <FileIcon />}
           </span>
-          <button type="button" className="yk-table-title">
+          <button type="button" className="yk-table-title" data-look-by="">
             {row.name}
           </button>
         </div>

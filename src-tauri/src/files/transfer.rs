@@ -33,6 +33,15 @@ fn same_place(a: &Path, b: &Path) -> bool {
     matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
 
+/// What came in, and how.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Brought {
+    /// What it is called in the folder it came to.
+    pub name: String,
+    /// The original itself was moved, so there is no copy to throw away.
+    pub moved: bool,
+}
+
 /// Bring something from outside into a folder, and say what it is called there.
 ///
 /// Staged under `staging` and renamed into place, so a copy that fails half
@@ -45,7 +54,7 @@ pub fn bring_in(
     staging: &Path,
     take: Take,
     discard: impl Fn(&Path) -> io::Result<()>,
-) -> Result<String, FileError> {
+) -> Result<Brought, FileError> {
     if folder.starts_with(from) {
         return Err(FileError::IntoItself(name_of(from)));
     }
@@ -53,7 +62,7 @@ pub fn bring_in(
     let target = folder.join(&name);
 
     if take == Take::Move && fs::rename(from, &target).is_ok() {
-        return Ok(name);
+        return Ok(Brought { name, moved: true });
     }
 
     let stage = Stage::new(staging)?;
@@ -63,7 +72,7 @@ pub fn bring_in(
     if take == Take::Move {
         discard(from)?;
     }
-    Ok(name)
+    Ok(Brought { name, moved: false })
 }
 
 /// A folder of our own that goes away however the copy ends.
@@ -176,7 +185,7 @@ mod tests {
         let name = bring_in(&dir.at("out/pack"), &dir.at("in"), &dir.at("stage"), Take::Copy, never).expect("copy");
         let again = bring_in(&dir.at("out/pack"), &dir.at("in"), &dir.at("stage"), Take::Copy, never).expect("copy");
 
-        assert_eq!((name.as_str(), again.as_str()), ("pack", "pack (2)"));
+        assert_eq!((name.name.as_str(), again.name.as_str()), ("pack", "pack (2)"));
         assert_eq!(fs::read(dir.at("in/pack (2)/inner/a.txt")).expect("read"), b"a");
         assert!(dir.at("out/pack/inner/a.txt").exists());
         assert_eq!(fs::read_dir(dir.at("stage")).expect("read").count(), 0);
@@ -185,7 +194,9 @@ mod tests {
     #[test]
     fn moving_in_takes_the_original() {
         let dir = Dir::new();
-        bring_in(&dir.at("out/one.txt"), &dir.at("in"), &dir.at("stage"), Take::Move, |_| Ok(())).expect("move");
+        let brought =
+            bring_in(&dir.at("out/one.txt"), &dir.at("in"), &dir.at("stage"), Take::Move, |_| Ok(())).expect("move");
+        assert!(brought.moved);
         assert!(dir.at("in/one.txt").exists());
         assert!(!dir.at("out/one.txt").exists());
     }

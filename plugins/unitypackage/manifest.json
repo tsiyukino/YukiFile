@@ -10,6 +10,9 @@
     },
     "panels": {
       "unitypackage": "./panel"
+    },
+    "previews": {
+      "unitypackage": "./preview"
     }
   },
   "labels": {

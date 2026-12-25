@@ -40,14 +40,14 @@ test("a card opens its page, and Back returns to the grid", { timeout: 30_000 },
   const { fireEvent } = await import("@testing-library/react");
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   render(<App />);
-  const card = await screen.findByRole("button", { name: /Cinder Maid/ }, { timeout: 20_000 });
+  const card = await screen.findByText("Cinder Maid", {}, { timeout: 20_000 });
   fireEvent.click(card);
   const back = await screen.findByRole("button", { name: "Back" }, { timeout: 20_000 });
   // Hidden, not gone: the grid keeps its page and its place while an object
   // is open over it.
   expect(document.querySelector(".yk-grid")?.closest("[hidden]")).not.toBeNull();
   fireEvent.click(back);
-  expect(await screen.findByRole("button", { name: /Cinder Maid/ }, { timeout: 20_000 })).toBeDefined();
+  expect(await screen.findByRole("button", { name: "Favourite Cinder Maid" }, { timeout: 20_000 })).toBeDefined();
   expect(document.querySelector(".yk-grid")?.closest("[hidden]")).toBeNull();
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 });

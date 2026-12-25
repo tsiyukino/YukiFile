@@ -7,7 +7,7 @@
 use crate::bridge::views::TermView;
 use crate::bridge::{BridgeError, Library};
 use crate::store::vocab::{self, Term};
-use crate::store::{edges, schema};
+use crate::store::edges;
 
 /// A term with what its page shows about it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -57,36 +57,34 @@ pub fn term_create_in(library: &Library, vocab: &str, label: &str) -> Result<Ter
     if vocab.is_empty() || vocab.contains(|c: char| c.is_whitespace() || c == ':') {
         return Err(BridgeError::BadRequest(format!("{vocab:?} is not a vocabulary")));
     }
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let id = match vocab::resolve(transaction, vocab, label)? {
-                Some(id) => id,
-                None => {
-                    let id = vocab::id_for(label);
-                    if vocab::term(transaction, vocab, &id)?.is_none() {
-                        vocab::put_term(transaction, vocab, &id, label)?;
-                    }
-                    vocab::put_alias(transaction, vocab, label, &id)?;
-                    id
+    library.act("term.create", |transaction, note| {
+        note.say("vocab", vocab).say("name", label);
+        let id = match vocab::resolve(transaction, vocab, label)? {
+            Some(id) => id,
+            None => {
+                let id = vocab::id_for(label);
+                if vocab::term(transaction, vocab, &id)?.is_none() {
+                    vocab::put_term(transaction, vocab, &id, label)?;
                 }
-            };
-            Ok(TermView::from(&existing(transaction, vocab, &id)?))
-        })
+                vocab::put_alias(transaction, vocab, label, &id)?;
+                id
+            }
+        };
+        Ok(TermView::from(&existing(transaction, vocab, &id)?))
     })
 }
 
 /// Change what a term is called. The old name stays a spelling of it.
 pub fn term_rename_in(library: &Library, vocab: &str, id: &str, label: &str) -> Result<(), BridgeError> {
     let label = spelled(label)?;
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let term = existing(transaction, vocab, id)?;
-            not_another(transaction, vocab, id, label)?;
-            vocab::put_alias(transaction, vocab, &term.label, id)?;
-            vocab::put_alias(transaction, vocab, label, id)?;
-            vocab::put_term(transaction, vocab, id, label)?;
-            Ok(())
-        })
+    library.act("term.rename", |transaction, note| {
+        let term = existing(transaction, vocab, id)?;
+        note.say("vocab", vocab).say("name", term.label.as_str()).say("to", label);
+        not_another(transaction, vocab, id, label)?;
+        vocab::put_alias(transaction, vocab, &term.label, id)?;
+        vocab::put_alias(transaction, vocab, label, id)?;
+        vocab::put_term(transaction, vocab, id, label)?;
+        Ok(())
     })
 }
 
@@ -107,17 +105,21 @@ fn not_another(connection: &rusqlite::Connection, vocab: &str, id: &str, surface
 /// Add another spelling.
 pub fn term_alias_add_in(library: &Library, vocab: &str, id: &str, surface: &str) -> Result<(), BridgeError> {
     let surface = spelled(surface)?;
-    library.with_connection_mut(|connection| {
-        existing(connection, vocab, id)?;
-        not_another(connection, vocab, id, surface)?;
-        vocab::put_alias(connection, vocab, surface, id)?;
+    library.act("term.alias.add", |transaction, note| {
+        let term = existing(transaction, vocab, id)?;
+        note.say("vocab", vocab).say("name", term.label).say("to", surface);
+        not_another(transaction, vocab, id, surface)?;
+        vocab::put_alias(transaction, vocab, surface, id)?;
         Ok(())
     })
 }
 
 /// Take a spelling away.
 pub fn term_alias_remove_in(library: &Library, vocab: &str, surface: &str) -> Result<(), BridgeError> {
-    library.with_connection_mut(|connection| Ok(vocab::remove_alias(connection, vocab, surface)?))
+    library.act("term.alias.remove", |transaction, note| {
+        note.say("vocab", vocab).say("name", surface);
+        Ok(vocab::remove_alias(transaction, vocab, surface)?)
+    })
 }
 
 /// Fold one term into another.
@@ -125,20 +127,20 @@ pub fn term_merge_in(library: &Library, vocab: &str, from: &str, into: &str) -> 
     if from == into {
         return Err(BridgeError::BadRequest("a term cannot be merged into itself".to_string()));
     }
-    library.with_connection_mut(|connection| {
-        schema::in_transaction(connection, |transaction| {
-            let from = existing(transaction, vocab, from)?;
-            existing(transaction, vocab, into)?;
-            Ok(vocab::merge(transaction, vocab, &from, into)?)
-        })
+    library.act("term.merge", |transaction, note| {
+        let from = existing(transaction, vocab, from)?;
+        let target = existing(transaction, vocab, into)?;
+        note.say("vocab", vocab).say("name", from.label.as_str()).say("to", target.label);
+        Ok(vocab::merge(transaction, vocab, &from, into)?)
     })
 }
 
 /// Remove a term, its spellings, and every edge that pointed at it.
 pub fn term_forget_in(library: &Library, vocab: &str, id: &str) -> Result<(), BridgeError> {
-    library.with_connection_mut(|connection| {
-        existing(connection, vocab, id)?;
-        Ok(vocab::remove_term(connection, vocab, id)?)
+    library.act("term.forget", |transaction, note| {
+        let term = existing(transaction, vocab, id)?;
+        note.say("vocab", vocab).say("name", term.label);
+        Ok(vocab::remove_term(transaction, vocab, id)?)
     })
 }
 

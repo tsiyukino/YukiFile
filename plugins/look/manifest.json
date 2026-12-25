@@ -1,0 +1,34 @@
+{
+  "id": "yukifile.look",
+  "name": "Quick look",
+  "version": "1.0.0",
+  "description": "Pictures, text, sound and video, looked at with the space bar.",
+  "contributes": {
+    "previews": {
+      "png": "./picture", "jpg": "./picture", "jpeg": "./picture", "jfif": "./picture", "webp": "./picture",
+      "gif": "./picture", "bmp": "./picture", "svg": "./picture", "avif": "./picture", "ico": "./picture",
+      "txt": "./text", "md": "./text", "log": "./text", "csv": "./text", "json": "./text", "xml": "./text",
+      "yml": "./text", "yaml": "./text", "ini": "./text", "cfg": "./text", "toml": "./text", "url": "./text",
+      "html": "./text", "htm": "./text", "cs": "./text", "js": "./text", "py": "./text", "shader": "./text",
+      "cginc": "./text", "hlsl": "./text", "mat": "./text", "meta": "./text", "asmdef": "./text", "rtf": "./text",
+      "mp3": "./recording", "wav": "./recording", "ogg": "./recording", "flac": "./recording", "m4a": "./recording",
+      "mp4": "./recording", "webm": "./recording", "mov": "./recording", "m4v": "./recording"
+    }
+  },
+  "labels": {
+    "zh-CN": {
+      "Quick look": "快速预览",
+      "Pictures, text, sound and video, looked at with the space bar.": "按空格键就能看图片、文本，听声音、看视频。",
+      "Opening…": "正在打开…",
+      "{width} × {height}": "{width} × {height}",
+      "Actual size": "实际大小",
+      "Fit": "适合窗口",
+      "This picture could not be drawn.": "无法显示这张图片。",
+      "This file could not be read.": "无法读取这个文件。",
+      "This cannot be played here. Open it with another program instead.": "这里无法播放它，请用其他程序打开。",
+      "The first {size} of it.": "只显示开头的 {size}。",
+      "Read as {encoding}": "按 {encoding} 读取",
+      "The file is empty.": "文件是空的。"
+    }
+  }
+}

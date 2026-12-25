@@ -40,6 +40,13 @@ export interface Report {
   readonly tone: "info" | "success" | "warning" | "critical";
   readonly title: string;
   readonly detail?: string | undefined;
+  /**
+   * What kind of deed this tells of, `file.` or `objects.edge.add`, when it is
+   * one a person may want to take back.
+   */
+  readonly undo?: string | undefined;
+  /** One thing to do about it, beside the words. */
+  readonly action?: { readonly label: string; readonly run: () => void } | undefined;
 }
 
 /** Where a right click landed. */

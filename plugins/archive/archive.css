@@ -1,0 +1,25 @@
+.ar-look {
+  height: 100%;
+  padding: var(--base-size-16);
+  overflow: auto;
+}
+
+.ar-look > p {
+  margin: 0 0 var(--base-size-12);
+}
+
+.ar-rest {
+  margin: var(--base-size-16) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-body-size-small);
+}
+
+.ar-rest li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--base-size-16);
+  padding: var(--base-size-4) var(--base-size-6);
+  border-top: 1px solid var(--borderColor-muted);
+  overflow-wrap: anywhere;
+}

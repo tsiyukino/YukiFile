@@ -89,7 +89,7 @@ export function SelectionBar({
               {t("Remove {what}…", { what: word(vocab) })}
             </Button>
           ))}
-          {commands.length > 0 && <CommandMenu commands={commands} size="small">{t("Files")}</CommandMenu>}
+          {commands.length > 0 && <CommandMenu commands={commands} size="small">{t("More")}</CommandMenu>}
         </div>
         <Button size="small" variant="invisible" leadingVisual={XIcon} onClick={onClear}>
           {t("Clear selection")}
@@ -175,6 +175,7 @@ function FieldDialog({ api, app, ids, field, onClose, onDone }: DialogProps & { 
             next === "" ? t("{field} cleared", { field: label(field) }) : t("{field} set to {value}", { field: label(field), value: next }),
             bulk,
           ),
+          undo: bulk.changed > 0 ? "objects.field.set" : undefined,
         }),
       )
       .catch((error: unknown) => {
@@ -258,7 +259,11 @@ function TermDialog({
     const link = `${label(`${kind} ${vocab}`)}: ${chosen.label}`;
     (removing ? app.objectsEdgeRemove(ids, kind, target) : app.objectsEdgeAdd(ids, kind, target))
       .then((bulk) =>
-        onDone({ tone: "success", title: saidOf(removing ? t("{link} removed", { link }) : t("{link} added", { link }), bulk) }),
+        onDone({
+          tone: "success",
+          title: saidOf(removing ? t("{link} removed", { link }) : t("{link} added", { link }), bulk),
+          undo: bulk.changed > 0 ? "objects.edge." : undefined,
+        }),
       )
       .catch((error: unknown) => {
         setProblem(describe(error));

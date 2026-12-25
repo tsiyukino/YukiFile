@@ -94,8 +94,20 @@ export interface Contributes {
   /** Property to the full-screen viewer module. */
   readonly viewers?: Readonly<Record<string, string>>;
 
+  /**
+   * Extension to the module that draws one file of that kind, on its own.
+   *
+   * A viewer belongs to an object and is keyed by what the object is. This is
+   * asked about a file, which may be no object at all, or be inside an
+   * archive.
+   */
+  readonly previews?: Readonly<Record<string, string>>;
+
   /** Pages of the plugin's own, by title, listed in the sidebar. */
   readonly views?: Readonly<Record<string, string>>;
+
+  /** The picture beside a page's name, by its title: one of those in `places.ts`. */
+  readonly view_icons?: Readonly<Record<string, string>>;
 
   /** What a person may decide about the plugin, drawn on the settings page. */
   readonly settings?: readonly Setting[];
@@ -105,6 +117,12 @@ export interface Contributes {
    * inside a press. The counterpart of `hosts` for the disk.
    */
   readonly opens?: readonly string[];
+
+  /**
+   * Extensions of files that are archives. The application offers to unpack
+   * them, and looks for the ones that already lie unpacked.
+   */
+  readonly archives?: readonly string[];
 
   /** Property to the fields worth a column in the list. */
   readonly columns?: Readonly<Record<string, readonly string[]>>;
@@ -146,7 +164,11 @@ export interface Contributes {
 export interface Setting {
   readonly key: string;
   readonly label: string;
-  readonly kind: "text" | "number" | "toggle" | "choice";
+  /**
+   * `folder` is one on this computer, chosen in the system's own dialog. The
+   * plugin cannot read what is in it; a command may look there for it.
+   */
+  readonly kind: "text" | "number" | "toggle" | "choice" | "folder";
   /** What the plugin assumes when nothing is stored. */
   readonly default?: string;
   readonly help?: string;

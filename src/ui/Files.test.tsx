@@ -39,6 +39,7 @@ function diskApi(known: KnownPath[] = [], fsWalk?: Api["fsWalk"]): {
 interface Over {
   onSelect?: (id: string) => void;
   onAdd?: (at: unknown) => void;
+  onArrange?: (mode: string, paths: readonly string[]) => void;
   app?: Partial<Record<keyof AppApi, unknown>>;
   ask?: Partial<Ask>;
   dialogs?: Partial<Dialogs>;
@@ -52,13 +53,14 @@ function show(api: Api, over: Over = {}) {
     return (
       <Files
         api={api}
-        work={{ app: (over.app ?? {}) as AppApi, ask: (over.ask ?? {}) as Ask, onChanged, onReport }}
+        work={{ app: (over.app ?? {}) as AppApi, ask: (over.ask ?? {}) as Ask, onChanged, onReport, archives: ["zip"] }}
         dialogs={(over.dialogs ?? {}) as Dialogs}
         generation={0}
         trail={trail}
         onTrail={setTrail}
         onSelect={over.onSelect ?? (() => undefined)}
         onAdd={over.onAdd ?? (() => undefined)}
+        onArrange={over.onArrange ?? (() => undefined)}
       />
     );
   }

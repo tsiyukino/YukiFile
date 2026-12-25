@@ -226,10 +226,54 @@
 }
 
 /* The way into a grouping: a pill on the cover, a button of its own. */
-.yk-card-open {
+.yk-card-corner {
   position: absolute;
   top: var(--base-size-8);
   right: var(--base-size-8);
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-4);
+}
+
+.yk-heart {
+  flex-shrink: 0;
+  color: var(--fgColor-sponsors);
+}
+
+/* There on the card it marks, and on hover to mark another. */
+.yk-card-heart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--base-size-24);
+  height: var(--base-size-24);
+  padding: 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-default);
+  color: var(--fgColor-muted);
+  cursor: pointer;
+  box-shadow: var(--shadow-resting-small);
+  opacity: 0;
+  transition: opacity 80ms ease;
+}
+
+.yk-card-heart[aria-pressed="true"] {
+  color: var(--fgColor-sponsors);
+}
+
+.yk-card-heart[aria-pressed="true"],
+.yk-card:hover .yk-card-heart,
+.yk-card-heart:focus-visible {
+  opacity: 1;
+}
+
+.yk-card-heart:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.yk-card-open {
   display: inline-flex;
   align-items: center;
   gap: var(--base-size-4);
