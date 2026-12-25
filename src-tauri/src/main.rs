@@ -17,15 +17,17 @@
 
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::Mutex;
 
 use tauri::http::{header, Response, StatusCode};
+use yukifile::bridge::backups::Recovered;
 use yukifile::bridge::files::opened_dir;
 use yukifile::bridge::plugins::{LeftOut, PluginsDir};
 use yukifile::bridge::Library;
 use yukifile::libraries;
 use yukifile::plugin::{discover, enabled, registry::Registry, serve};
 use yukifile::register_commands;
-use yukifile::store::schema;
+use yukifile::store::backup::{self, Copy};
 
 fn main() -> ExitCode {
     match start() {
@@ -41,7 +43,7 @@ fn start() -> Result<(), String> {
     let config = libraries::config_dir();
     let remembered = config.as_deref().map(libraries::read).unwrap_or_default();
     let root = library_root(&remembered, config.as_deref())?;
-    let library = open_library(&root)?;
+    let (library, recovered, unsaved) = open_library(&root)?;
     let installed = config.as_deref().map(|dir| dir.join("plugins"));
     let (registry, skipped) = load_plugins(&root.join(DATA), installed.as_deref())?;
 
@@ -71,6 +73,9 @@ fn start() -> Result<(), String> {
         }
     }
 
+    let brought_back = recovered.as_ref().map(|copy| copy.name.clone());
+    let recovered = Recovered(Mutex::new(recovered.map(|copy| copy.at * 1000)));
+
     let installed_files = installed.clone();
     let builder = tauri::Builder::default()
         .plugin(logging())
@@ -82,12 +87,19 @@ fn start() -> Result<(), String> {
         .setup(move |_app| {
             log::info!("opened {opened}");
             log::info!("{plugins} plugins loaded");
+            if let Some(reason) = &unsaved {
+                log::warn!("the library was not backed up: {reason}");
+            }
+            if let Some(name) = &brought_back {
+                log::warn!("the database was damaged; opened the backup {name} instead");
+            }
             for (directory, reason) in &skipped {
                 log::warn!("plugin {directory} was not loaded: {reason}");
             }
             Ok(())
         })
         .manage(library)
+        .manage(recovered)
         .manage(registry)
         .manage(PluginsDir(installed.clone()))
         .manage(yukifile::bridge::libraries::ConfigDir(config));
@@ -198,16 +210,20 @@ const DATA: &str = ".yukifile";
 /// Open the library's database, creating it if this is the first run.
 ///
 /// Data lives in `.yukifile/` at the library root, so the whole library is
-/// self-contained and can be copied to another machine.
-fn open_library(root: &std::path::Path) -> Result<Library, String> {
+/// self-contained and can be copied to another machine. With it comes the
+/// backup it had to be brought back from, if its database was damaged, and
+/// why today's backup was not made, if it was not.
+fn open_library(root: &std::path::Path) -> Result<(Library, Option<Copy>, Option<String>), String> {
     let data = root.join(DATA);
     std::fs::create_dir_all(&data)
         .map_err(|error| format!("cannot create {}: {error}", data.display()))?;
 
-    let connection = schema::open(&data.join("library.db"))
+    let mut unsaved = None;
+    let opened = backup::open(&data.join("library.db"), |error| unsaved = Some(error.to_string()))
         .map_err(|error| format!("cannot open the library: {error}"))?;
 
-    Library::new(root, connection).map_err(|error| error.to_string())
+    let library = Library::new(root, opened.connection).map_err(|error| error.to_string())?;
+    Ok((library, opened.recovered, unsaved))
 }
 
 /// Read `plugins/` and resolve what it holds.

@@ -15,22 +15,25 @@ import { t, type Language } from "../i18n/index.js";
 import type { Api, AppApi, LibraryInfo, MountRow, SettingRow } from "../plugin-host/commands.js";
 import type { Manifest } from "../plugin-host/types.js";
 import type { Ask } from "./ask.js";
+import type { Report } from "./command.js";
 import type { Dialogs } from "./desktop.js";
 import { PageHead } from "./PageHead.js";
 import { describe } from "./problem.js";
 import { Advanced } from "./preferences/Advanced.js";
+import { Backups } from "./preferences/Backups.js";
 import { General } from "./preferences/General.js";
 import { Plugins } from "./preferences/Plugins.js";
 import { Sources } from "./preferences/Sources.js";
 import type { ThemePreference } from "./theme.js";
 
-export type SettingsSection = "general" | "plugins" | "sources" | "advanced";
+export type SettingsSection = "general" | "plugins" | "sources" | "backups" | "advanced";
 
 /** The sections, in the order the sidebar lists them. */
 export const SETTINGS_SECTIONS: readonly { readonly id: SettingsSection; readonly label: string }[] = [
   { id: "general", label: "General" },
   { id: "plugins", label: "Plugins" },
   { id: "sources", label: "Order of sources" },
+  { id: "backups", label: "Backups" },
   { id: "advanced", label: "Advanced" },
 ];
 
@@ -49,6 +52,8 @@ export interface SettingsProps {
   readonly onLanguage: (language: Language) => void;
   /** Something every page draws from changed. */
   readonly onChanged: () => void;
+  /** The library became an earlier one; everything has to be read again. */
+  readonly onReopen: (report: Report) => void;
 }
 
 /** What every section is given. */
@@ -68,7 +73,7 @@ export function valueOf(settings: readonly SettingRow[], key: string): string | 
 }
 
 export function Settings(props: SettingsProps): React.JSX.Element {
-  const { api, app, ask, dialogs, section, generation, plugins, onTheme, onLanguage, onChanged } = props;
+  const { api, app, ask, dialogs, section, generation, plugins, onTheme, onLanguage, onChanged, onReopen } = props;
   const [read, setRead] = useState<Pick<Stored, "info" | "settings" | "mounts"> | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [working, setWorking] = useState(false);
@@ -107,6 +112,7 @@ export function Settings(props: SettingsProps): React.JSX.Element {
           <Plugins app={app} ask={ask} dialogs={dialogs} stored={stored} manifests={plugins} onChanged={onChanged} />
         )}
         {section === "sources" && <Sources app={app} stored={stored} onChanged={onChanged} />}
+        {section === "backups" && <Backups app={app} ask={ask} stored={stored} onReopen={onReopen} />}
         {section === "advanced" && <Advanced app={app} stored={stored} plugins={plugins} />}
       </div>
     </div>

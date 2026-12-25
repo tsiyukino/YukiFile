@@ -72,6 +72,7 @@ import { fileCommands, forgetObjects, type ObjectWork } from "./objectWork.js";
 import { Palette } from "./Palette.js";
 import { placeOf, placesWith, settingsPlace, type Place } from "./places.js";
 import { archivesOf, viewsOf } from "./plugins.js";
+import { whenMade } from "./preferences/Backups.js";
 import { describe } from "./problem.js";
 import { QuickLook, type Step } from "./QuickLook.js";
 import { ReviewList, ReviewPage } from "./Review.js";
@@ -107,6 +108,10 @@ export interface AppProps {
   /** The theme setting changed; the window should follow at once. */
   readonly onTheme?: (preference: ThemePreference) => void;
   readonly onLanguage?: (language: Language) => void;
+  /** The library became another: start over, saying this. */
+  readonly onReopen?: (report: Report) => void;
+  /** What to say first. */
+  readonly greeting?: Report | undefined;
 }
 
 /** The object on the page, read again when the library changes. */
@@ -131,10 +136,10 @@ function useObject(id: ObjectId | undefined, generation: number, onFailed: (erro
   return object?.id === id ? object : undefined;
 }
 
-export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
+export function App({ onTheme, onLanguage, onReopen, greeting }: AppProps = {}): React.JSX.Element {
   const { context, problem, generation, refresh } = useLibrary(api, pluginUrl);
   const [root, setRoot] = useState<string | undefined>(undefined);
-  const [report, setReportOnly] = useState<Report | undefined>(undefined);
+  const [report, setReportOnly] = useState<Report | undefined>(greeting);
   const deeds = useDeeds(app, setReportOnly, refresh);
   /** Say something, and offer to undo it once it is known which deed it was. */
   const setReport = (next: Report | undefined): void => {
@@ -296,6 +301,17 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
     api
       .settingGet(LAYOUT)
       .then((stored) => setLayout(layoutFrom(stored)))
+      .catch(() => undefined);
+    app
+      .backupRecovered()
+      .then((at) => {
+        if (at === null) return;
+        setReport({
+          tone: "warning",
+          title: t("The library was damaged and is back from a copy"),
+          detail: t("The copy is from {when}. The damaged file was kept beside it.", { when: whenMade(at) }),
+        });
+      })
       .catch(() => undefined);
   }, []);
 
@@ -703,6 +719,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
                   onTheme={(preference) => onTheme?.(preference)}
                   onLanguage={(language) => onLanguage?.(language)}
                   onChanged={tookIn}
+                  onReopen={(done) => onReopen?.(done)}
                 />
               )}
 

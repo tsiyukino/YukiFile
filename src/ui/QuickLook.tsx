@@ -119,7 +119,7 @@ export function QuickLook({ work, steps, onSteps, onOpen }: QuickLookProps): Rea
     const next = among[here + by];
     if (here === -1 || next === undefined || step === undefined) return;
     onSteps([...steps.slice(0, -1), { ...step, key: next }]);
-    if (steps.length === 1) onScreen().find((at) => at.dataset["look"] === next)?.scrollIntoView({ block: "nearest" });
+    if (steps.length === 1) onScreen().find((at) => at.dataset["look"] === next)?.scrollIntoView?.({ block: "nearest" });
   };
   const into = (next: Step): void => onSteps([...steps, next]);
   const back = (): void => onSteps(steps.slice(0, -1));

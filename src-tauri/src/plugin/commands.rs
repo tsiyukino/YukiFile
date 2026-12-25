@@ -509,6 +509,32 @@ pub const APP_ONLY: &[Command] = &[
                  never pass through a plugin",
     },
     Command {
+        name: "backup.list",
+        effect: Effect::Read,
+        reason: "the settings page lists the copies there are to go back to",
+    },
+    Command {
+        name: "backup.take",
+        effect: Effect::Write,
+        reason: "a person is about to try something large",
+    },
+    Command {
+        name: "backup.restore",
+        effect: Effect::Write,
+        reason: "a person goes back to an earlier copy of the whole library",
+    },
+    Command {
+        name: "backup.remove",
+        effect: Effect::Write,
+        reason: "and throws away a copy that is not worth its space",
+    },
+    Command {
+        name: "backup.recovered",
+        effect: Effect::Read,
+        reason: "a library opened from a copy because its own database was \
+                 damaged has to say so",
+    },
+    Command {
         name: "library.reconcile",
         effect: Effect::Write,
         reason: "a person moved, renamed or deleted things since the last look, \

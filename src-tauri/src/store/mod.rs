@@ -1,6 +1,7 @@
 //! Storage: objects, their values, the edges between them, and the
 //! vocabularies those edges point at.
 
+pub mod backup;
 pub mod carried;
 pub mod deeds;
 pub mod edges;

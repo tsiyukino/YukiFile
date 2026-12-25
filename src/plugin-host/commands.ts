@@ -658,6 +658,17 @@ export interface NewObject {
   readonly shared?: Readonly<Record<string, string>>;
 }
 
+/** A copy of the library's database. */
+export interface Backup {
+  readonly name: string;
+  /** Milliseconds since the Unix epoch. */
+  readonly at: number;
+  readonly why: "daily" | "update" | "restore" | "asked";
+  readonly size: number;
+  /** How many things it knows of, or `null` when it cannot be read. */
+  readonly objects: number | null;
+}
+
 /** One thing somebody did to the library, as the journal kept it. */
 export interface Deed {
   readonly id: number;
@@ -821,6 +832,18 @@ export interface AppApi {
   fileOpen(path: string, member?: string | null): Promise<void>;
   /** Show where something is in the system's file manager. `""` is the root. */
   fileReveal(path: string): Promise<void>;
+  /** The copies of the library there are to go back to, newest first. */
+  backupList(): Promise<Backup[]>;
+  /** Copy the library as it is now. Kept until a person deletes it. */
+  backupTake(): Promise<Backup>;
+  /** Go back to a copy. Returns the one made of the library until now. */
+  backupRestore(name: string): Promise<Backup>;
+  backupRemove(name: string): Promise<void>;
+  /**
+   * When the copy was made that this library was opened from, if its own
+   * database was damaged. Told once.
+   */
+  backupRecovered(): Promise<number | null>;
   /** What was done to the library, newest first, starting below `before`. */
   deedList(before: number | null, limit: number): Promise<Deed[]>;
   /**
@@ -939,6 +962,11 @@ export function appApiFor(invoke: Invoke): AppApi {
       invoke(handlerName("changes.apply"), { set }) as Promise<Applied>,
     fileOpen: (path, member = null) => invoke(handlerName("file.open"), { path, member }) as Promise<void>,
     fileReveal: (path) => invoke(handlerName("file.reveal"), { path }) as Promise<void>,
+    backupList: () => invoke(handlerName("backup.list"), {}) as Promise<Backup[]>,
+    backupTake: () => invoke(handlerName("backup.take"), {}) as Promise<Backup>,
+    backupRestore: (name) => invoke(handlerName("backup.restore"), { name }) as Promise<Backup>,
+    backupRemove: (name) => invoke(handlerName("backup.remove"), { name }) as Promise<void>,
+    backupRecovered: () => invoke(handlerName("backup.recovered"), {}) as Promise<number | null>,
     deedList: (before, limit) => invoke(handlerName("deed.list"), { before, limit }) as Promise<Deed[]>,
     deedFlip: (id) => invoke(handlerName("deed.flip"), { id }) as Promise<Deed>,
     fileRename: (path, name) => invoke(handlerName("file.rename"), { path, name }) as Promise<string>,

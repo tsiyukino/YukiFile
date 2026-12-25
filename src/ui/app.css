@@ -295,6 +295,7 @@ body {
   background: none;
   color: var(--fgColor-default);
   font: inherit;
+  font-size: var(--text-body-size-medium);
   text-align: start;
   cursor: pointer;
 }

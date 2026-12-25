@@ -532,6 +532,32 @@ const PREFERENCES: Words = {
   "Opens {kinds} files with their own program": "用对应的程序打开 {kinds} 文件",
   "Automatically: {what}": "自动{what}",
   "When this library opens, and after a scan or an import.": "打开资料库时，以及扫描或导入之后运行。",
+  Daily: "每日",
+  "Before an update": "更新之前",
+  "Before going back": "恢复之前",
+  "Made by you": "手动备份",
+  "Go back to this copy?": "恢复到这份备份？",
+  "Everything recorded since {when} goes: names, tags, covers, settings. Files on disk stay as they are. The library as it is now is copied first, so you can come back.":
+    "{when} 之后记录的一切都会消失：名称、标签、封面、设置。磁盘上的文件不会变。会先备份现在的资料库，所以随时可以再回来。",
+  "Go back": "恢复",
+  "The library is as it was: {when}": "资料库已恢复到 {when}",
+  "If files were moved since, “Rescan disk” works out where they went.": "如果之后移动过文件，「重新扫描磁盘」会找到它们的新位置。",
+  "Delete this copy?": "删除这份备份？",
+  "The copy from {when} cannot be brought back. The library itself is not touched.": "{when} 的备份删除后无法找回。资料库本身不受影响。",
+  Delete: "删除",
+  Backups: "备份",
+  "What you told the library is copied once a day when it opens, and before anything large. The newest ten are kept, and one for each month before that.":
+    "你告诉资料库的一切，会在每天第一次打开时以及大的改动之前自动备份。保留最近十份，更早的每月留一份。",
+  "Back up now": "立即备份",
+  "Reading the backups": "正在读取备份",
+  "There are none yet. The first is made the next time this library opens.": "还没有备份。下次打开这个资料库时会自动做第一份。",
+  Unreadable: "无法读取",
+  "{n} things": "{n} 项",
+  "Go back to {when}": "恢复到 {when}",
+  "Go back…": "恢复…",
+  "Delete the copy from {when}": "删除 {when} 的备份",
+  "The library was damaged and is back from a copy": "资料库数据库损坏，已从备份恢复",
+  "The copy is from {when}. The damaged file was kept beside it.": "这份备份来自 {when}。损坏的文件仍保留在旁边。",
 };
 
 const DEEDS: Words = {

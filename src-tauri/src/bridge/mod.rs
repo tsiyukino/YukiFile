@@ -27,6 +27,7 @@
 //! the schema holds, and the two have separate reasons to change.
 
 pub mod arrange;
+pub mod backups;
 pub mod bulk;
 pub mod changes;
 pub mod covers;
@@ -103,6 +104,11 @@ macro_rules! register_commands {
             $crate::bridge::objects::object_path_move,
             $crate::bridge::deeds::deed_list,
             $crate::bridge::deeds::deed_flip,
+            $crate::bridge::backups::backup_list,
+            $crate::bridge::backups::backup_take,
+            $crate::bridge::backups::backup_restore,
+            $crate::bridge::backups::backup_remove,
+            $crate::bridge::backups::backup_recovered,
             $crate::bridge::files::file_open,
             $crate::bridge::files::file_reveal,
             $crate::bridge::files::file_rename,

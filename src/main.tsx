@@ -36,6 +36,7 @@ import "./ui/preferences/plugins.css";
 
 import { language, languageFor, setLanguage, type Language } from "./i18n/index.js";
 import { api, App } from "./ui/App.js";
+import type { Report } from "./ui/command.js";
 import { offerKit } from "./ui/kit.js";
 import { LANGUAGE } from "./ui/preferences/General.js";
 import { modeFor, parsePreference, THEME, useColorMode, type ThemePreference } from "./ui/theme.js";
@@ -57,6 +58,11 @@ function Root(): React.JSX.Element {
     setSpoken(next);
   };
 
+  // Going back to a backup makes this another library, settings and all. The
+  // whole page starts over, as it would if the application had.
+  const [opened, setOpened] = useState<{ readonly times: number; readonly greeting?: Report }>({ times: 0 });
+  const reopen = (greeting: Report): void => setOpened(({ times }) => ({ times: times + 1, greeting }));
+
   // The stored choices, read once. Until they arrive the window follows the
   // OS, which is the default anyway; the settings page changes them live.
   useEffect(() => {
@@ -68,7 +74,7 @@ function Root(): React.JSX.Element {
       .settingGet(LANGUAGE)
       .then((stored) => speak(languageFor(stored, navigator.languages)))
       .catch(() => undefined);
-  }, []);
+  }, [opened]);
 
   useEffect(() => {
     document.documentElement.lang = spoken;
@@ -91,7 +97,13 @@ function Root(): React.JSX.Element {
     <StrictMode>
       <ThemeProvider colorMode={mode}>
         <BaseStyles>
-          <App onTheme={setPreference} onLanguage={speak} />
+          <App
+            key={opened.times}
+            greeting={opened.greeting}
+            onTheme={setPreference}
+            onLanguage={speak}
+            onReopen={reopen}
+          />
         </BaseStyles>
       </ThemeProvider>
     </StrictMode>
