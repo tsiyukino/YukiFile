@@ -6,9 +6,10 @@
   "contributes": {
     "properties": ["vrchat", "booth"],
     "shared": ["title", "price", "url", "vendor", "cover"],
-    "vocabularies": ["avatar"],
+    "vocabularies": ["avatar", "look"],
     "links": {
-      "avatar": ["owned", "supports", "base"]
+      "avatar": ["owned", "supports", "base"],
+      "look": ["worn"]
     },
     "forms": {
       "vrchat": "./form",
@@ -55,6 +56,8 @@
   },
   "labels": {
     "en": {
+      "worn look": "Looks",
+      "look": "Looks",
       "projects": "Unity projects",
       "vrchat": "VRChat",
       "booth": "Booth",
@@ -67,6 +70,21 @@
       "FaceTracking": "Face tracking"
     },
     "zh-CN": {
+      "look": "搭配",
+      "worn look": "搭配",
+      "A new look": "新搭配",
+      "Import again": "再次导入",
+      "Imported": "已导入",
+      "In project": "工程",
+      "Keep as a look": "存成一套搭配",
+      "Look {n}": "搭配 {n}",
+      "Looks": "搭配",
+      "Never mind": "算了",
+      "Not imported": "未导入",
+      "Tick what goes together to keep it as a look.": "勾选要一起穿的，可以存成一套搭配。",
+      "What to call the look": "搭配的名字",
+      "{n} of {of} imported": "已导入 {n} 件，共 {of} 件",
+      "{n} things": "{n} 件",
       "projects": "Unity 工程",
       "Folder of Unity projects": "Unity 工程所在的文件夹",
       "For projects Unity Hub does not list, such as those made with ALCOM or the Creator Companion. Projects are read and never changed.": "用来找 Unity Hub 没有列出的工程，例如用 ALCOM 或 Creator Companion 创建的。只读取，从不修改工程。",

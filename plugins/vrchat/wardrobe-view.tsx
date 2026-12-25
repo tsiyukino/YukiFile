@@ -9,21 +9,23 @@ import { PersonIcon } from "@primer/octicons-react";
 import { useState } from "react";
 
 import { label, t, tn } from "../../src/i18n/index.js";
-import type { Summary } from "../../src/plugin-host/commands.js";
+import type { ObjectId, Summary } from "../../src/plugin-host/commands.js";
 import type { ViewProps } from "../../src/plugin-host/panel.js";
 import { ui } from "../../src/ui/kit.js";
+import { type Look, looksFor, looksOf } from "./looks.js";
+import { LookMaker, Looks } from "./looks-parts.js";
 import { Shelf, Shelves, summariesOf, useRead } from "./parts.js";
 import { AVATARS } from "./roster.js";
 import { type Slot, slotsOf } from "./wardrobe.js";
 
 const { Blankslate, Button, CardGrid, InlineMessage, PageHead, Picture, Spinner } = ui;
 
-export default function Wardrobe({ api, generation, onOpen, onShow }: ViewProps): React.JSX.Element {
+export default function Wardrobe({ api, press, generation, onOpen, onShow, onChanged }: ViewProps): React.JSX.Element {
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const { value, problem } = useRead(async () => {
-    const slots = await slotsOf(api);
+    const [slots, looks] = await Promise.all([slotsOf(api), looksOf(api)]);
     const bases = await summariesOf(api, slots.flatMap((slot) => slot.base ?? []));
-    return { slots, faces: new Map(bases.map((base) => [base.id, base.cover ?? null])) };
+    return { slots, looks, faces: new Map(bases.map((base) => [base.id, base.cover ?? null])) };
   }, [api, generation]);
 
   if (problem) return <InlineMessage variant="critical">{problem}</InlineMessage>;
@@ -49,7 +51,17 @@ export default function Wardrobe({ api, generation, onOpen, onShow }: ViewProps)
           </li>
         ))}
       </ul>
-      <Clothes key={slot.id} api={api} generation={generation} slot={slot} onOpen={onOpen} onShow={onShow} />
+      <Clothes
+        key={slot.id}
+        api={api}
+        press={press}
+        generation={generation}
+        slot={slot}
+        looks={looksFor(slot, value.looks, value.slots)}
+        onOpen={onOpen}
+        onShow={onShow}
+        onChanged={onChanged}
+      />
     </div>
   );
 }
@@ -70,7 +82,23 @@ function NoAvatars(): React.JSX.Element {
   );
 }
 
-function Clothes({ api, generation, slot, onOpen, onShow }: Pick<ViewProps, "api" | "generation" | "onOpen" | "onShow"> & { readonly slot: Slot }): React.JSX.Element {
+function Clothes({
+  api,
+  press,
+  generation,
+  slot,
+  looks,
+  onOpen,
+  onShow,
+  onChanged,
+}: ViewProps & { readonly slot: Slot; readonly looks: readonly Look[] }): React.JSX.Element {
+  const [picked, setPicked] = useState<ReadonlySet<ObjectId>>(new Set());
+  const toggle = ({ id }: Summary): void =>
+    setPicked((held) => {
+      const next = new Set(held);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const { value, problem } = useRead(
     async () => ({ onDisk: await summariesOf(api, slot.onDisk), listed: await summariesOf(api, slot.listed) }),
     [api, generation, slot],
@@ -89,11 +117,28 @@ function Clothes({ api, generation, slot, onOpen, onShow }: Pick<ViewProps, "api
       </PageHead>
       {problem && <InlineMessage variant="critical">{problem}</InlineMessage>}
       {!value && !problem && <Spinner aria-label={t("Reading the wardrobe")} />}
-      {value && <Shelves api={api} rows={value.onDisk} onChoose={choose} />}
+      {looks.length > 0 && <Looks api={api} press={press} generation={generation} looks={looks} slot={slot} onOpen={onOpen} onShow={onShow} />}
+      {value && value.onDisk.length > 1 && looks.length === 0 && picked.size === 0 && (
+        <p className="vrc-quiet">{t("Tick what goes together to keep it as a look.")}</p>
+      )}
+      {value && <Shelves api={api} rows={value.onDisk} onChoose={choose} selected={picked} onToggle={toggle} />}
       {value && value.listed.length > 0 && (
         <Shelf name={t("The shop says these fit, but there is no file for it here")} count={value.listed.length}>
           <CardGrid api={api} rows={value.listed} size="small" onChoose={choose} />
         </Shelf>
+      )}
+      {picked.size > 0 && (
+        <LookMaker
+          api={api}
+          items={(value?.onDisk ?? []).filter(({ id }) => picked.has(id))}
+          base={base}
+          taken={looks}
+          onClear={() => setPicked(new Set())}
+          onDone={() => {
+            setPicked(new Set());
+            onChanged();
+          }}
+        />
       )}
     </section>
   );

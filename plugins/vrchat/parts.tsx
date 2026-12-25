@@ -63,16 +63,21 @@ export function Shelves({
   api,
   rows,
   onChoose,
+  selected,
+  onToggle,
 }: {
   readonly api: Api;
   readonly rows: readonly Summary[];
   readonly onChoose: (row: Summary) => void;
+  /** Products picked out, where picking is offered. */
+  readonly selected?: ReadonlySet<ObjectId> | undefined;
+  readonly onToggle?: ((row: Summary) => void) | undefined;
 }): React.JSX.Element {
   return (
     <>
       {shelvesOf(rows).map(({ category, rows: held }) => (
         <Shelf key={category} name={category === "" ? t("Not sorted yet") : label(category)} count={held.length}>
-          <CardGrid api={api} rows={held} size="small" onChoose={onChoose} />
+          <CardGrid api={api} rows={held} size="small" onChoose={onChoose} selected={selected} onToggle={onToggle} />
         </Shelf>
       ))}
     </>

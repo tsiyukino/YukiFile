@@ -51,7 +51,8 @@ describe("an avatar's slot", () => {
 
 function show(over: Partial<Api> = {}) {
   const api = {
-    termDetails: async () => Object.keys(pointers).map((id) => ({ id, label: id, aliases: [], uses: pointers[id]?.length ?? 0 })),
+    termDetails: async (vocab: string) =>
+      vocab === "avatar" ? Object.keys(pointers).map((id) => ({ id, label: id, aliases: [], uses: pointers[id]?.length ?? 0 })) : [],
     termObjects: async (_vocab: string, term: string) => pointers[term] ?? [],
     objectSummaries: async (ids: readonly string[]) => rows.filter((summary) => ids.includes(summary.id)),
     ...over,
