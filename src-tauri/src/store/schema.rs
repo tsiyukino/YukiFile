@@ -26,6 +26,7 @@ const MIGRATIONS: &[Migration] = &[
     Migration { version: 4, sql: V4 },
     Migration { version: 5, sql: V5 },
     Migration { version: 6, sql: V6 },
+    Migration { version: 7, sql: V7 },
 ];
 
 /// The version this build expects.
@@ -380,6 +381,7 @@ mod tests {
                 "aliases",
                 "changes",
                 "changesets",
+                "deeds",
                 "edges",
                 "history",
                 "mounts",
@@ -1288,5 +1290,22 @@ const V5: &str = r#"
 CREATE TABLE settings (
     key   TEXT NOT NULL PRIMARY KEY,
     value TEXT NOT NULL
+) STRICT;
+"#;
+
+/// What a person did, so that it can be undone. See `store::deeds`.
+///
+/// `rows` is null when a deed changed too much to keep: it is still listed.
+/// `joins` is what lets a run of small imports be one deed.
+const V7: &str = r#"
+CREATE TABLE deeds (
+    id      INTEGER PRIMARY KEY,
+    at      INTEGER NOT NULL,
+    kind    TEXT    NOT NULL,
+    detail  TEXT    NOT NULL,
+    steps   TEXT    NOT NULL,
+    rows    TEXT,
+    undone  INTEGER,
+    joins   TEXT
 ) STRICT;
 "#;

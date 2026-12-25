@@ -4,7 +4,6 @@ mod common;
 
 use std::fs;
 use std::io::Write;
-use std::path::Path;
 
 use common::Place;
 use yukifile::bridge::commands::object_get_in;
@@ -12,11 +11,6 @@ use yukifile::bridge::files::*;
 use yukifile::bridge::objects::{object_edge_add_in, TargetAt};
 use yukifile::bridge::BridgeError;
 use yukifile::files::transfer::Take;
-
-/// A recycle bin for tests: the real one belongs to whoever runs them.
-fn shred(path: &Path) -> std::io::Result<()> {
-    if path.is_dir() { fs::remove_dir_all(path) } else { fs::remove_file(path) }
-}
 
 #[test]
 fn renaming_a_folder_takes_the_objects_inside_it_along() {
@@ -66,7 +60,7 @@ fn nothing_reaches_outside_the_library_or_into_its_own_data() {
 
     for path in ["../outside/theirs.txt", "..", ".", "", ".yukifile", ".yukifile/library.db", ".YUKIFILE/library.db"] {
         assert!(file_rename_in(&place.library, path, "mine").is_err(), "renamed {path:?}");
-        assert!(file_recycle_in(&place.library, &[path.to_string()], true, shred).is_err(), "recycled {path:?}");
+        assert!(file_recycle_in(&place.library, &[path.to_string()], true).is_err(), "recycled {path:?}");
     }
     for into in ["../outside", ".yukifile"] {
         assert!(file_move_in(&place.library, &["a.zip".into()], into).is_err(), "moved into {into:?}");
@@ -116,7 +110,6 @@ fn recycling_forgets_only_what_has_nothing_left() {
         &place.library,
         &["gone.zip".into(), "pair.zip".into(), "group".into()],
         true,
-        shred,
     )
     .expect("recycle");
 
@@ -132,8 +125,8 @@ fn recycling_can_keep_what_was_written_about_a_thing() {
     place.file("a/one.zip", b"a");
     let object = place.object(&["a/one.zip"]);
 
-    // The folder and something in it: the second is already gone by its turn.
-    let view = file_recycle_in(&place.library, &["a".into(), "a/one.zip".into()], false, shred).expect("recycle");
+    // The folder and something in it: the second goes with the first.
+    let view = file_recycle_in(&place.library, &["a".into(), "a/one.zip".into()], false).expect("recycle");
 
     assert_eq!(view, RecycleView { recycled: 1, forgotten: 0 });
     assert!(object_get_in(&place.library, object).is_ok());
@@ -143,15 +136,16 @@ fn recycling_can_keep_what_was_written_about_a_thing() {
 #[test]
 fn what_the_bin_refuses_stays_in_the_library() {
     let place = Place::new();
-    place.file("a.zip", b"a");
+    place.file("a.zip", b"a").file("stuck.zip", b"b");
     let object = place.object(&["a.zip"]);
-    let full = |_: &Path| Err(std::io::Error::other("the bin is full"));
 
+    // The first went, and comes back when the second will not go.
     assert!(matches!(
-        file_recycle_in(&place.library, &["a.zip".into()], true, full),
+        file_recycle_in(&place.library, &["a.zip".into(), "stuck.zip".into()], true),
         Err(BridgeError::NotChanged(_))
     ));
     assert_eq!(place.paths_of(object), ["a.zip"]);
+    assert!(place.has("a.zip") && place.has("stuck.zip"));
 }
 
 #[test]
@@ -162,17 +156,17 @@ fn things_come_in_from_outside_and_not_from_inside() {
     fs::write(&theirs, b"new").expect("write");
     let from = [theirs.display().to_string()];
 
-    let copied = file_bring_in(&place.library, &from, "inbox", Take::Copy, shred).expect("copy");
+    let copied = file_bring_in(&place.library, &from, "inbox", Take::Copy).expect("copy");
     assert_eq!(copied, ["inbox/pack (2).zip"]);
     assert!(theirs.exists());
 
-    let moved = file_bring_in(&place.library, &from, "", Take::Move, shred).expect("move");
+    let moved = file_bring_in(&place.library, &from, "", Take::Move).expect("move");
     assert_eq!(moved, ["pack.zip"]);
     assert!(!theirs.exists());
 
     let inside = [place.root().join("pack.zip").display().to_string()];
     assert!(matches!(
-        file_bring_in(&place.library, &inside, "inbox", Take::Copy, shred),
+        file_bring_in(&place.library, &inside, "inbox", Take::Copy),
         Err(BridgeError::BadRequest(_))
     ));
 }

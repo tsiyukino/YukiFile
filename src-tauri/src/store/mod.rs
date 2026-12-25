@@ -2,6 +2,7 @@
 //! vocabularies those edges point at.
 
 pub mod carried;
+pub mod deeds;
 pub mod edges;
 pub mod filing;
 pub mod flatten;

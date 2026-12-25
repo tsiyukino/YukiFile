@@ -244,6 +244,16 @@ pub const APP_ONLY: &[Command] = &[
         reason: "showing where a thing is, in the system's own file manager",
     },
     Command {
+        name: "deed.list",
+        effect: Effect::Read,
+        reason: "a person looks back over what was done to the library",
+    },
+    Command {
+        name: "deed.flip",
+        effect: Effect::Write,
+        reason: "and undoes it, or does it again",
+    },
+    Command {
         name: "file.rename",
         effect: Effect::Write,
         reason: "a person renames a file where the library can follow it",
@@ -252,6 +262,11 @@ pub const APP_ONLY: &[Command] = &[
         name: "file.move",
         effect: Effect::Write,
         reason: "and moves it, keeping what was written about it",
+    },
+    Command {
+        name: "file.arrange",
+        effect: Effect::Write,
+        reason: "many files go where a pattern puts them, all of them or none",
     },
     Command {
         name: "folder.create",

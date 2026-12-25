@@ -26,10 +26,12 @@
 //! the bridge's benefit, because the shape a plugin is told is not the shape
 //! the schema holds, and the two have separate reasons to change.
 
+pub mod arrange;
 pub mod bulk;
 pub mod changes;
 pub mod covers;
 pub mod commands;
+pub mod deeds;
 pub mod objects;
 pub mod plugins;
 pub mod query;
@@ -94,11 +96,14 @@ macro_rules! register_commands {
             $crate::bridge::objects::object_path_add,
             $crate::bridge::objects::object_path_remove,
             $crate::bridge::objects::object_path_move,
+            $crate::bridge::deeds::deed_list,
+            $crate::bridge::deeds::deed_flip,
             $crate::bridge::files::file_open,
             $crate::bridge::files::file_reveal,
             $crate::bridge::files::file_rename,
             $crate::bridge::files::file_move,
             $crate::bridge::files::folder_create,
+            $crate::bridge::arrange::file_arrange,
             $crate::bridge::files::file_bring,
             $crate::bridge::files::file_recycle,
             $crate::bridge::files::file_duplicates,

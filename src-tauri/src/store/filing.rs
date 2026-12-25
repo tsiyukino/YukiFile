@@ -20,31 +20,31 @@ pub const CONTAINS: &str = "contains";
 /// `from`. Call it once the locations have moved, all of them: when a folder
 /// and its files move together, each looks for the other at its new place.
 pub fn refile(connection: &Connection, from: &str, to: &str) -> rusqlite::Result<()> {
-    let (old, new) = (folder_of(from), folder_of(to));
-    if old == new {
+    if folder_of(from) == folder_of(to) {
         return Ok(());
     }
-    let Some(moved) = paths::object_at(connection, to)? else { return Ok(()) };
-    if let Some(old) = old {
-        leave(connection, old, moved)?;
-    }
-    if let Some(new) = new {
-        enter(connection, new, moved)?;
-    }
-    Ok(())
-}
-
-fn leave(connection: &Connection, folder: &str, moved: i64) -> rusqlite::Result<()> {
-    match paths::object_at(connection, folder)? {
-        Some(holder) => edges::remove(connection, holder, CONTAINS, &Target::Object(moved)),
+    match paths::object_at(connection, to)? {
+        Some(moved) => hand_over(connection, moved, holder(connection, from)?, holder(connection, to)?),
         None => Ok(()),
     }
 }
 
-fn enter(connection: &Connection, folder: &str, moved: i64) -> rusqlite::Result<()> {
-    match paths::object_at(connection, folder)? {
+/// The object whose folder a path is in.
+pub fn holder(connection: &Connection, path: &str) -> rusqlite::Result<Option<i64>> {
+    folder_of(path).map_or(Ok(None), |folder| paths::object_at(connection, folder))
+}
+
+/// Let one object go and have another hold it.
+pub fn hand_over(connection: &Connection, moved: i64, from: Option<i64>, to: Option<i64>) -> rusqlite::Result<()> {
+    if from == to {
+        return Ok(());
+    }
+    if let Some(from) = from {
+        edges::remove(connection, from, CONTAINS, &Target::Object(moved))?;
+    }
+    match to {
         // An object spanning a folder and what is in it does not hold itself.
-        Some(holder) if holder != moved => edges::add(connection, holder, CONTAINS, &Target::Object(moved)),
+        Some(to) if to != moved => edges::add(connection, to, CONTAINS, &Target::Object(moved)),
         _ => Ok(()),
     }
 }

@@ -44,7 +44,7 @@ pub fn library_import_file_in(
 ) -> Result<ProposalView, BridgeError> {
     let text = std::fs::read_to_string(from).map_err(|error| BridgeError::from_io(error, &from.display().to_string()))?;
     let label = from.file_name().and_then(|n| n.to_str()).unwrap_or("a file").to_string();
-    import_propose_in_with(library, registry, label, text)
+    import_propose_in_with(library, registry, "library.import.file", label, text)
 }
 
 #[tauri::command]

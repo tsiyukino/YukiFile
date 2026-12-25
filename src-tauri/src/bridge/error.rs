@@ -77,6 +77,9 @@ pub enum BridgeError {
     /// Apart from `Unreadable` because the person asked for a change and has
     /// to be told it did not happen, not that something could not be read.
     NotChanged(String),
+    /// Undoing something would lose what was changed after it. Names the later
+    /// deed when it is known, since undoing that one first is the way on.
+    ChangedSince(Option<i64>),
 }
 
 impl fmt::Display for BridgeError {
@@ -90,6 +93,7 @@ impl fmt::Display for BridgeError {
                 write!(f, "another object is already at {path:?}")
             }
             Self::NotChanged(reason) => write!(f, "nothing was changed: {reason}"),
+            Self::ChangedSince(_) => write!(f, "what it touched was changed since"),
             Self::Unreadable(path) => write!(f, "cannot read {path:?}"),
             Self::NotAnArchive(reason) => write!(f, "not a readable archive: {reason}"),
             Self::NoSuchObject(id) => write!(f, "no object {id:?} in this library"),
