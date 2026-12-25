@@ -509,6 +509,17 @@ pub const APP_ONLY: &[Command] = &[
                  never pass through a plugin",
     },
     Command {
+        name: "inbox.list",
+        effect: Effect::Read,
+        reason: "a person picks from what they downloaded; the folder is \
+                 outside the library, where no plugin may look",
+    },
+    Command {
+        name: "inbox.held",
+        effect: Effect::Read,
+        reason: "and sees which of it the library has already",
+    },
+    Command {
         name: "backup.list",
         effect: Effect::Read,
         reason: "the settings page lists the copies there are to go back to",

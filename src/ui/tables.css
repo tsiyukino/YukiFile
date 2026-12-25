@@ -241,3 +241,73 @@
 .yk-finding-text > .yk-muted {
   font-size: var(--text-body-size-small);
 }
+
+/* --- what was downloaded -------------------------------------------------- */
+
+.yk-inbox {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-default);
+  list-style: none;
+}
+
+.yk-inbox li + li {
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.yk-inbox-row {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  padding: var(--base-size-8) var(--base-size-16);
+  cursor: pointer;
+}
+
+.yk-inbox-row:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+.yk-inbox-row[data-picked] {
+  background: var(--bgColor-accent-muted);
+}
+
+.yk-inbox-row input {
+  accent-color: var(--bgColor-accent-emphasis);
+}
+
+.yk-inbox-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yk-inbox-name > .yk-muted {
+  font-size: var(--text-body-size-small);
+}
+
+.yk-inbox-bar {
+  position: sticky;
+  bottom: var(--base-size-16);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--base-size-12);
+  margin-top: var(--base-size-16);
+  padding: var(--base-size-12) var(--base-size-16);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--overlay-bgColor);
+  box-shadow: var(--shadow-floating-small);
+}
+
+.yk-inbox-go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  margin-left: auto;
+}

@@ -10,10 +10,11 @@
 import { EyeIcon, FileZipIcon } from "@primer/octicons-react";
 
 import { t, tn } from "../i18n/index.js";
-import type { AppApi } from "../plugin-host/commands.js";
+import type { AppApi, Download } from "../plugin-host/commands.js";
 import { nameOf } from "./add.js";
 import type { Ask } from "./ask.js";
 import type { Command, Report } from "./command.js";
+import type { Habits } from "./downloads.js";
 import { describe } from "./problem.js";
 
 export interface FileWork {
@@ -147,6 +148,30 @@ export function recycleFiles(work: FileWork, paths: readonly string[], { body, b
     await before?.();
     const { recycled } = await work.app.fileRecycle(paths, true);
     return tn(recycled, "1 item moved to the recycle bin", "{n} items moved to the recycle bin");
+  });
+}
+
+/**
+ * Bring downloads in the way a person likes it, archives and all.
+ *
+ * Several deeds, each listed on its own; the report offers to undo the last.
+ */
+export async function bringDownloads(work: FileWork, items: readonly Download[], habits: Habits): Promise<boolean> {
+  const { into, copy, archives, then } = habits;
+  const folder = into === "" ? t("the library root") : into;
+  return attempt(work, "file.bring", t("Not everything was brought in"), async () => {
+    const landed = await work.app.fileBring(items.map((item) => item.path), into, copy ? "copy" : "move");
+    const packed = archives === "keep" ? [] : landed.filter((path) => isArchive(work, path));
+    // An archive is said to be one thing before it is two places, or it and
+    // the folder that comes out would each become an entry of their own.
+    const recorded = then === "entry" ? landed : archives === "unpack" ? packed : [];
+    for (const path of recorded) {
+      await work.app.objectCreate({ paths: [{ path, kind: items[landed.indexOf(path)]?.kind ?? "file" }] });
+    }
+    const failed = packed.length > 0 ? (await work.app.archiveUnpack(packed, archives === "swap")).failed : [];
+    const title = tn(landed.length, "1 item brought into {folder}", "{n} items brought into {folder}", { folder });
+    if (failed.length === 0) return title;
+    throw new Error(failed.map(([path, why]) => `${nameOf(path)}: ${describe(why)}`).join("\n"));
   });
 }
 

@@ -59,6 +59,7 @@ import { Files } from "./Files.js";
 import { bringFiles, isArchive, moveFiles, recycleFiles, unpackFiles } from "./fileWork.js";
 import { FilterSidebar } from "./FilterSidebar.js";
 import { facetsOf, filterFor, NOTHING, onlyField, onlyTerm, showing, withText, type Narrowing } from "./filters.js";
+import { Inbox } from "./Inbox.js";
 import { dialogs, invoke, onFilesDropped, pluginUrl } from "./invoke.js";
 import { Guard } from "./Guard.js";
 import { LibrarySwitcher } from "./LibrarySwitcher.js";
@@ -614,6 +615,10 @@ export function App({ onTheme, onLanguage, onReopen, greeting }: AppProps = {}):
                     />
                   )}
                 </>
+              )}
+
+              {place === "inbox" && (
+                <Inbox work={{ ...work, onChanged: tookIn }} dialogs={dialogs} generation={generation} scans={libraryWork.offers} />
               )}
 
               {place === "files" &&

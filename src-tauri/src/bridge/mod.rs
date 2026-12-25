@@ -33,6 +33,7 @@ pub mod changes;
 pub mod covers;
 pub mod commands;
 pub mod deeds;
+pub mod inbox;
 pub mod look;
 pub mod objects;
 pub mod plugins;
@@ -104,6 +105,8 @@ macro_rules! register_commands {
             $crate::bridge::objects::object_path_move,
             $crate::bridge::deeds::deed_list,
             $crate::bridge::deeds::deed_flip,
+            $crate::bridge::inbox::inbox_list,
+            $crate::bridge::inbox::inbox_held,
             $crate::bridge::backups::backup_list,
             $crate::bridge::backups::backup_take,
             $crate::bridge::backups::backup_restore,

@@ -658,6 +658,26 @@ export interface NewObject {
   readonly shared?: Readonly<Record<string, string>>;
 }
 
+/** Something in the folder downloads land in. */
+export interface Download {
+  readonly name: string;
+  /** Absolute, as `fileBring` wants it. */
+  readonly path: string;
+  readonly kind: "file" | "folder";
+  readonly size: number | null;
+  /** Milliseconds since the Unix epoch. */
+  readonly at: number | null;
+}
+
+export interface Inbox {
+  /** `null` when the system has no such folder and nobody named one. */
+  readonly folder: string | null;
+  /** False when it could not be read. */
+  readonly there: boolean;
+  /** Newest first. */
+  readonly items: readonly Download[];
+}
+
 /** A copy of the library's database. */
 export interface Backup {
   readonly name: string;
@@ -832,6 +852,10 @@ export interface AppApi {
   fileOpen(path: string, member?: string | null): Promise<void>;
   /** Show where something is in the system's file manager. `""` is the root. */
   fileReveal(path: string): Promise<void>;
+  /** What is in the folder downloads land in: the setting `inbox`, or the system's. */
+  inboxList(): Promise<Inbox>;
+  /** Where in the library each of these downloads already is, if it is. */
+  inboxHeld(names: readonly string[]): Promise<(string | null)[]>;
   /** The copies of the library there are to go back to, newest first. */
   backupList(): Promise<Backup[]>;
   /** Copy the library as it is now. Kept until a person deletes it. */
@@ -962,6 +986,8 @@ export function appApiFor(invoke: Invoke): AppApi {
       invoke(handlerName("changes.apply"), { set }) as Promise<Applied>,
     fileOpen: (path, member = null) => invoke(handlerName("file.open"), { path, member }) as Promise<void>,
     fileReveal: (path) => invoke(handlerName("file.reveal"), { path }) as Promise<void>,
+    inboxList: () => invoke(handlerName("inbox.list"), {}) as Promise<Inbox>,
+    inboxHeld: (names) => invoke(handlerName("inbox.held"), { names }) as Promise<(string | null)[]>,
     backupList: () => invoke(handlerName("backup.list"), {}) as Promise<Backup[]>,
     backupTake: () => invoke(handlerName("backup.take"), {}) as Promise<Backup>,
     backupRestore: (name) => invoke(handlerName("backup.restore"), { name }) as Promise<Backup>,

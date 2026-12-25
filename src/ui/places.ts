@@ -12,6 +12,7 @@ import {
   GearIcon,
   HistoryIcon,
   ImageIcon,
+  InboxIcon,
   TagIcon,
   ToolsIcon,
   type Icon,
@@ -20,7 +21,7 @@ import {
 import { label, t } from "../i18n/index.js";
 import type { PluginView } from "./plugins.js";
 
-export type Place = "library" | "files" | "names" | "review" | "activity" | "tidy" | "settings" | `view:${string}`;
+export type Place = "library" | "inbox" | "files" | "names" | "review" | "activity" | "tidy" | "settings" | `view:${string}`;
 
 export interface PlaceRow {
   readonly place: Place;
@@ -38,6 +39,7 @@ export function placesWith(views: readonly PluginView[]): PlaceRow[] {
   return [
     { place: "library", label: t("Library"), icon: ImageIcon },
     ...views.map((view) => ({ place: placeOf(view), label: label(view.title), icon: AppsIcon })),
+    { place: "inbox", label: t("New downloads"), icon: InboxIcon },
     { place: "files", label: t("Files"), icon: FileDirectoryIcon },
     { place: "names", label: t("Tags and names"), icon: TagIcon },
     { place: "review", label: t("Review"), icon: CheckCircleIcon },

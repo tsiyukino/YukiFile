@@ -8,7 +8,9 @@ use std::io::Write;
 use common::Place;
 use yukifile::bridge::commands::object_get_in;
 use yukifile::bridge::files::*;
+use yukifile::bridge::inbox::{self, inbox_held_in, inbox_list_in};
 use yukifile::bridge::objects::{object_edge_add_in, TargetAt};
+use yukifile::bridge::settings::setting_set_in;
 use yukifile::bridge::BridgeError;
 use yukifile::files::transfer::Take;
 
@@ -201,4 +203,35 @@ fn a_member_is_opened_as_a_copy_under_its_own_name() {
     assert_eq!(loose, place.root().join("a.zip"));
     assert!(openable(&place.library, "a.zip", Some("../../up"), &under).is_err());
     assert!(openable(&place.library, "../outside", None, &under).is_err());
+}
+
+#[test]
+fn the_inbox_lists_what_was_downloaded_and_says_what_is_here_already() {
+    let place = Place::new();
+    place.file("Clothing/dress.zip", b"the dress").file("Clothing/other.zip", b"different");
+    fs::write(place.outside.join("dress (1).zip"), b"the dress").expect("write");
+    fs::write(place.outside.join("hat.zip"), b"a new hat").expect("write");
+    fs::write(place.outside.join(".hidden"), b"x").expect("write");
+    fs::create_dir(place.outside.join("unpacked")).expect("folder");
+
+    let inbox = inbox_list_in(&place.library, Some(place.outside.clone())).expect("list");
+    let mut names: Vec<&str> = inbox.items.iter().map(|item| item.name.as_str()).collect();
+    names.sort_unstable();
+    assert!(inbox.there);
+    assert_eq!(names, ["dress (1).zip", "hat.zip", "unpacked"]);
+
+    let asked = ["dress (1).zip", "hat.zip", "unpacked", "gone.zip", "../dress (1).zip"].map(String::from);
+    let held = inbox_held_in(&place.library, Some(place.outside.clone()), &asked).expect("held");
+    assert_eq!(held[0].as_deref(), Some("Clothing/dress.zip"), "the same bytes under another name");
+    assert_eq!(held[1..4], [None, None, None]);
+}
+
+#[test]
+fn the_inbox_is_the_folder_a_person_named_and_an_unplugged_one_is_said_to_be_gone() {
+    let place = Place::new();
+    let away = place.outside.join("not plugged in");
+    setting_set_in(&place.library, inbox::SETTING, &away.to_string_lossy()).expect("set");
+    let inbox = inbox_list_in(&place.library, Some(place.outside.clone())).expect("list");
+    assert!(!inbox.there && inbox.items.is_empty());
+    assert!(inbox.folder.expect("named").ends_with("not plugged in"));
 }
