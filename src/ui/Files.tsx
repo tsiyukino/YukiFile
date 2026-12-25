@@ -35,8 +35,9 @@ import type { ArrangeMode } from "./Arrange.js";
 import { menuAt, type Command, type Point } from "./command.js";
 import type { Dialogs } from "./desktop.js";
 import { pathOf, rowsFor, showing, type DiskRow } from "./disk.js";
-import { bringFiles, moveFiles, newFolder, openFile, recycleFiles, renameFile, revealFile, unpackCommands, type FileWork } from "./fileWork.js";
+import { bringFiles, moveFiles, newFolder, openFile, recycleFiles, renameFile, revealFile, lookCommands, unpackCommands, type FileWork } from "./fileWork.js";
 import { CommandMenu, ContextMenu } from "./Menu.js";
+import { keyOf } from "./look.js";
 import { PageHead } from "./PageHead.js";
 import { describe } from "./problem.js";
 import { Trail } from "./Trail.js";
@@ -252,6 +253,7 @@ function rowCommands(
     ...(row.kind === "folder"
       ? [{ key: "enter", group: "open", label: t("Open folder"), icon: FileDirectoryFillIcon, run: () => onChoose(row) }]
       : [{ key: "open", group: "open", label: t("Open file"), icon: LinkExternalIcon, run: () => void openFile(work, path) }]),
+    ...lookCommands(work, keyOf({ of: row.kind, path })),
     { key: "reveal", group: "open", label: t("Show in file manager"), icon: FileSymlinkFileIcon, run: () => void revealFile(work, path) },
     row.known
       ? { key: "page", group: "library", label: t("Open its page"), icon: InfoIcon, run: () => onPage(row) }
@@ -284,7 +286,7 @@ function Row({
   readonly onMenu: (at: Point) => void;
 }): React.JSX.Element {
   return (
-    <tr data-selected={picked ? "true" : undefined} onClick={onChoose} onContextMenu={menuAt(onMenu)}>
+    <tr data-selected={picked ? "true" : undefined} data-look={keyOf({ of: row.kind, path: row.path })} onClick={onChoose} onContextMenu={menuAt(onMenu)}>
       <td className="yk-table-check" onClick={(event) => event.stopPropagation()}>
         <input type="checkbox" checked={picked} aria-label={t("Select {name}", { name: row.name })} onChange={onPick} />
       </td>
@@ -293,7 +295,7 @@ function Row({
           <span className={row.kind === "folder" ? "yk-file-icon yk-file-folder" : "yk-file-icon"}>
             {row.kind === "folder" ? <FileDirectoryFillIcon /> : <FileIcon />}
           </span>
-          <button type="button" className="yk-table-title">
+          <button type="button" className="yk-table-title" data-look-by="">
             {row.name}
           </button>
         </div>

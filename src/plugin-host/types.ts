@@ -94,6 +94,15 @@ export interface Contributes {
   /** Property to the full-screen viewer module. */
   readonly viewers?: Readonly<Record<string, string>>;
 
+  /**
+   * Extension to the module that draws one file of that kind, on its own.
+   *
+   * A viewer belongs to an object and is keyed by what the object is. This is
+   * asked about a file, which may be no object at all, or be inside an
+   * archive.
+   */
+  readonly previews?: Readonly<Record<string, string>>;
+
   /** Pages of the plugin's own, by title, listed in the sidebar. */
   readonly views?: Readonly<Record<string, string>>;
 

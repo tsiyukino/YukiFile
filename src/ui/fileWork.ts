@@ -7,7 +7,7 @@
  * starts one has anywhere better to put it.
  */
 
-import { FileZipIcon } from "@primer/octicons-react";
+import { EyeIcon, FileZipIcon } from "@primer/octicons-react";
 
 import { t, tn } from "../i18n/index.js";
 import type { AppApi } from "../plugin-host/commands.js";
@@ -24,6 +24,14 @@ export interface FileWork {
   readonly onChanged: () => void;
   /** Extensions that are archives, by the plugins' word. */
   readonly archives: readonly string[];
+  /** Look at something without going to it, by its `data-look`. */
+  readonly look?: ((key: string) => void) | undefined;
+}
+
+/** The quick look, where the window offers one. */
+export function lookCommands({ look }: FileWork, key: string): Command[] {
+  if (!look) return [];
+  return [{ key: "look", group: "open", label: t("Quick look"), detail: t("Or press the space bar"), icon: EyeIcon, run: () => look(key) }];
 }
 
 /** Whether a file is an archive something here can unpack. */

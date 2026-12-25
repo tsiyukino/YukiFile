@@ -27,6 +27,7 @@ import { panelComponent, type Panel } from "../plugin-host/panel.js";
 import type { Contribution, Mount } from "../plugin-host/slots.js";
 import { viewersFor } from "../plugin-host/slots.js";
 import type { Manifest } from "../plugin-host/types.js";
+import { Guard } from "./Guard.js";
 
 /** How much room a viewer is given. */
 export type Extent = "inline" | "covering";
@@ -110,12 +111,9 @@ export function Viewer({
         )}
 
         {Component ? (
-          <Component
-            api={api}
-            objectId={object.id}
-            property={showing.property}
-            instance={showing.instance}
-          />
+          <Guard key={key(showing)} name={showing.plugin}>
+            <Component api={api} objectId={object.id} property={showing.property} instance={showing.instance} />
+          </Guard>
         ) : (
           // The same stance the object page takes on a panel that will not
           // load: name the plugin rather than leave a gap nobody can explain.

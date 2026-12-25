@@ -41,6 +41,12 @@ export interface ArchiveMember {
   readonly escapes_root: boolean;
 }
 
+/** The picture Unity kept of one asset, and where to fetch it. */
+export interface UnityPicture {
+  readonly guid: string;
+  readonly url: string;
+}
+
 /** One asset inside a Unity package. */
 export interface UnityAsset {
   readonly guid: string;
@@ -577,6 +583,16 @@ export interface Api {
    * proposes.
    */
   fileUrl(path: string): Promise<string>;
+  /**
+   * The same for one member of an archive, copied out to be looked at. Its
+   * name is as `archiveList` spelled it.
+   */
+  archiveMemberUrl(path: string, member: string): Promise<string>;
+  /**
+   * The pictures a Unity package holds of its own assets, the first few
+   * hundred. `member` as for `unitypackageList`.
+   */
+  unitypackagePreviews(path: string, member?: string | null): Promise<UnityPicture[]>;
   hashOf(path: string): Promise<string>;
   historyOf(id: ObjectId): Promise<HistoryEntry[]>;
   importPropose(label: string, document: string): Promise<Proposal>;
@@ -984,6 +1000,8 @@ export function apiFor(invoke: Invoke): Api {
     fsWalk: (under, depth = null) => call("fs.walk", { under, depth }),
     pathList: () => call("path.list", {}),
     fileUrl: (path) => call("file.url", { path }),
+    archiveMemberUrl: (path, member) => call("archive.member.url", { path, member }),
+    unitypackagePreviews: (path, member = null) => call("unitypackage.previews", { path, member }),
     hashOf: (path) => call("hash.of", { path }),
     historyOf: (id) => call("history.of", { id }),
     importPropose: (label, document) => call("import.propose", { label, document }),

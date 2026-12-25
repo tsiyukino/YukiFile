@@ -694,6 +694,19 @@ const VIEWS: Words = {
   "Remove this view": "移除此视图",
 };
 
+const LOOKING: Words = {
+  "Quick look at {name}": "快速预览 {name}",
+  "Quick look": "快速预览",
+  "Or press the space bar": "也可以按空格键",
+  "The one before": "上一个",
+  "The next one": "下一个",
+  "{n} of {total}": "{n} / {total}",
+  "There is no preview for this kind of file.": "这类文件没有预览。",
+  "There is nothing in it.": "里面什么都没有。",
+  ", the first {n} shown": "，显示前 {n} 个",
+  "{plugin} could not draw this": "{plugin} 无法显示此内容",
+};
+
 export const zhCN: Words = {
   ...MODEL,
   ...SHELL,
@@ -709,6 +722,7 @@ export const zhCN: Words = {
   ...LIBRARIES,
   ...PROBLEMS,
   ...PREFERENCES,
+  ...LOOKING,
   ...VIEWS,
   ...UNPACKING,
   ...ARRANGE,

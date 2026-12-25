@@ -19,6 +19,7 @@
     "@types/node": "^26.4.1",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.1.1",
     "jsdom": "^29.1.1",
     "typescript": "^5.7.2",
@@ -35,6 +36,7 @@
     "pdfjs-dist": "^6.3.289",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "styled-components": "^6.5.3"
+    "styled-components": "^6.5.3",
+    "three": "^0.188.0"
   }
 }

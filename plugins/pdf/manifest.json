@@ -13,6 +13,9 @@
     },
     "viewers": {
       "pdf": "./viewer"
+    },
+    "previews": {
+      "pdf": "./preview"
     }
   },
   "labels": {

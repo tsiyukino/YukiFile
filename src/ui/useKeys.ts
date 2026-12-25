@@ -13,6 +13,8 @@ export interface Keys {
   readonly onUndo: () => void;
   /** The same with Shift, or Ctrl Y. */
   readonly onRedo: () => void;
+  /** The space bar, outside anything typed in. False leaves it to the browser. */
+  readonly onLook: () => boolean;
   /** Escape, when nothing on screen has a use for it. */
   readonly onEscape: () => void;
 }
@@ -47,6 +49,8 @@ export function useKeys(keys: Keys): void {
         event.preventDefault();
         if (event.shiftKey || event.key.toLowerCase() === "y") latest.current.onRedo();
         else latest.current.onUndo();
+      } else if (event.key === " " && !held && !typing(event.target) && !overlaid()) {
+        if (latest.current.onLook()) event.preventDefault();
       } else if (event.key === "Escape" && !typing(event.target) && !overlaid()) {
         latest.current.onEscape();
       }

@@ -34,7 +34,7 @@ import {
 import { Blankslate, InlineMessage } from "@primer/react/experimental";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { t, type Language } from "../i18n/index.js";
+import { pluginName, t, type Language } from "../i18n/index.js";
 import {
   apiFor,
   appApiFor,
@@ -60,8 +60,10 @@ import { bringFiles, isArchive, moveFiles, recycleFiles, unpackFiles } from "./f
 import { FilterSidebar } from "./FilterSidebar.js";
 import { facetsOf, filterFor, NOTHING, onlyField, onlyTerm, showing, withText, type Narrowing } from "./filters.js";
 import { dialogs, invoke, onFilesDropped, pluginUrl } from "./invoke.js";
+import { Guard } from "./Guard.js";
 import { LibrarySwitcher } from "./LibrarySwitcher.js";
 import { useLibraryWork } from "./libraryWork.js";
+import { pointedAt } from "./look.js";
 import { CommandMenu } from "./Menu.js";
 import { MergeDialog } from "./Merge.js";
 import { layoutFrom, LAYOUT, ObjectGrid, type Crumb, type Layout } from "./ObjectGrid.js";
@@ -71,6 +73,7 @@ import { Palette } from "./Palette.js";
 import { placeOf, placesWith, settingsPlace, type Place } from "./places.js";
 import { archivesOf, viewsOf } from "./plugins.js";
 import { describe } from "./problem.js";
+import { QuickLook, type Step } from "./QuickLook.js";
 import { ReviewList, ReviewPage } from "./Review.js";
 import { SavedViews, useViews } from "./SavedViews.js";
 import { Settings, SETTINGS_SECTIONS, type SettingsSection } from "./Settings.js";
@@ -160,6 +163,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   const [selected, setSelected] = useState<ReadonlySet<ObjectId>>(new Set());
   const [folder, setFolder] = useState<readonly string[]>([]);
   const [arranging, setArranging] = useState<{ readonly mode: ArrangeMode; readonly among: Among } | undefined>(undefined);
+  const [looking, setLooking] = useState<readonly Step[]>([]);
   const [merging, setMerging] = useState<readonly ObjectId[] | undefined>(undefined);
   const [adding, setAdding] = useState<PathAt | undefined>(undefined);
   const [reviewing, setReviewing] = useState<number | undefined>(undefined);
@@ -186,6 +190,7 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
   const plugins = context?.plugins ?? [];
   const loaded = context?.loaded ?? [];
   const work: ObjectWork = {
+    look: (key) => setLooking([{ key }]),
     api,
     app,
     ask,
@@ -268,6 +273,11 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
           setReport({ tone: "critical", title: t("Nothing was selected"), detail: describe(error) }),
         );
       return true;
+    },
+    onLook: () => {
+      const key = pointedAt();
+      if (key !== undefined) setLooking([{ key }]);
+      return key !== undefined;
     },
     onUndo: deeds.undo,
     onRedo: deeds.redo,
@@ -698,14 +708,16 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
 
               {page &&
                 (page.component ? (
-                  <page.component
-                    api={api}
-                    press={pressFor(api, app, page.plugin.contributes ?? {})}
-                    generation={generation}
-                    onOpen={open}
-                    onShow={(what) => only(showing(what))}
-                    onChanged={refresh}
-                  />
+                  <Guard key={place} name={pluginName(page.plugin)}>
+                    <page.component
+                      api={api}
+                      press={pressFor(api, app, page.plugin.contributes ?? {})}
+                      generation={generation}
+                      onOpen={open}
+                      onShow={(what) => only(showing(what))}
+                      onChanged={refresh}
+                    />
+                  </Guard>
                 ) : (
                   <Placeholder
                     heading={t("This page did not load")}
@@ -755,6 +767,17 @@ export function App({ onTheme, onLanguage }: AppProps = {}): React.JSX.Element {
             setSelected(new Set());
             setReport(done);
             refresh();
+          }}
+        />
+      )}
+      {looking.length > 0 && (
+        <QuickLook
+          work={work}
+          steps={looking}
+          onSteps={setLooking}
+          onOpen={(id) => {
+            setLooking([]);
+            open(id);
           }}
         />
       )}

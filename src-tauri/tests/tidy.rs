@@ -9,10 +9,12 @@ use common::Place;
 use yukifile::bridge::commands::object_get_in;
 use yukifile::bridge::deeds::{deed_flip_in, deed_list_in};
 use yukifile::bridge::files::file_recycle_in;
+use yukifile::bridge::look::{archive_member_out, unitypackage_previews_out};
 use yukifile::bridge::objects::object_value_set_in;
 use yukifile::bridge::tidy::*;
 use yukifile::bridge::unpack::{archive_unpack_in, archive_unpacked_in};
 use yukifile::bridge::BridgeError;
+use yukifile::commands::unitypackage::fixture::package;
 
 fn zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
@@ -166,4 +168,29 @@ fn two_entries_become_one_and_two_again() {
     assert!(format!("{kept:?}").contains("2000"));
     let into = object_get_in(&place.library, folder).expect("object");
     assert!(!format!("{into:?}").contains("2000"));
+}
+
+#[test]
+fn looking_inside_copies_out_only_what_is_looked_at() {
+    let place = Place::new();
+    place.file("coat.zip", &zip(&[("coat/read me?.txt", b"hello"), ("coat/big.bin", &[7; 64])]));
+    let out = place.outside.join("looked");
+
+    let copy = archive_member_out(&place.library, "coat.zip", "coat/read me?.txt", &out).expect("copy");
+    assert_eq!(fs::read(&copy).expect("read"), b"hello");
+    assert!(copy.starts_with(&out));
+    assert!(archive_member_out(&place.library, "coat.zip", "coat/nothing.txt", &out).is_err());
+    assert!(archive_member_out(&place.library, "../coat.zip", "coat/big.bin", &out).is_err());
+}
+
+#[test]
+fn a_packages_pictures_come_out_by_guid_and_never_by_its_own_spelling() {
+    let place = Place::new();
+    let bytes = package(&[("a1", "Assets/a.mat", Some(b"1"), true), ("%2e%2e", "Assets/evil.mat", Some(b"2"), true)]);
+    place.file("coat.unitypackage", &bytes);
+    let out = place.outside.join("looked");
+
+    let found = unitypackage_previews_out(&place.library, "coat.unitypackage", None, &out).expect("previews");
+    assert_eq!(found.iter().map(|(guid, _)| guid.as_str()).collect::<Vec<_>>(), ["a1", "%2e%2e"]);
+    assert!(found.iter().all(|(guid, path)| path.starts_with(&out) && !path.ends_with(guid)));
 }

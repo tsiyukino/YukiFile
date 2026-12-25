@@ -277,8 +277,9 @@ pub fn openable(library: &Library, path: &str, member: Option<&str>, under: &Pat
     let resolved = library.resolve(path)?;
     let Some(member) = member else { return Ok(resolved) };
 
-    let name = last(member);
-    names::check(name)?;
+    // The disk may refuse the name the archive holds; the copy's need not be
+    // the same one.
+    let name = names::nearest(last(member));
     let key = blake3::hash(format!("{}\n{member}", resolved.display()).as_bytes()).to_hex();
     let folder = under.join(&key[..16]);
     std::fs::create_dir_all(&folder).map_err(|error| BridgeError::from(FileError::from(error)))?;

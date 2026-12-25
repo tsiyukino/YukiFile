@@ -77,6 +77,40 @@ export function panelComponent(module: unknown): Panel | undefined {
   return undefined;
 }
 
+/** One file to look at: on disk, or a member of an archive on disk. */
+export interface Looked {
+  readonly path: string;
+  /** Its name inside the archive at `path`, as `archiveList` spelled it. */
+  readonly member?: string | undefined;
+}
+
+/**
+ * What a preview is given: a file, and room to draw it in.
+ *
+ * Asked for in passing, by somebody holding down an arrow key, so it should
+ * draw something soon and let go of what it holds when it is taken away.
+ */
+export interface PreviewProps {
+  readonly api: Api;
+  readonly at: Looked;
+  /** The file's own name. */
+  readonly name: string;
+  /** Where the webview can fetch the file. Asked for only when needed: for a member it costs unpacking it. */
+  readonly url: () => Promise<string>;
+  /** Whether something of this name, inside this one, can be looked at too. */
+  readonly looks: (name: string) => boolean;
+  /** Look at a member of this archive, and which others the arrow keys go through from there. */
+  readonly onLook: (member: string, among?: readonly string[]) => void;
+}
+
+/** A preview, once it has loaded. */
+export type Preview = ComponentType<PreviewProps>;
+
+/** The preview in a loaded module, checked as {@link panelComponent} checks. */
+export function previewComponent(module: unknown): Preview | undefined {
+  return panelComponent(module) as Preview | undefined;
+}
+
 /** What to show in the grid: everything matching all of it. */
 export interface Shown {
   readonly fields?: readonly { readonly field: string; readonly value: string | null }[];

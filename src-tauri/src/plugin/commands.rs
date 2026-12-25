@@ -142,6 +142,18 @@ pub const ALLOWED: &[Command] = &[
                  products with no network, and a plugin never holds the bytes",
     },
     Command {
+        name: "archive.member.url",
+        effect: Effect::Read,
+        reason: "a readme or a picture is looked at without unpacking what it \
+                 came in; like file.url, the plugin gets a URL and no bytes",
+    },
+    Command {
+        name: "unitypackage.previews",
+        effect: Effect::Read,
+        reason: "Unity already drew a picture of every asset; showing them says \
+                 what a package is better than its file names do",
+    },
+    Command {
         name: "fs.walk",
         effect: Effect::Read,
         reason: "what is on disk is a fact; what counts as an object is not",

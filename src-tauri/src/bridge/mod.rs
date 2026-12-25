@@ -32,6 +32,7 @@ pub mod changes;
 pub mod covers;
 pub mod commands;
 pub mod deeds;
+pub mod look;
 pub mod objects;
 pub mod plugins;
 pub mod query;
@@ -88,6 +89,8 @@ macro_rules! register_commands {
             $crate::bridge::commands::fs_walk,
             $crate::bridge::commands::path_list,
             $crate::bridge::commands::file_url,
+            $crate::bridge::look::archive_member_url,
+            $crate::bridge::look::unitypackage_previews,
             $crate::bridge::objects::object_create,
             $crate::bridge::objects::object_forget,
             $crate::bridge::objects::object_value_set,

@@ -97,17 +97,7 @@ pub fn list(path: &Path) -> Result<Package, UnityError> {
 /// 54 of a large library's never-unpacked zips hold packages. Reading them
 /// here is what took one product from "no avatars detected" to 25.
 pub fn list_within(archive: &Path, member: &str) -> Result<Package, UnityError> {
-    let file = File::open(archive).map_err(UnityError::Unreadable)?;
-    let mut zip = zip::ZipArchive::new(file)
-        .map_err(|error| UnityError::NotAPackage(format!("the archive holding it: {error}")))?;
-
-    let index = crate::commands::archive::index_of(&mut zip, member)
-        .ok_or_else(|| UnityError::NoSuchMember(member.to_string()))?;
-
-    let entry = zip
-        .by_index(index)
-        .map_err(|error| UnityError::NotAPackage(error.to_string()))?;
-    list_from(entry)
+    within(archive, member, |entry| list_from(entry))
 }
 
 /// List a package from any reader of its bytes.
@@ -208,15 +198,58 @@ pub fn preview_of(reader: impl Read, guid: &str) -> Result<Option<Vec<u8>>, Unit
 
 /// The same, for a package stored inside a zip.
 pub fn preview_within(archive: &Path, member: &str, guid: &str) -> Result<Option<Vec<u8>>, UnityError> {
+    within(archive, member, |entry| preview_of(entry, guid))
+}
+
+/// The preview images of a package's assets, by GUID, the first `most` of them.
+pub fn previews(path: &Path, most: usize) -> Result<Vec<(String, Vec<u8>)>, UnityError> {
+    previews_from(File::open(path).map_err(UnityError::Unreadable)?, most)
+}
+
+/// The same, for a package stored inside a zip.
+pub fn previews_within(archive: &Path, member: &str, most: usize) -> Result<Vec<(String, Vec<u8>)>, UnityError> {
+    within(archive, member, |entry| previews_from(entry, most))
+}
+
+/// The largest preview worth reading. Unity writes 128 pixels a side; an
+/// entry of this name and many megabytes is something else.
+const LARGEST_PREVIEW: u64 = 4 * 1024 * 1024;
+
+fn previews_from(reader: impl Read, most: usize) -> Result<Vec<(String, Vec<u8>)>, UnityError> {
+    let damaged = |error: io::Error| UnityError::NotAPackage(error.to_string());
+    let mut tar = tar::Archive::new(GzDecoder::new(reader));
+    let mut found = Vec::new();
+    for entry in tar.entries().map_err(damaged)? {
+        if found.len() == most {
+            break;
+        }
+        let mut entry = entry.map_err(damaged)?;
+        let stored = entry.path().map_err(damaged)?.to_string_lossy().replace('\\', "/");
+        let Some(guid) = stored.trim_start_matches("./").strip_suffix("/preview.png") else { continue };
+        if guid.is_empty() || guid.contains('/') || entry.size() > LARGEST_PREVIEW {
+            continue;
+        }
+        let guid = guid.to_string();
+        let mut bytes = Vec::with_capacity(entry.size() as usize);
+        entry.read_to_end(&mut bytes).map_err(damaged)?;
+        found.push((guid, bytes));
+    }
+    Ok(found)
+}
+
+/// Read a package that is one member of a zip.
+fn within<T>(
+    archive: &Path,
+    member: &str,
+    read: impl FnOnce(&mut dyn Read) -> Result<T, UnityError>,
+) -> Result<T, UnityError> {
     let file = File::open(archive).map_err(UnityError::Unreadable)?;
     let mut zip = zip::ZipArchive::new(file)
         .map_err(|error| UnityError::NotAPackage(format!("the archive holding it: {error}")))?;
     let index = crate::commands::archive::index_of(&mut zip, member)
         .ok_or_else(|| UnityError::NoSuchMember(member.to_string()))?;
-    let entry = zip
-        .by_index(index)
-        .map_err(|error| UnityError::NotAPackage(error.to_string()))?;
-    preview_of(entry, guid)
+    let mut entry = zip.by_index(index).map_err(|error| UnityError::NotAPackage(error.to_string()))?;
+    read(&mut entry)
 }
 
 #[derive(Default)]
@@ -289,6 +322,20 @@ mod tests {
         assert_eq!(listed.assets[1].size, Some(5));
         assert!(listed.assets[1].has_preview);
         assert_eq!(listed.files().count(), 1);
+    }
+
+    #[test]
+    fn a_package_gives_up_its_pictures_in_one_reading() {
+        let bytes = package(&[
+            ("a1", "Assets/a.mat", Some(b"1"), true),
+            ("b2", "Assets/b.mat", Some(b"2"), false),
+            ("c3", "Assets/c.mat", Some(b"3"), true),
+        ]);
+
+        let all = previews_from(&bytes[..], 10).expect("previews");
+        assert_eq!(all.iter().map(|(guid, _)| guid.as_str()).collect::<Vec<_>>(), ["a1", "c3"]);
+        assert_eq!(all[0].1, b"\x89PNG");
+        assert_eq!(previews_from(&bytes[..], 1).expect("previews").len(), 1);
     }
 
     #[test]

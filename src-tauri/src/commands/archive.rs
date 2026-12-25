@@ -144,6 +144,15 @@ pub fn read_member(path: &Path, member: &str, limit: u64) -> Result<Vec<u8>, Arc
     Ok(bytes)
 }
 
+/// How large one member is once unpacked, by the archive's word.
+pub fn size_of(path: &Path, member: &str) -> Result<u64, ArchiveError> {
+    let mut archive = opened(path)?;
+    let index = index_of(&mut archive, member)
+        .ok_or_else(|| ArchiveError::NotAnArchive(format!("no member {member:?}")))?;
+    let size = archive.by_index_raw(index).map_err(refused)?.size();
+    Ok(size)
+}
+
 /// Write one member out to a file.
 ///
 /// For opening something that is still inside its archive. Streamed, because

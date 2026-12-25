@@ -28,6 +28,7 @@ import "./grid.css";
 import { menuAt, type Point } from "./command.js";
 import { isFavourite } from "./favourite.js";
 import { FAVOURITE } from "./filters.js";
+import { keyOf } from "./look.js";
 import { pathUnder, placeholderFor, titleOf, type Placeholder } from "./grid.js";
 
 /** How large the cards are drawn. */
@@ -170,11 +171,13 @@ export function Card({
       data-current={current ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       data-selecting={selecting ? "true" : undefined}
+      data-look={keyOf({ of: "object", id: summary.id })}
       onContextMenu={menuAt(onMenu)}
     >
       <button
         type="button"
         className="yk-card-main"
+        data-look-by=""
         aria-current={current ? "true" : undefined}
         onClick={(event) => {
           // While anything is chosen a click adds to the choice, as in a

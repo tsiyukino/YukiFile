@@ -12,7 +12,9 @@ import { t } from "../i18n/index.js";
 import type { ObjectId, Summary } from "../plugin-host/commands.js";
 import type { Command, Point } from "./command.js";
 import { isFavouriteObject, setFavourite } from "./favourite.js";
+import { lookCommands } from "./fileWork.js";
 import { titleOf } from "./grid.js";
+import { keyOf } from "./look.js";
 import { ContextMenu } from "./Menu.js";
 import { fileCommands, pluginCommands, type ObjectWork } from "./objectWork.js";
 import { describe } from "./problem.js";
@@ -38,6 +40,7 @@ export function useObjectMenu(
           at,
           name,
           commands: [
+            ...lookCommands(work, keyOf({ of: "object", id: summary.id })).map((command) => ({ ...command, group: "page" })),
             { key: "page", group: "page", label: t("Open its page"), icon: InfoIcon, run: () => onOpen(summary.id) },
             {
               key: "favourite",

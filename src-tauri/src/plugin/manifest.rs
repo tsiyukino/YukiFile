@@ -207,6 +207,14 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub viewers: BTreeMap<String, String>,
 
+    /// Extension to the module that draws one file of that kind, on its own.
+    ///
+    /// A viewer belongs to an object and is keyed by what the object is. This
+    /// is asked about a file, which may be no object at all, or be inside an
+    /// archive, so the extension is all there is to key it by.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub previews: BTreeMap<String, String>,
+
     /// Property to the list columns it offers.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub columns: BTreeMap<String, Vec<String>>,
@@ -386,7 +394,11 @@ impl Manifest {
                 return Err(ManifestError::Reserved(property.clone()));
             }
         }
-        for extension in self.contributes.file_types.keys().chain(&self.contributes.opens).chain(&self.contributes.archives) {
+        for extension in self.contributes.file_types.keys()
+            .chain(&self.contributes.opens)
+            .chain(&self.contributes.archives)
+            .chain(self.contributes.previews.keys())
+        {
             if extension.starts_with('.') {
                 return Err(ManifestError::Malformed(format!(
                     "file type {extension:?} should be an extension without a dot"
@@ -483,6 +495,7 @@ impl Manifest {
             ("viewer", &self.contributes.viewers),
             ("form", &self.contributes.forms),
             ("view", &self.contributes.views),
+            ("preview", &self.contributes.previews),
         ] {
             for specifier in modules.values() {
                 if names_an_extension(specifier) {
