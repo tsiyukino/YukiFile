@@ -67,6 +67,17 @@
   — how a plugin arrives without a build, and why it is not a sandbox.
 - [2026-12-22 names inside packages are evidence](decisions/2026-12-22_names-inside-packages-are-evidence.md)
   — what a plugin may infer, and the rules that keep it from guessing.
+- [2026-12-25 what was done can be undone](decisions/2026-12-25_what-was-done-can-be-undone.md)
+  — every change is watched and kept whole, files included, and an undo refuses
+  rather than guess.
+- [2026-12-25 a backup is a whole copy](decisions/2026-12-25_a-backup-is-a-whole-copy.md)
+  — made without asking, thinned by age, and what a damaged library opens from.
+- [2026-12-25 tidying is shown first](decisions/2026-12-25_tidying-is-shown-first.md)
+  — find, list, untick, all or none, one undo.
+- [2026-12-25 a preview is asked about a file](decisions/2026-12-25_a-preview-is-asked-about-a-file.md)
+  — why the space bar needed a slot of its own.
+- [2026-12-25 outside the library is lent by folder](decisions/2026-12-25_outside-the-library-is-lent-by-folder.md)
+  — the downloads folder and Unity projects, and what a plugin is not told.
 
 ## Reference
 
@@ -93,16 +104,16 @@ Per module, except the first, which is where to start for writing a plugin.
 - [object-page.md](reference/object-page.md) — the framework's object page,
   editing it, the panel contract, and how a failing plugin stays contained.
 - [grid.md](reference/grid.md) — the main view: what the library holds as a
-  grid of covers, the sidebar's filters, and where a card's picture and name
-  come from.
-- [files.md](reference/files.md) — the Files and Tidy up places, changing the
-  disk, and making an object by hand.
+  grid of covers, the sidebar's filters, favourites and saved views, a quick
+  look, and where a card's picture and name come from.
+- [files.md](reference/files.md) — the Files, New downloads and Tidy up places,
+  changing the disk, undoing it, and making an object by hand.
 - [review.md](reference/review.md) — the change set screen: deciding what a
   proposal may write, entry by entry.
 - [term-page.md](reference/term-page.md) — tags and names: vocabularies, a
   term's page, and looking after both.
 - [settings.md](reference/settings.md) — what a library has decided about
-  itself, and the plugins on this machine.
+  itself, its backups, and the plugins on this machine.
 - [paper-plugin.md](reference/paper-plugin.md) — the first semantic property, and the first form.
 - [pdf-plugin.md](reference/pdf-plugin.md) — the viewer slot's first consumer,
   and how a plugin renders a file it cannot read.
@@ -110,4 +121,4 @@ Per module, except the first, which is where to start for writing a plugin.
   reader's first consumer, and the folders where a vendor's name sits.
 - [vrchat-plugin.md](reference/vrchat-plugin.md) — the plugin the design came
   out of: finding products, reading what they are, Booth, Unity packages and
-  the wardrobe.
+  projects, the wardrobe and its looks, and what it all cost.

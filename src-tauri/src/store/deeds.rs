@@ -632,6 +632,30 @@ mod tests {
             .collect()
     }
 
+    #[test]
+    fn every_table_is_watched_whole_or_left_out_on_purpose() {
+        // The order of sources and settings are how the library is read and
+        // not what is in it, and a deed is not a thing to undo a deed of.
+        const LEFT_OUT: [&str; 3] = ["mounts", "settings", "deeds"];
+        let connection = library();
+        let strings = |query: &str| -> Vec<String> {
+            let mut statement = connection.prepare(query).expect("prepare");
+            let rows = statement.query_map([], |row| row.get(0)).expect("query");
+            rows.collect::<Result<_, _>>().expect("rows")
+        };
+        for table in strings("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'") {
+            if LEFT_OUT.contains(&table.as_str()) {
+                continue;
+            }
+            let watched = tracked(&table).unwrap_or_else(|| panic!("nothing watches {table}"));
+            let mut columns = strings(&format!("SELECT name FROM pragma_table_info('{table}')"));
+            columns.sort_unstable();
+            let mut held = watched.columns.to_vec();
+            held.sort_unstable();
+            assert_eq!(columns, held, "{table}");
+        }
+    }
+
     fn act(connection: &mut Connection, kind: &str, work: impl FnOnce(&Connection)) -> i64 {
         let transaction = connection.transaction().expect("begin");
         watch(&transaction).expect("watch");

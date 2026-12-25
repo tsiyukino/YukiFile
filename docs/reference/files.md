@@ -18,10 +18,14 @@ outside.
 | `src/ui/ask.tsx` | asking a question and waiting for the answer |
 | `src/ui/useDrop.tsx` | files dragged onto the window |
 | `src/ui/FolderPicker.tsx` | choosing a folder inside the library |
-| `src/ui/Tidy.tsx`, `Rescan.tsx`, `Duplicates.tsx` | the Tidy up place |
+| `src/ui/Inbox.tsx`, `downloads.ts` | the New downloads place, and how a person likes things brought in |
+| `src/ui/Tidy.tsx`, `Rescan.tsx`, `Duplicates.tsx`, `Findings.tsx` | the Tidy up place |
+| `src/ui/Arrange.tsx`, `pattern.ts` | files put in order by a pattern, and many renamed at once |
+| `src/ui/Activity.tsx`, `deeds.ts`, `useDeeds.ts` | the Recent changes place, what each deed is called, undo and redo |
 | `src/ui/add.ts`, `AddObject.tsx` | what was chosen and typed, as an object to create |
 | `src-tauri/src/files/` | the disk's side of it |
-| `src-tauri/src/bridge/files.rs` | the disk and the library's record, together |
+| `src-tauri/src/bridge/files.rs`, `unpack.rs`, `arrange.rs`, `tidy.rs`, `inbox.rs` | the disk and the library's record, together |
+| `src-tauri/src/bridge/deeds.rs` | doing something so that it can be undone |
 
 ## The place
 
@@ -53,6 +57,12 @@ nothing deletes, nothing half-arrives, and the disk goes before the table.
 | `file.bring` | copy or move from outside the library |
 | `file.recycle` | to the recycle bin; `forget` also forgets objects left with nothing |
 | `file.duplicates` | groups of identical files, by content |
+| `file.arrange` | many files to the places worked out for them, all or none; clears folders that emptied |
+| `archive.unpack` | beside itself, as one more place of the same entry; `discard` recycles the archive after |
+| `archive.unpacked` | which archives have every file already unpacked, by checksum |
+| `folder.empty`, `folder.clear` | folders with no file anywhere in them; clearing them away |
+| `inbox.list`, `inbox.held` | what is in the downloads folder; which of it the library has |
+| `deed.list`, `deed.flip`, `deed.gather` | what was done; undo or redo one; several made one |
 
 `files/names.rs` refuses what Windows would quietly change: a trailing dot, a
 colon, `con`. The same rules apply on every system, so a library can be carried
@@ -65,7 +75,56 @@ A file inside an archive is opened from a copy in the temporary folder, which
 is emptied when the application next starts: the program that opened it may
 outlive this one.
 
+## Undo
+
+Every command above goes through `Library::act`, which keeps what it did as a
+deed (`2026-12-25_what-was-done-can-be-undone.md`). `files/steps.rs` is the
+disk's half: each `Step` has a reverse, and a list of them is performed whole
+or walked back. Recycled files come back out of the bin.
+
+Ctrl Z and Ctrl Y take the last one, a toast offers its own, and **Recent
+changes** lists the last few hundred by day, each with its button. One that
+something later stands on is refused, and the refusal names what to undo first.
+`deeds.ts` turns a deed into a sentence, by its command.
+
+A press that takes several commands ends with `deed.gather`, which makes one
+deed of them (`asOne` in `fileWork.ts`).
+
+## New downloads
+
+What is in the downloads folder that belongs here: files of the kinds this
+library is made of, finished, and not in it already. **Show everything** drops
+all three. "Already here" is by content when the size matches something, so a
+second download under another name is still known. Nothing is watched; the list
+is read again when the window is come back to.
+
+What is ticked is brought in one way, remembered for next time: into which
+folder, moved or copied, archives kept or unpacked, and what to run after.
+The folder is a setting, `inbox`, and the way is `inbox.how`.
+
+## Arranging and renaming
+
+`{category}/{vendor}/{title}` says where things go. The tokens are the fields
+and vocabularies the plugins filter by, the title, the file's own name, and `{n}` to
+count with. `pattern.ts` works out every move against the disk as it is, and
+the list is shown before anything moves; the core does what was listed and
+refuses it whole if the disk changed since. Names the disk would refuse become
+the nearest it takes. The same page, given a selection in Files, renames within
+a folder.
+
+What stays is counted by reason: no category, holds other entries, left with no
+name.
+
 ## Tidy up
+
+**Archives already unpacked**, **Empty folders** and **Entries with no files**
+each find, list with everything ticked, and act on what is left ticked
+(`Findings.tsx`). An archive that has an entry of its own hands what is known
+about it to its folder's entry before it goes.
+
+Two entries that are one thing are merged from the grid's selection bar
+(`objects.merge`): the one kept gains the other's places, values it had none
+for, links and members.
 
 **Rescan disk** finds what moved, changed or went away behind the
 application's back ([bridge.md](bridge.md), *bridge::rescan*). **Duplicate

@@ -176,3 +176,19 @@ The listing is sorted before hashing. No test proves that is load-bearing —
 NTFS returns entries in name order anyway — but the guarantee is not the
 filesystem's to make, and a filesystem returning them in creation order would
 rehash every folder on every scan.
+
+## commands::unityproject
+
+Finding Unity projects and what is in one. A project is a folder with `Assets`
+and `ProjectSettings/ProjectVersion.txt`.
+
+`listed_by_hub` reads the list Unity Hub keeps. `within` looks in a folder two
+levels down. `guids` reads the first lines of every `.meta` under `Assets` and
+`Packages` for its GUID, and `stamp` says cheaply whether any of it may have
+changed. Nothing here writes.
+
+`bridge::unity` is what a plugin reaches: `unity.projects` and
+`unity.imported`, which take a project by an opaque key and answer in counts
+(`2026-12-25_outside-the-library-is-lent-by-folder.md`). What a package holds
+and what a project had last time are kept under `.yukifile/cache/`, since
+reading a large project is a matter of seconds and asking again should not be.

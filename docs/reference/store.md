@@ -316,6 +316,7 @@ library in one query each, for the sidebar's filter (`bridge.md`,
 | `aliases`      | surface forms collapsing to a term                           |
 | `edges`        | one table, one `kind` column, target is an object or a term  |
 | `history`      | field-level changes, grouped by `batch`                      |
+| `deeds`        | what a person did: the rows it changed and its file steps    |
 
 `field_path` rather than `path` in `values_`: one is where a value hangs on an
 object, the other is where the object sits on disk, and two things called
@@ -654,3 +655,42 @@ convention and the core reads none of them. See
 mount named; a mount left out would keep its old position and sit somewhere
 nobody chose, and a mount named that is not mounted is refused since mounting
 is what choosing a property does.
+
+## store::deeds
+
+What was done, kept so that it can be undone
+(`2026-12-25_what-was-done-can-be-undone.md`).
+
+`watch` puts temporary triggers on every tracked table; `watched` reads what
+they saw as `Change`s, a row before and after, with many changes to one row
+folded into one. `record` keeps them. `flip` walks a deed the other way, after
+checking that each row still stands as the deed left it, and watches itself: a
+row it did not mean to touch is a refusal too. `gather` makes one deed of all
+that came after a given one.
+
+A table has to be in `TRACKED` to be watched. A test walks the schema and fails
+on one that is neither there nor named as left out on purpose.
+
+`About::join` folds a deed into the last one of its kind that said the same
+word, within ten minutes: fetching two hundred listings is one thing to undo.
+
+## store::merge
+
+`absorb` makes two objects one. The one kept gains the other's paths,
+properties, links and members, and the other is forgotten. A bare field it
+lacks is filled from the other. A plugin's region is taken whole or not at all,
+since two shop listings mixed field by field would be a product neither sells.
+
+## store::backup
+
+Whole copies of the database and going back to one
+(`2026-12-25_a-backup-is-a-whole-copy.md`).
+
+| function | does |
+|---|---|
+| `open` | opens the library's database, making the day's copy; from the newest whole copy if it is damaged |
+| `take`, `list`, `remove` | a copy now; the copies there are; one fewer |
+| `restore` | a copy of now, then the older one read into the open connection |
+
+A copy is checked before it is trusted: it has to open, pass `quick_check` and
+hold a schema this version can read.
